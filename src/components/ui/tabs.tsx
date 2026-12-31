@@ -1,0 +1,6 @@
+import { createContext, useContext, useState, type HTMLAttributes, type ButtonHTMLAttributes, type ReactNode } from "react";import {cn} from "../../lib/utils";
+const TabsContext=createContext<{value:string;setValue:(value:string)=>void}|null>(null);type P=HTMLAttributes<HTMLDivElement>&{value?:string};type B=ButtonHTMLAttributes<HTMLButtonElement>&{value?:string};
+export const Tabs=({className,children,defaultValue="",...p}:P&{children?:ReactNode;defaultValue?:string})=>{const [value,setValue]=useState(defaultValue);return <TabsContext.Provider value={{value,setValue}}><div className={cn("space-y-3",className)} {...p}>{children}</div></TabsContext.Provider>};
+export const TabsList=({className,...p}:P)=><div className={cn("flex flex-wrap gap-1 border-b border-border",className)} {...p}/>;
+export const TabsTrigger=({className,value,onClick,...p}:B)=>{const context=useContext(TabsContext);return <button className={cn("rounded-t px-3 py-2 text-sm hover:bg-accent",className)} onClick={event=>{context?.setValue(value??"");onClick?.(event)}} {...p}/>};
+export const TabsContent=({className,value,...p}:P)=>{const context=useContext(TabsContext);return <div className={cn("pt-2",className)} hidden={!!value&&context?.value!==value} {...p}/>};

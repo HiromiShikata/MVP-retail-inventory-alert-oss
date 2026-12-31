@@ -1,0 +1,10 @@
+CREATE INDEX IF NOT EXISTS stock_snapshots_product_tenant_store_idx ON stock_snapshots(product_id, tenant_id, store_id);
+CREATE INDEX IF NOT EXISTS stock_snapshots_store_tenant_product_idx ON stock_snapshots(store_id, tenant_id, product_id);
+CREATE INDEX IF NOT EXISTS sales_daily_product_tenant_store_idx ON sales_daily(product_id, tenant_id, store_id);
+CREATE INDEX IF NOT EXISTS sales_daily_store_tenant_product_idx ON sales_daily(store_id, tenant_id, product_id);
+CREATE INDEX IF NOT EXISTS alerts_store_tenant_idx ON alerts(store_id, tenant_id);
+CREATE INDEX IF NOT EXISTS store_department_thresholds_store_tenant_idx ON store_department_thresholds(store_id, tenant_id);
+CREATE INDEX IF NOT EXISTS store_departments_store_tenant_idx ON store_departments(store_id, tenant_id);
+CREATE INDEX IF NOT EXISTS order_lines_order_idx ON order_lines(order_id);
+CREATE INDEX IF NOT EXISTS voucher_lines_voucher_idx ON voucher_lines(voucher_id);
+CREATE INDEX IF NOT EXISTS product_price_history_product_idx ON product_price_history(product_id);

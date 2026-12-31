@@ -1,0 +1,11 @@
+import type { Meta, StoryObj } from "@storybook/react";
+import { NetTrendPanel } from "./NetTrendPanel";
+const meta = { title: "画面/商品/NetTrendPanel", component: NetTrendPanel } satisfies Meta<typeof NetTrendPanel>;
+export default meta;
+const weeks = Array.from({ length: 12 }, (_, i) => ({ weekStart: `2026-09-${String(28 + i).padStart(2, "0")}`, views: i + 1 }));
+export const Ok: StoryObj<typeof NetTrendPanel> = { args: { state: { status: "loaded", view: { state: "ok", term: "PlayStation 5", weeks, posts: weeks.map(week => ({ weekStart: week.weekStart, count: 10, capped: false })), changeRatePercent: -9.8 } }, canEditTerm: false, onSaveTerm: () => {} } };
+export const OkWithCappedPosts: StoryObj<typeof NetTrendPanel> = { args: { state: { status: "loaded", view: { state: "ok", term: "PlayStation 5", weeks, posts: weeks.map((week, index) => ({ weekStart: week.weekStart, count: index === 4 ? 100 : index + 10, capped: index === 4 })), changeRatePercent: -9.8 } }, canEditTerm: false, onSaveTerm: () => {} } };
+export const NoValues: StoryObj<typeof NetTrendPanel> = { args: { state: { status: "loaded", view: { state: "noValues", term: "term" } }, canEditTerm: false, onSaveTerm: () => {} } };
+export const ArticleNotFound: StoryObj<typeof NetTrendPanel> = { args: { state: { status: "loaded", view: { state: "ok", term: "term", weeks: null, posts: Array.from({ length: 12 }, (_, index) => ({ weekStart: `2026-09-${String(28 + index).padStart(2, "0")}`, count: 10, capped: false })), changeRatePercent: null } }, canEditTerm: false, onSaveTerm: () => {} } };
+export const Loading: StoryObj<typeof NetTrendPanel> = { args: { state: { status: "loading" }, canEditTerm: false, onSaveTerm: () => {} } };
+export const Failed: StoryObj<typeof NetTrendPanel> = { args: { state: { status: "failed", message: "failed" }, canEditTerm: false, onSaveTerm: () => {} } };

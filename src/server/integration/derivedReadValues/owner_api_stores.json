@@ -1,0 +1,331 @@
+[
+  {
+    "id": "S-001",
+    "name": "サンプル店舗A",
+    "departments": [
+      "本・コミック",
+      "ゲーム（新品）",
+      "グッズ",
+      "ホビー",
+      "文具",
+      "トレカ（新品）"
+    ],
+    "departmentDetails": [
+      {
+        "key": "book",
+        "name": "本・コミック",
+        "newStockDays": 49,
+        "usedStockDays": null
+      },
+      {
+        "key": "game",
+        "name": "ゲーム（新品）",
+        "newStockDays": null,
+        "usedStockDays": 50
+      },
+      {
+        "key": "goods",
+        "name": "グッズ",
+        "newStockDays": 50,
+        "usedStockDays": null
+      },
+      {
+        "key": "hobby",
+        "name": "ホビー",
+        "newStockDays": 43,
+        "usedStockDays": null
+      },
+      {
+        "key": "stationery",
+        "name": "文具",
+        "newStockDays": 35,
+        "usedStockDays": null
+      },
+      {
+        "key": "trading-card",
+        "name": "トレカ（新品）",
+        "newStockDays": 48,
+        "usedStockDays": 46
+      }
+    ],
+    "stockDaysMedian": 48,
+    "unhandledAlertCount": 18
+  },
+  {
+    "id": "S-002",
+    "name": "サンプル店舗B",
+    "departments": [
+      "ゲーム（新品）",
+      "ホビー",
+      "トレカ（新品）"
+    ],
+    "departmentDetails": [
+      {
+        "key": "game",
+        "name": "ゲーム（新品）",
+        "newStockDays": null,
+        "usedStockDays": 51
+      },
+      {
+        "key": "hobby",
+        "name": "ホビー",
+        "newStockDays": 54,
+        "usedStockDays": null
+      },
+      {
+        "key": "trading-card",
+        "name": "トレカ（新品）",
+        "newStockDays": 52,
+        "usedStockDays": 46
+      }
+    ],
+    "stockDaysMedian": 52,
+    "unhandledAlertCount": 8
+  },
+  {
+    "id": "S-003",
+    "name": "サンプル店舗C",
+    "departments": [
+      "本・コミック",
+      "CD・DVD",
+      "ゲーム（新品）",
+      "グッズ",
+      "文具",
+      "トレカ（新品）"
+    ],
+    "departmentDetails": [
+      {
+        "key": "book",
+        "name": "本・コミック",
+        "newStockDays": 52,
+        "usedStockDays": null
+      },
+      {
+        "key": "cd",
+        "name": "CD・DVD",
+        "newStockDays": 57,
+        "usedStockDays": null
+      },
+      {
+        "key": "game",
+        "name": "ゲーム（新品）",
+        "newStockDays": null,
+        "usedStockDays": 54
+      },
+      {
+        "key": "goods",
+        "name": "グッズ",
+        "newStockDays": 53,
+        "usedStockDays": null
+      },
+      {
+        "key": "stationery",
+        "name": "文具",
+        "newStockDays": 38,
+        "usedStockDays": null
+      },
+      {
+        "key": "trading-card",
+        "name": "トレカ（新品）",
+        "newStockDays": 53,
+        "usedStockDays": 48
+      }
+    ],
+    "stockDaysMedian": 53,
+    "unhandledAlertCount": 13
+  },
+  {
+    "id": "S-004",
+    "name": "サンプル店舗D",
+    "departments": [
+      "本・コミック",
+      "ゲーム（新品）",
+      "グッズ",
+      "文具",
+      "トレカ（新品）"
+    ],
+    "departmentDetails": [
+      {
+        "key": "book",
+        "name": "本・コミック",
+        "newStockDays": 50,
+        "usedStockDays": null
+      },
+      {
+        "key": "game",
+        "name": "ゲーム（新品）",
+        "newStockDays": null,
+        "usedStockDays": 56
+      },
+      {
+        "key": "goods",
+        "name": "グッズ",
+        "newStockDays": 56,
+        "usedStockDays": null
+      },
+      {
+        "key": "stationery",
+        "name": "文具",
+        "newStockDays": 40,
+        "usedStockDays": null
+      },
+      {
+        "key": "trading-card",
+        "name": "トレカ（新品）",
+        "newStockDays": 56,
+        "usedStockDays": 49
+      }
+    ],
+    "stockDaysMedian": 53,
+    "unhandledAlertCount": 10
+  },
+  {
+    "id": "S-005",
+    "name": "サンプル店舗E",
+    "departments": [
+      "本・コミック",
+      "ゲーム（新品）",
+      "ガシャポン",
+      "グッズ",
+      "文具",
+      "トレカ（新品）"
+    ],
+    "departmentDetails": [
+      {
+        "key": "book",
+        "name": "本・コミック",
+        "newStockDays": 53,
+        "usedStockDays": null
+      },
+      {
+        "key": "game",
+        "name": "ゲーム（新品）",
+        "newStockDays": null,
+        "usedStockDays": 58
+      },
+      {
+        "key": "gashapon",
+        "name": "ガシャポン",
+        "newStockDays": 46,
+        "usedStockDays": null
+      },
+      {
+        "key": "goods",
+        "name": "グッズ",
+        "newStockDays": 58,
+        "usedStockDays": null
+      },
+      {
+        "key": "stationery",
+        "name": "文具",
+        "newStockDays": 44,
+        "usedStockDays": null
+      },
+      {
+        "key": "trading-card",
+        "name": "トレカ（新品）",
+        "newStockDays": 58,
+        "usedStockDays": 51
+      }
+    ],
+    "stockDaysMedian": 53,
+    "unhandledAlertCount": 13
+  },
+  {
+    "id": "S-006",
+    "name": "サンプル店舗F",
+    "departments": [
+      "本・コミック",
+      "ゲーム（新品）",
+      "ガシャポン",
+      "グッズ",
+      "文具",
+      "トレカ（新品）"
+    ],
+    "departmentDetails": [
+      {
+        "key": "book",
+        "name": "本・コミック",
+        "newStockDays": 56,
+        "usedStockDays": null
+      },
+      {
+        "key": "game",
+        "name": "ゲーム（新品）",
+        "newStockDays": null,
+        "usedStockDays": 60
+      },
+      {
+        "key": "gashapon",
+        "name": "ガシャポン",
+        "newStockDays": 41,
+        "usedStockDays": null
+      },
+      {
+        "key": "goods",
+        "name": "グッズ",
+        "newStockDays": 61,
+        "usedStockDays": null
+      },
+      {
+        "key": "stationery",
+        "name": "文具",
+        "newStockDays": 44,
+        "usedStockDays": null
+      },
+      {
+        "key": "trading-card",
+        "name": "トレカ（新品）",
+        "newStockDays": 61,
+        "usedStockDays": 54
+      }
+    ],
+    "stockDaysMedian": 56,
+    "unhandledAlertCount": 13
+  },
+  {
+    "id": "S-007",
+    "name": "サンプル店舗G",
+    "departments": [
+      "本・コミック",
+      "ゲーム（新品）",
+      "グッズ",
+      "文具",
+      "トレカ（新品）"
+    ],
+    "departmentDetails": [
+      {
+        "key": "book",
+        "name": "本・コミック",
+        "newStockDays": 59,
+        "usedStockDays": null
+      },
+      {
+        "key": "game",
+        "name": "ゲーム（新品）",
+        "newStockDays": null,
+        "usedStockDays": 64
+      },
+      {
+        "key": "goods",
+        "name": "グッズ",
+        "newStockDays": 58,
+        "usedStockDays": null
+      },
+      {
+        "key": "stationery",
+        "name": "文具",
+        "newStockDays": 52,
+        "usedStockDays": null
+      },
+      {
+        "key": "trading-card",
+        "name": "トレカ（新品）",
+        "newStockDays": 61,
+        "usedStockDays": 54
+      }
+    ],
+    "stockDaysMedian": 59,
+    "unhandledAlertCount": 8
+  }
+]

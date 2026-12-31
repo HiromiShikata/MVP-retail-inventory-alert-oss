@@ -1,0 +1,349 @@
+import type { NetTrendView } from "../domain/entities";
+import { selectedAsOfForApi } from "./timePoint";
+import type { AuditLogItem } from "../audit-logs/domain/auditLog";
+import type { StoreProductStockView } from "../domain/storeProductStock";
+export type { StoreProductStockView } from "../domain/storeProductStock";
+import type { Dashboard } from "../server/usecases/dashboard";
+import type {
+  AmountOutlookRow,
+  ProductAmountOutlook,
+} from "../server/usecases/amountOutlook";
+import type { InventoryRow as InventoryRowView } from "../server/usecases/alerts";
+import type {
+  Alert,
+  Order,
+  Product,
+  Store,
+  Voucher,
+} from "../server/domain/types";
+
+export type AuthUser = {
+  userId: string;
+  displayName: string;
+  roleId?: string;
+  permissions?: string[];
+  tenantId?: string | null;
+  tenantName?: string | null;
+  timePointEnabled?: boolean;
+  importPurchaseEnabled?: boolean;
+  twoFactorAvailable?: boolean;
+  auditLogAvailable?: boolean;
+};
+export type AlertAmounts = {
+  price: number;
+  unitCost: number | null;
+  effectiveStock: number;
+  targetStock: number;
+  quantity: number;
+  stockValueAmount: number | null;
+  purchaseAmount: number | null;
+  profitAmount: number | null;
+  stockDays: number | null;
+};
+export type AlertView = Alert & AlertAmounts & {
+  productName?: string;
+  storeName?: string;
+};
+export type DashboardView = Dashboard;
+export type InventoryRow = InventoryRowView;
+export type OrgUnit = {
+  id: string;
+  name: string;
+  orgUnitDisplayName?: string;
+  kind: string;
+  parentId: string | null;
+  tenantId: string;
+};
+export type ManagedUser = {
+  id: string;
+  displayName: string;
+  orgUnitIds: string[];
+  roleId?: string;
+  tenantId?: string;
+  disabled?: boolean;
+};
+export type Tenant = { id: string; name: string };
+export type OrgStore = {
+  id: string;
+  name: string;
+  code?: string;
+  orgUnitId: string | null;
+};
+export type RoleView = {
+  id: string;
+  tenantId?: string | null;
+  name: string;
+  kind: "super-admin" | "owner" | "custom";
+  permissions: string[];
+  userCount: number;
+};
+export type { AuditLogItem };
+export type AuditLogResponse = { items: AuditLogItem[]; total: number; actors: Array<{ userId: string; name: string }>; kinds: string[] };
+
+export const SESSION_EXPIRED_EVENT = "session-expired";
+let selectedTenantId: string | null = null;
+export const setSelectedTenantId = (tenantId: string | null): void => {
+  selectedTenantId = tenantId;
+  prefetched.clear();
+};
+
+const withAsOf = (path: string): string => {
+  const asOf = selectedAsOfForApi();
+  if (asOf === null || path.startsWith("auth/")) return path;
+  return `${path}${path.includes("?") ? "&" : "?"}asOf=${encodeURIComponent(asOf)}`;
+};
+
+export const prefetchRead = (path: string): void => {
+  const readPath = withAsOf(path);
+  const key = prefetchKey(readPath);
+  if (prefetched.has(key)) return;
+  const pending = request(readPath);
+  prefetched.set(key, pending);
+  pending.catch(() => prefetched.delete(key));
+};
+
+const readOnce = <T>(path: string): Promise<T> => {
+  const readPath = withAsOf(path);
+  const key = prefetchKey(readPath);
+  const hit = prefetched.get(key);
+  if (hit !== undefined) {
+    prefetched.delete(key);
+    return hit as Promise<T>;
+  }
+  return request<T>(readPath);
+};
+
+const prefetched = new Map<string, Promise<unknown>>();
+const tenantFromStorage = (): void => {
+  if (!selectedTenantId && typeof localStorage !== "undefined") {
+    selectedTenantId = localStorage.getItem("selectedTenantId");
+  }
+};
+const prefetchKey = (path: string): string => {
+  tenantFromStorage();
+  return `${selectedTenantId ?? ""}|${path}`;
+};
+
+const request = async <T>(path: string, init?: RequestInit): Promise<T> => {
+  tenantFromStorage();
+  if (init?.method && init.method !== "GET") prefetched.clear();
+  const apiPath = `/api/${path}`;
+  const headers = new Headers(init?.headers);
+  if (selectedTenantId) headers.set("x-tenant-id", selectedTenantId);
+  const requestHeaders: Record<string, string> = {};
+  headers.forEach((value, key) => {
+    requestHeaders[key] = value;
+  });
+  const requestInit = selectedTenantId
+    ? { ...(init ?? {}), headers: requestHeaders }
+    : init;
+  const response =
+    requestInit === undefined
+      ? await fetch(apiPath)
+      : await fetch(apiPath, requestInit);
+  if (!response.ok) {
+    if (
+      response.status === 401 &&
+      apiPath !== "/api/auth/login" &&
+      apiPath !== "/api/auth/me"
+    ) {
+      window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+    }
+    const body = await response
+      .clone()
+      .json()
+      .catch(() => ({}));
+    throw Object.assign(
+      new Error(
+        typeof body.error === "string" ? body.error : "通信に失敗しました",
+      ),
+      { status: response.status, error: body.error },
+    );
+  }
+  return response.status === 204
+    ? (undefined as T)
+    : (response.clone().json() as Promise<T>);
+};
+
+const json = (body: unknown): RequestInit => ({
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify(body),
+});
+
+export const api = {
+  storeProductStock: (storeId: string, productId: string) =>
+    request<StoreProductStockView>(
+      withAsOf(`stores/${encodeURIComponent(storeId)}/products/${encodeURIComponent(productId)}/stock`),
+    ),
+  netTrend: (productId: string) =>
+    request<NetTrendView>(`products/${encodeURIComponent(productId)}/net-trend`),
+  updateNetTrendTerm: (productId: string, term: string | null) =>
+    request<Product>(`products/${encodeURIComponent(productId)}/net-trend-term`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ term }),
+    }),
+
+  login: (userId: string, password: string) =>
+    request<AuthUser | { twoFactor: "verify"; challengeToken: string } | { twoFactor: "enroll"; challengeToken: string; secret: string; otpauthUri: string }>("auth/login", json({ userId, password })),
+  verifyLogin: (challengeToken: string, code: string) => request<AuthUser>("auth/login/verify", json({ challengeToken, code })),
+  enrollLogin: (challengeToken: string, code: string) => request<AuthUser & { recoveryCodes: string[] }>("auth/login/enroll", json({ challengeToken, code })),
+  logout: async () => {
+    await request("auth/logout", { method: "POST" });
+    return {};
+  },
+  me: () => request<AuthUser>("auth/me"),
+  twoFactorStatus: () => request<{ enabled: boolean; recoveryCodesRemaining: number; tenantRequired: boolean }>("two-factor"),
+  setupTwoFactor: (password: string) => request<{ secret: string; otpauthUri: string }>("two-factor/setup", json({ password })),
+  enableTwoFactor: (code: string) => request<{ recoveryCodes: string[] }>("two-factor/enable", json({ code })),
+  disableTwoFactor: (password: string) => request<{ enabled: false }>("two-factor", { ...json({ password }), method: "DELETE" }),
+  regenerateRecoveryCodes: (password: string) => request<{ recoveryCodes: string[] }>("two-factor/recovery-codes", json({ password })),
+  getTwoFactorRequirement: () => request<{ required: boolean }>("tenant-settings/two-factor"),
+  setTwoFactorRequirement: (required: boolean) => request<{ required: boolean }>("tenant-settings/two-factor", { ...json({ required }), method: "PUT" }),
+  orgUnits: () => request<OrgUnit[]>("org-units"),
+  orgStores: () => request<OrgStore[]>("stores?scope=organization"),
+  linkStoreOrgUnit: (storeId: string, orgUnitId: string) =>
+    request<{ storeId: string; orgUnitId: string }>(
+      `stores/${encodeURIComponent(storeId)}/org-unit`,
+      { ...json({ orgUnitId }), method: "PUT" },
+    ),
+  users: () => request<ManagedUser[]>("users"),
+  tenants: () => request<Tenant[]>("tenants"),
+  createOrgUnit: (input: { parentId: string; name: string; kind: string }) =>
+    request<OrgUnit>("org-units", json(input)),
+  renameOrgUnit: (id: string, input: { name: string; kind: string }) =>
+    request<OrgUnit>(`org-units/${id}`, { ...json(input), method: "PATCH" }),
+  moveOrgUnit: (id: string, parentId: string) =>
+    request<OrgUnit>(`org-units/${id}/parent`, {
+      ...json({ parentId }),
+      method: "PATCH",
+    }),
+  deleteOrgUnit: (id: string) =>
+    request<void>(`org-units/${id}`, { method: "DELETE" }),
+  inviteUser: (input: {
+    id: string;
+    displayName: string;
+    initialPassword: string;
+    roleId: string;
+    orgUnitIds: string[];
+  }) =>
+    request<ManagedUser & { oneTimePassword?: string }>("users", json(input)),
+  updateUser: (
+    id: string,
+    input: { roleId?: string; orgUnitIds?: string[]; disabled?: boolean },
+  ) =>
+    request<ManagedUser>(`users/${id}`, {
+      ...json(input),
+      method: "PATCH",
+    }),
+  roles: () => request<RoleView[]>("roles"),
+  createRole: (input: { name: string; permissions: string[] }) =>
+    request<RoleView>("roles", json(input)),
+  updateRole: (id: string, input: { name: string; permissions: string[] }) =>
+    request<RoleView>(`roles/${id}`, { ...json(input), method: "PUT" }),
+  deleteRole: (id: string) =>
+    request<void>(`roles/${id}`, { method: "DELETE" }),
+  auditLogs: (query: string) => request<AuditLogResponse>(`audit-logs${query}`),
+  updateProductPrice: (id: string, price: number) =>
+    request<Product>(`products/${id}/price`, {
+      ...json({ price }),
+      method: "PATCH",
+    }),
+  updateStoreThreshold: (id: string, department: string, threshold: number) =>
+    request<Store>(`stores/${id}/threshold`, {
+      ...json({ department, threshold }),
+      method: "PATCH",
+    }),
+  stores: async () => {
+    const stores = await readOnce<Array<Store & { departments: string | string[] }>>(
+      "stores",
+    );
+    return stores.map((store) => ({
+      ...store,
+      departments:
+        typeof store.departments === "string"
+          ? (JSON.parse(store.departments) as string[])
+          : store.departments,
+    }));
+  },
+  products: (storeId?: string) =>
+    readOnce<Product[]>(
+      `products${storeId ? `?storeId=${encodeURIComponent(storeId)}` : ""}`,
+    ),
+  prefetch: (path: string) => prefetchRead(path),
+  prefetchScreen: (screen: string, storeId = "") => {
+    const storeQuery = storeId ? `?storeId=${encodeURIComponent(storeId)}` : "";
+    const paths =
+      screen === "dashboard"
+        ? ["dashboard"]
+        : screen === "inventory"
+          ? ["inventory"]
+          : screen === "alerts"
+            ? [`alerts${storeQuery}`, `alerts/summary${storeQuery}`, `products${storeQuery}`, "stores"]
+            : screen === "products"
+              ? [`products${storeQuery}`, "stores"]
+              : [];
+    for (const path of paths) prefetchRead(path);
+  },
+  amountOutlook: (storeId?: string) =>
+    readOnce<AmountOutlookRow[]>(
+      `amount-outlook${storeId ? `?storeId=${encodeURIComponent(storeId)}` : ""}`,
+    ),
+  productAmountOutlook: (productId: string) =>
+    readOnce<ProductAmountOutlook>(
+      `products/${encodeURIComponent(productId)}/amount-outlook`,
+    ),
+  dashboard: () => readOnce<DashboardView>("dashboard"),
+  inventory: () => readOnce<InventoryRow[]>("inventory"),
+  alerts: (storeId?: string) =>
+    readOnce<AlertView[]>(
+      `alerts${storeId ? `?storeId=${encodeURIComponent(storeId)}` : ""}`,
+    ),
+  alertSummary: (storeId?: string) =>
+    readOnce<{
+      sellThroughRate: number | null;
+      crossRatio: number | null;
+      productsWithoutCostCount: number;
+      stockoutRate: number | null;
+    }>(
+      `alerts/summary${storeId ? `?storeId=${encodeURIComponent(storeId)}` : ""}`,
+    ),
+  orders: () => request<Order[]>(withAsOf("orders")),
+  vouchers: () => request<Voucher[]>(withAsOf("vouchers")),
+  createVoucher: (
+    input: Omit<Voucher, "id" | "status"> & { storeId: string },
+  ) => request<Voucher>("vouchers", json(input)),
+  uploadVoucherFile: (id: string, file: File) =>
+    request<{ ok: boolean }>(`vouchers/${id}/file`, {
+      method: "POST",
+      headers: { "content-type": file.type },
+      body: file,
+    }),
+  matchVoucher: (id: string, orderId: string) =>
+    request<Voucher>(`vouchers/${id}/match`, {
+      ...json({ orderId }),
+      method: "PATCH",
+    }),
+  confirmVoucher: (id: string) =>
+    request<Voucher>(`vouchers/${id}/confirm`, { method: "POST" }),
+  updateAlert: (id: string, status: Alert["status"]) =>
+    request<Alert>(`alerts/${id}`, { ...json({ status }), method: "PATCH" }),
+  createOrderFromAlert: (id: string) =>
+    request<Order>(withAsOf(`alerts/${id}/order`), { method: "POST" }),
+  transitionOrder: (id: string, to: Order["status"]) =>
+    request<Order>(`orders/${id}/transition`, json({ to })),
+  importCsv: (
+    kind: string,
+    csv: string,
+    mapping: Record<string, number | string>,
+  ) =>
+    request<{
+      inserted: number;
+      duplicates: number;
+      rejected: { line: number; reason: string }[];
+    }>(
+      "imports",
+      json({ kind, csv, mapping }),
+    ),
+};

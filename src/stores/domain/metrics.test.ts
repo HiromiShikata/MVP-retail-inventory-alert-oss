@@ -1,0 +1,5 @@
+import { describe, expect, it } from "vitest";
+import { departmentKey, turnoverDays } from "./metrics";
+import type { Product } from "../../domain/entities";
+const products: Product[] = [{ id: "P", name: "商品", code: "C", jan: "J", department: "book", condition: "new", price: 1, stock: 10, storeId: "S", tradeTerm: "買切", monthlySales: [61, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }];
+describe("store metrics", () => { it.each([{ department: "trading-card" as const, condition: "new" as const, expected: "トレカ（新品）" }, { department: "game" as const, condition: "used" as const, expected: "ゲーム（中古）" }, { department: "book" as const, condition: "new" as const, expected: "本・コミック" }])("builds department key", ({ department, condition, expected }) => expect(departmentKey(department, condition)).toBe(expected)); it.each([{ storeId: "S", expected: 60 }, { storeId: "X", expected: 0 }])("calculates turnover days", ({ storeId, expected }) => expect(turnoverDays(products, storeId, "book", "new")).toBe(expected)); });

@@ -1,0 +1,54 @@
+[
+  {
+    "id": "S-001",
+    "name": "サンプル店舗A",
+    "departments": [
+      "本・コミック",
+      "ゲーム（新品）",
+      "グッズ",
+      "ホビー",
+      "文具",
+      "トレカ（新品）"
+    ],
+    "departmentDetails": [
+      {
+        "key": "book",
+        "name": "本・コミック",
+        "newStockDays": 49,
+        "usedStockDays": null
+      },
+      {
+        "key": "game",
+        "name": "ゲーム（新品）",
+        "newStockDays": null,
+        "usedStockDays": 50
+      },
+      {
+        "key": "goods",
+        "name": "グッズ",
+        "newStockDays": 50,
+        "usedStockDays": null
+      },
+      {
+        "key": "hobby",
+        "name": "ホビー",
+        "newStockDays": 43,
+        "usedStockDays": null
+      },
+      {
+        "key": "stationery",
+        "name": "文具",
+        "newStockDays": 35,
+        "usedStockDays": null
+      },
+      {
+        "key": "trading-card",
+        "name": "トレカ（新品）",
+        "newStockDays": 48,
+        "usedStockDays": 46
+      }
+    ],
+    "stockDaysMedian": 48,
+    "unhandledAlertCount": 18
+  }
+]

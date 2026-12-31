@@ -1,0 +1,15 @@
+CREATE TABLE IF NOT EXISTS stores(id TEXT PRIMARY KEY,name TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS departments(name TEXT PRIMARY KEY,rotation_days INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS store_departments(store_id TEXT,department TEXT,PRIMARY KEY(store_id,department));
+CREATE TABLE IF NOT EXISTS products(id TEXT PRIMARY KEY,name TEXT,code TEXT,jan TEXT,department TEXT,condition TEXT,price INTEGER,lead_time_days INTEGER,safety_stock REAL,target_stock INTEGER);
+CREATE TABLE IF NOT EXISTS stock_snapshots(store_id TEXT,product_id TEXT,on_hand INTEGER,in_transit INTEGER,on_order INTEGER,as_of TEXT,PRIMARY KEY(store_id,product_id));
+CREATE TABLE IF NOT EXISTS sales_daily(store_id TEXT,product_id TEXT,sold_on TEXT,quantity INTEGER,PRIMARY KEY(store_id,product_id,sold_on));
+CREATE TABLE IF NOT EXISTS alerts(id TEXT PRIMARY KEY,kind TEXT,product_id TEXT,store_id TEXT,status TEXT,created_at TEXT);
+CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY,store_id TEXT,status TEXT,supplier TEXT,created_at TEXT);
+CREATE TABLE IF NOT EXISTS order_lines(order_id TEXT,product_id TEXT,quantity INTEGER,unit_price INTEGER);
+CREATE TABLE IF NOT EXISTS vouchers(id TEXT PRIMARY KEY,supplier TEXT,type TEXT,date TEXT,total INTEGER,status TEXT,order_id TEXT);
+CREATE TABLE IF NOT EXISTS voucher_lines(voucher_id TEXT,name TEXT,quantity INTEGER,unit_price INTEGER);
+CREATE TABLE IF NOT EXISTS voucher_files(voucher_id TEXT PRIMARY KEY,mime TEXT,size INTEGER,body BLOB);
+CREATE TABLE IF NOT EXISTS imports(id TEXT PRIMARY KEY,kind TEXT,csv TEXT,inserted INTEGER,rejected INTEGER,created_at TEXT);
+CREATE TABLE IF NOT EXISTS action_log(id TEXT PRIMARY KEY,kind TEXT,target TEXT,before TEXT,after TEXT,at TEXT);
+CREATE TABLE IF NOT EXISTS product_price_history(product_id TEXT,price INTEGER,changed_at TEXT);

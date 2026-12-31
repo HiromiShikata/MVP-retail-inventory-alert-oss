@@ -1,0 +1,11 @@
+import type { Department, Product } from "../../domain/entities";
+import { averageDailySalesOverTwelveMonths, stockDays } from "../../domain/inventory";
+export const departmentLabels: Record<Department, string> = { book: "本・コミック", magazine: "本・コミック", stationery: "文具", goods: "雑貨", "trading-card": "トレカ", game: "ゲーム", hobby: "ホビー", cd: "CD・DVD", gashapon: "ガシャポン", unclassified: "未分類" };
+export const departmentThresholds: Record<string, number> = { "本・コミック": 120, 文具: 90, 雑貨: 120, "トレカ（新品）": 30, "トレカ（中古）": 60, "ゲーム（新品）": 60, "ゲーム（中古）": 90, ホビー: 90, "CD・DVD": 180, ガシャポン: 60 };
+export const departmentKey = (department: Department, condition: "new" | "used"): string => department === "trading-card" ? `トレカ（${condition === "new" ? "新品" : "中古"}）` : department === "game" ? `ゲーム（${condition === "new" ? "新品" : "中古"}）` : departmentLabels[department];
+export const uniqueDepartments = (departments: Department[]): Department[] => [...new Map(departments.map((department) => [departmentLabels[department], department])).values()];
+export const turnoverDays = (products: Product[], storeId: string, department: Department, condition: "new" | "used"): number => { const values = products.filter((product) => product.storeId === storeId && product.department === department && product.condition === condition).map((product) => stockDays(product.stock, averageDailySalesOverTwelveMonths(product.monthlySales))).filter((value): value is number => value !== null); if (!values.length) return 0;
+  const sorted = [...values].sort((left, right) => left - right);
+  const middle = Math.floor(sorted.length / 2);
+  return Math.round(sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2); };
+export const storeAlertCount = (storeId: string, alerts: { storeId: string; status: string }[]): number => alerts.filter((alert) => alert.storeId === storeId && alert.status !== "対応済み").length;

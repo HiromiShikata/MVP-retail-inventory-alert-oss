@@ -1,0 +1,3 @@
+import { describe, expect, it } from "vitest"; import { orderApprovalStatus } from "./approval"; import type { Order } from "../../domain/entities";
+const order: Order = { id: "O", storeId: "S", status: "提案", supplier: "サンプル卸A" };
+describe("order approval", () => { it.each([{ input: { amountYen: 100000, isNewRelease: false, shortageRisk: false }, expected: "発注済み" }, { input: { amountYen: 100001, isNewRelease: false, shortageRisk: false }, expected: "承認待ち" }, { input: { amountYen: 1000, isNewRelease: true, shortageRisk: false }, expected: "承認待ち" }, { input: { amountYen: 1000, isNewRelease: false, shortageRisk: true }, expected: "承認待ち" }])("decides status", ({ input, expected }) => expect(orderApprovalStatus(order, input)).toBe(expected)); });

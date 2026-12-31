@@ -1,0 +1,111 @@
+{
+  "id": "P-001",
+  "name": "サンプル商品A",
+  "code": "C-001",
+  "jan": "9780000003218",
+  "department": "本・コミック",
+  "condition": "new",
+  "price": 1200,
+  "leadTimeDays": 7,
+  "safetyStock": 34.185167706258646,
+  "targetStock": 179.12553948135027,
+  "netTrendTerm": null,
+  "tradeTerm": "新刊委託",
+  "returnDeadline": "2026-12-25",
+  "marketPrice": null,
+  "marketSource": null,
+  "marketDate": null,
+  "history": [],
+  "stock": 24,
+  "monthlySales": [
+    192,
+    210,
+    180,
+    222,
+    186,
+    204,
+    234,
+    174,
+    198,
+    216,
+    180,
+    180
+  ],
+  "salesMonths": [
+    "2026-01",
+    "2026-02",
+    "2026-03",
+    "2026-04",
+    "2026-05",
+    "2026-06",
+    "2026-07",
+    "2026-08",
+    "2026-09",
+    "2026-10",
+    "2026-11",
+    "2026-12"
+  ],
+  "averageDailySales": 6.50958904109589,
+  "sellThroughRate": 0.99,
+  "stockByStore": [
+    {
+      "storeId": "S-001",
+      "onHand": 3,
+      "targetStock": 13
+    },
+    {
+      "storeId": "S-003",
+      "onHand": 0,
+      "targetStock": 13
+    },
+    {
+      "storeId": "S-004",
+      "onHand": 0,
+      "targetStock": 13
+    },
+    {
+      "storeId": "S-005",
+      "onHand": 3,
+      "targetStock": 13
+    },
+    {
+      "storeId": "S-006",
+      "onHand": 7,
+      "targetStock": 13
+    },
+    {
+      "storeId": "S-007",
+      "onHand": 11,
+      "targetStock": 13
+    }
+  ],
+  "weeklySales": [
+    42,
+    48,
+    48,
+    48,
+    48,
+    42,
+    42,
+    42,
+    42,
+    42,
+    42,
+    48
+  ],
+  "weeklySalesStartDates": [
+    "2026-09-28",
+    "2026-10-05",
+    "2026-10-12",
+    "2026-10-19",
+    "2026-10-26",
+    "2026-11-02",
+    "2026-11-09",
+    "2026-11-16",
+    "2026-11-23",
+    "2026-11-30",
+    "2026-12-07",
+    "2026-12-14"
+  ],
+  "unitCost": null
+}

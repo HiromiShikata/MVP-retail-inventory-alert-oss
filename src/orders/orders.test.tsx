@@ -1,0 +1,10 @@
+import { describe,expect,it,vi } from "vitest";
+import { fireEvent,render,screen,waitFor } from "@testing-library/react";
+import type { Order,Product } from "../server/domain/types";
+const { transitionOrder }=vi.hoisted(()=>({transitionOrder:vi.fn()}));
+vi.mock("../api/client",()=>({api:{transitionOrder}}));
+const order:Order={id:"O-001",storeId:"S-001",status:"提案",supplier:"仕入先",createdAt:"2026-12-01",lines:[]};
+const product:Product={id:"P-001",name:"商品",code:"C-001",jan:"4900000000000",department:"book",condition:"new",price:100,leadTimeDays:1,safetyStock:1,targetStock:1};
+vi.mock("./adapter/repository/useOrders",()=>({useOrders:()=>({rows:[order],products:[product],setRows:vi.fn()})}));
+import Orders from "./index";
+describe("order transitions",()=>{it("transitions the default-shown order by its id",async()=>{transitionOrder.mockResolvedValue({...order,status:"発注済み"}); render(<Orders/>); await waitFor(()=>screen.getByRole("button",{name:/発注済み/})); fireEvent.click(screen.getByRole("button",{name:"発注済み"})); await waitFor(()=>expect(transitionOrder).toHaveBeenCalledWith("O-001","発注済み"));});});

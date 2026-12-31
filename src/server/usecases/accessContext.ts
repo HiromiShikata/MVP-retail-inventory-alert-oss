@@ -1,0 +1,22 @@
+import { resolveVisibleNodeIds } from "../domain/orgTree";
+import type { Placement } from "../domain/placement";
+import { NotFoundError } from "../domain/errors";
+import { hasPermission, type PermissionId } from "../domain/permissions";
+import type { AuthDeps, User } from "./ports";
+export type AccessContext = { user: { id: string; displayName: string; roleId: string; roleName: string }; permissions: readonly PermissionId[]; tenantId: string | null; visibleNodeIds: ReadonlySet<string>; placement: Placement | null; orgUnits?: Awaited<ReturnType<NonNullable<AuthDeps["orgUnits"]>["listAll"]>> };
+export const resolveAccessContext = async (auth: AuthDeps, userOrId: User | string, tenantHeader: string | null): Promise<AccessContext> => {
+  const user = typeof userOrId === "string" ? await auth.users.get(userOrId) : userOrId;
+  if (!user) throw new NotFoundError();
+  const roleId = user.roleId ?? "field-staff";
+  const loaded = auth.loadAccessContextData ? await auth.loadAccessContextData(user, tenantHeader) : null;
+  const role = loaded?.role ?? await auth.roles?.get(roleId);
+  const permissions = loaded?.permissions ?? await auth.roles?.permissionsOf(roleId) ?? [];
+  const crossTenant = hasPermission(permissions, "tenant-switching") && user.tenantId === null;
+  const tenantId = crossTenant ? tenantHeader : user.tenantId;
+  const units = loaded?.units ?? await auth.orgUnits?.listAll() ?? [];
+  if (crossTenant && tenantHeader === null) return { user: { id: user.id, displayName: user.displayName, roleId, roleName: role?.name ?? roleId }, permissions, tenantId: null, visibleNodeIds: new Set(), placement: null, orgUnits: units };
+  if (tenantId === null || tenantId === undefined) throw new Error("テナントを選択してください");
+  const affiliatedIds = loaded?.affiliatedUnitIds ?? (crossTenant ? [] : await auth.orgUnits?.affiliatedUnitIds(user.id) ?? []);
+  const visibleNodeIds = new Set(resolveVisibleNodeIds({ units, affiliatedIds, tenantId, crossTenant }));
+  return { user: { id: user.id, displayName: user.displayName, roleId, roleName: role?.name ?? roleId }, permissions, tenantId, visibleNodeIds, placement: loaded?.placement ?? (auth.orgUnits ? await auth.orgUnits.placement(tenantId) : null), orgUnits: units };
+};

@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS stock_daily(tenant_id TEXT NOT NULL,store_id TEXT NOT NULL,product_id TEXT NOT NULL,stock_date TEXT NOT NULL,on_hand INTEGER NOT NULL,PRIMARY KEY(tenant_id,store_id,product_id,stock_date));
+CREATE TABLE IF NOT EXISTS stock_counts(tenant_id TEXT NOT NULL,store_id TEXT NOT NULL,product_id TEXT NOT NULL,counted_on TEXT NOT NULL,book_quantity INTEGER NOT NULL,counted_quantity INTEGER NOT NULL,difference INTEGER NOT NULL,recorded_at TEXT NOT NULL,PRIMARY KEY(tenant_id,store_id,product_id,counted_on));
+CREATE TABLE IF NOT EXISTS sales_daily_imports(tenant_id TEXT NOT NULL,store_id TEXT NOT NULL,product_id TEXT NOT NULL,PRIMARY KEY(tenant_id,store_id,product_id));

@@ -1,0 +1,47 @@
+[
+  {
+    "id": "O-001",
+    "displayNumber": "O-001",
+    "storeId": "S-003",
+    "status": "提案",
+    "supplier": "サンプル卸A",
+    "createdAt": "2026-12-12",
+    "lines": [
+      {
+        "productId": "P-001",
+        "quantity": 3,
+        "unitPrice": 1200
+      }
+    ]
+  },
+  {
+    "id": "O-002",
+    "displayNumber": "O-002",
+    "storeId": "S-001",
+    "status": "承認待ち",
+    "supplier": "サンプル卸B",
+    "createdAt": "2026-12-12",
+    "lines": [
+      {
+        "productId": "P-005",
+        "quantity": 4,
+        "unitPrice": 800
+      }
+    ]
+  },
+  {
+    "id": "O-003",
+    "displayNumber": "O-003",
+    "storeId": "S-002",
+    "status": "発注済み",
+    "supplier": "中古買取（直接買取）",
+    "createdAt": "2026-12-12",
+    "lines": [
+      {
+        "productId": "P-003",
+        "quantity": 2,
+        "unitPrice": 4040
+      }
+    ]
+  }
+]
