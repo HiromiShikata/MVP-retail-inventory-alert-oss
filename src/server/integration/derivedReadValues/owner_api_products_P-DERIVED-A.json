@@ -7,8 +7,8 @@
   "condition": "new",
   "price": 1200,
   "leadTimeDays": 7,
-  "safetyStock": 12.69686017399839,
-  "targetStock": 18.469503817309466,
+  "safetyStock": 10.900982552974748,
+  "targetStock": 16.975942076375418,
   "netTrendTerm": null,
   "tradeTerm": null,
   "returnDeadline": null,
@@ -63,6 +63,22 @@
       "onHand": 0,
       "targetStock": 10
     }
+  ],
+  "recent4WeeksSales": 5,
+  "previous4WeeksSales": 13,
+  "recentWeeklySales": [
+    17,
+    17,
+    17,
+    3,
+    0,
+    0,
+    13,
+    13,
+    13,
+    18,
+    5,
+    5
   ],
   "weeklySales": [
     3,

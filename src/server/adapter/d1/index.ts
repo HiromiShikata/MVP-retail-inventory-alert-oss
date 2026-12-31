@@ -14,13 +14,14 @@ import type {
 import type { OrgUnit } from "../../domain/orgTree";
 import type { PurchaseCost } from "../../domain/purchaseCost";
 import { productMetrics } from "../../domain/productMetrics";
-import type { StockCount, StockDay, StockoutDay } from "../../domain/stockHistory";
-import { departmentKeyFromLabel } from "../../../domain/entities";
-import type { Department } from "../../../domain/entities";
 
-import type { NetTrendRepository } from "../../usecases/ports";
+import type { GoogleTrendsRepository, NetTrendRepository } from "../../usecases/ports";
+import { D1GoogleTrendsRepository } from "./googleTrends";
 import type { PurchaseReceipt } from "../../../domain/storeProductStock";
 import type { StockMovement } from "../../domain/stockMovements";
+import type { StockCount, StockDay, StockoutDay } from "../../domain/stockHistory";
+import { demandRowsOfWeeklySales, type DemandRow } from "../../domain/demandPlanning";
+import type { Department } from "../../../domain/entities";
 import { WikimediaPageviews } from "../wikimedia/WikimediaPageviews";
 import { BlueskyPosts } from "../bluesky/BlueskyPosts";
 const departmentNames: Record<string, string> = {
@@ -65,26 +66,21 @@ type SalesSummaryRow = {
   monthlyJson: string;
   daysJson: string | null;
 };
-export const SAMPLE_TENANT_ID = "T-SAMPLE";
 export class D1Deps implements Deps {
   private allStocksCache: Promise<Stock[]> | undefined;
   private salesSummaryCache = new Map<string, Promise<SalesSummaryRow[]>>();
   private fullSalesSummaryCache = new Map<string, Promise<SalesSummaryRow[]>>();
   constructor(
     private db: D1Database,
-    readonly tenantId = SAMPLE_TENANT_ID,
-  ) {}
+    readonly tenantId = "T-SAMPLE",
+    private readonly demandForecastEnabled = false,
+  ) { this.googleTrends = new D1GoogleTrendsRepository(db); }
   private async all<T>(sql: string, ...args: unknown[]) {
     return (await this.db.prepare(sql).bind(...args).all<T>()).results;
   }
   private async recordImportedSale(storeId: string, productId: string) {
     try {
-      await this.db
-        .prepare(
-          "INSERT OR IGNORE INTO sales_daily_imports(tenant_id,store_id,product_id) VALUES(?,?,?)",
-        )
-        .bind(this.tenantId, storeId, productId)
-        .run();
+      await this.db.prepare("INSERT OR IGNORE INTO sales_daily_imports(tenant_id,store_id,product_id) VALUES(?,?,?)").bind(this.tenantId, storeId, productId).run();
     } catch (error) {
       if (!String(error).includes("no such table: sales_daily_imports")) throw error;
     }
@@ -116,7 +112,7 @@ export class D1Deps implements Deps {
       const productDepartment = new Map(
         products.map((product) => [
           product.id,
-          `${departmentKeyFromLabel(product.department)}\u0000${product.condition}`,
+          `${Object.entries(departmentNames).find(([, name]) => name === product.department)?.[0] ?? product.department}\u0000${product.condition}`,
         ]),
       );
       const stockTotals = new Map<string, number>();
@@ -222,17 +218,10 @@ export class D1Deps implements Deps {
     get: async (id: string) =>
       this.stores.list().then((x) => x.find((s) => s.id === id)),
     create: async (store: { id: string; name: string; code: string; orgUnitId?: string }) => {
-      await this.db
-        .prepare("INSERT INTO stores (id,name,code,tenant_id,org_unit_id) VALUES(?,?,?,?,?)")
-        .bind(store.id, store.name, store.code, this.tenantId, store.orgUnitId ?? null)
-        .run();
+      await this.db.prepare("INSERT INTO stores (id,name,code,tenant_id,org_unit_id) VALUES(?,?,?,?,?)").bind(store.id, store.name, store.code, this.tenantId, store.orgUnitId ?? null).run();
     },
     addDepartments: async (storeId: string, departments: Department[]) => {
-      for (const department of departments)
-        await this.db
-          .prepare("INSERT OR IGNORE INTO store_departments(store_id,department,tenant_id) VALUES(?,?,?)")
-          .bind(storeId, department, this.tenantId)
-          .run();
+      for (const department of departments) await this.db.prepare("INSERT OR IGNORE INTO store_departments(store_id,department,tenant_id) VALUES(?,?,?)").bind(storeId, department, this.tenantId).run();
     },
     setOrgUnit: async (storeId: string, orgUnitId: string) => {
       await this.db
@@ -266,7 +255,8 @@ export class D1Deps implements Deps {
       );
       const asOfDate = new Date().toISOString().slice(0, 10);
       const recentStart = new Date(Date.parse(`${asOfDate}T00:00:00Z`) - 83 * 86400000).toISOString().slice(0, 10);
-      const summaryRows = await this.readSalesSummaryRows(undefined, recentStart.slice(0, 4), asOfDate.slice(0, 4), true, recentStart.slice(0, 7), asOfDate.slice(0, 7));
+      const forecastStart = this.demandForecastEnabled ? new Date(Date.parse(`${asOfDate}T00:00:00Z`) - 104 * 86400000).toISOString().slice(0, 10) : recentStart;
+      const summaryRows = await this.readSalesSummaryRows(undefined, forecastStart.slice(0, 4), asOfDate.slice(0, 4), true, forecastStart.slice(0, 7), asOfDate.slice(0, 7));
       const sales = this.monthlySalesFromRows(summaryRows, storeId).filter((x) =>
         inScope(x.storeId, visibleStoreIds),
       );
@@ -275,10 +265,12 @@ export class D1Deps implements Deps {
             stocks.some((stock) => stock.productId === product.id),
           )
         : base;
-      const weeklySales = this.recentSalesFromRows(summaryRows, recentStart, asOfDate).filter((x) => (!storeId || x.storeId === storeId) && inScope(x.storeId, visibleStoreIds));
+      const forecastSales = this.recentSalesFromRows(summaryRows, forecastStart, asOfDate).filter((x) => (!storeId || x.storeId === storeId) && inScope(x.storeId, visibleStoreIds));
+      const weeklySales = forecastSales.filter((sale) => sale.soldOn >= recentStart);
       const salesByProduct = groupBy(sales, (sale) => sale.productId);
       const stocksByProduct = groupBy(stocks, (stock) => stock.productId);
       const recentSalesByProduct = groupBy(weeklySales, (sale) => sale.productId);
+      const forecastSalesByProduct = groupBy(forecastSales, (sale) => sale.productId);
       return rows.map((p) => {
         const productStocks = stocksByProduct.get(p.id) ?? [];
         return {
@@ -290,6 +282,10 @@ export class D1Deps implements Deps {
             salesByProduct.get(p.id) ?? [],
             recentSalesByProduct.get(p.id) ?? [],
             asOfDate,
+            undefined,
+            asOfDate,
+            this.demandForecastEnabled,
+            forecastSalesByProduct.get(p.id) ?? [],
           ),
         };
       });
@@ -303,16 +299,18 @@ export class D1Deps implements Deps {
       if (!rows[0]) return undefined;
       const latestDate = new Date().toISOString().slice(0, 10);
       const recentStart = new Date(Date.parse(`${latestDate}T00:00:00Z`) - 83 * 86400000).toISOString().slice(0, 10);
+      const forecastStart = this.demandForecastEnabled ? new Date(Date.parse(`${latestDate}T00:00:00Z`) - 104 * 86400000).toISOString().slice(0, 10) : recentStart;
       const [history, stocks, summaryRows] = await Promise.all([
         this.all<{ price: number; changedAt: string }>(
           "SELECT price,changed_at changedAt FROM product_price_history WHERE product_id=? ORDER BY changed_at",
           id,
         ),
         this.stock.list(undefined, id),
-        this.readSalesSummaryRows(id, recentStart.slice(0, 4), latestDate.slice(0, 4), true, recentStart.slice(0, 7), latestDate.slice(0, 7)),
+        this.readSalesSummaryRows(id, forecastStart.slice(0, 4), latestDate.slice(0, 4), true, forecastStart.slice(0, 7), latestDate.slice(0, 7)),
       ]);
       const sales = this.monthlySalesFromRows(summaryRows, undefined, id);
-      const weeklySales = this.recentSalesFromRows(summaryRows, recentStart, latestDate);
+      const forecastSales = this.recentSalesFromRows(summaryRows, forecastStart, latestDate).filter((x) => inScope(x.storeId, visibleStoreIds));
+      const weeklySales = forecastSales.filter((sale) => sale.soldOn >= recentStart);
       const scopedStocks = stocks.filter((x) =>
         inScope(x.storeId, visibleStoreIds),
       );
@@ -323,7 +321,7 @@ export class D1Deps implements Deps {
         ...rows[0],
         history,
         stock: stockForProduct(id, scopedStocks),
-        ...productMetrics(rows[0], scopedStocks, scopedSales, weeklySales.filter((x) => inScope(x.storeId, visibleStoreIds)), latestDate),
+        ...productMetrics(rows[0], scopedStocks, scopedSales, weeklySales, latestDate, undefined, latestDate, this.demandForecastEnabled, forecastSales),
       };
     },
     updatePrice: async (id: string, price: number) => {
@@ -348,36 +346,46 @@ export class D1Deps implements Deps {
       await this.db.prepare("INSERT INTO products (id,name,code,jan,department,condition,price,lead_time_days,safety_stock,target_stock,tenant_id) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(product.id, product.name, product.code, product.jan, product.department, product.condition, product.price, product.leadTimeDays, product.safetyStock, product.targetStock, this.tenantId).run();
     },
     updateDepartment: async (id: string, department: string) => {
-      await this.db
-        .prepare("UPDATE products SET department=? WHERE id=? AND tenant_id=?")
-        .bind(department, id, this.tenantId)
-        .run();
+      await this.db.prepare("UPDATE products SET department=? WHERE id=? AND tenant_id=?").bind(department, id, this.tenantId).run();
     },
     updateNetTrendTerm: async (id: string, term: string | null) => { await this.db.prepare("UPDATE products SET net_trend_term=? WHERE id=? AND tenant_id=?").bind(term, id, this.tenantId).run(); return this.products.get(id); },
     getNetTrendProduct: async (id: string) => (await this.all<Product>("SELECT id,name,code,jan,department,condition,price,lead_time_days leadTimeDays,safety_stock safetyStock,target_stock targetStock,net_trend_term netTrendTerm,trade_term tradeTerm,return_deadline returnDeadline,market_price marketPrice,market_source marketSource,market_date marketDate FROM products WHERE id=? AND tenant_id=? LIMIT 1", id, this.tenantId))[0],
 
   };
   stockHistory = {
-    listSince: async (date: string) => { try { return await this.all<StockDay>("SELECT store_id storeId,product_id productId,stock_date date,on_hand onHand FROM stock_daily WHERE tenant_id=? AND stock_date>=? ORDER BY stock_date", this.tenantId, date); } catch (error) { if (String(error).includes("no such table: stock_daily")) return []; throw error; } },
-    listStockoutDays: async () => { try { return await this.all<StockoutDay>("SELECT d.store_id storeId,d.product_id productId,d.stock_date date FROM stock_daily d WHERE d.tenant_id=? AND d.on_hand<=0 AND (EXISTS (SELECT 1 FROM sales_daily_imports i WHERE i.tenant_id=d.tenant_id AND i.store_id=d.store_id AND i.product_id=d.product_id) OR EXISTS (SELECT 1 FROM sales_daily daily WHERE daily.tenant_id=d.tenant_id AND daily.store_id=d.store_id AND daily.product_id=d.product_id AND strftime('%d',daily.sold_on)<>'01')) AND NOT EXISTS (SELECT 1 FROM sales_daily s WHERE s.tenant_id=d.tenant_id AND s.store_id=d.store_id AND s.product_id=d.product_id AND s.sold_on=d.stock_date AND s.quantity>0) ORDER BY d.stock_date", this.tenantId); } catch (error) { if (String(error).includes("no such table: stock_daily")) return []; throw error; } },
+    listSince: async (date: string) => {
+      try { return await this.all<StockDay>("SELECT store_id storeId,product_id productId,stock_date date,on_hand onHand FROM stock_daily WHERE tenant_id=? AND stock_date>=? ORDER BY stock_date", this.tenantId, date); }
+      catch (error) { if (String(error).includes("no such table: stock_daily")) return []; throw error; }
+    },
+    listStockoutDays: async () => {
+      try { return await this.all<StockoutDay>("SELECT d.store_id storeId,d.product_id productId,d.stock_date date FROM stock_daily d WHERE d.tenant_id=? AND d.on_hand<=0 AND (EXISTS (SELECT 1 FROM sales_daily_imports i WHERE i.tenant_id=d.tenant_id AND i.store_id=d.store_id AND i.product_id=d.product_id) OR EXISTS (SELECT 1 FROM sales_daily daily WHERE daily.tenant_id=d.tenant_id AND daily.store_id=d.store_id AND daily.product_id=d.product_id AND strftime('%d',daily.sold_on)<>'01')) AND NOT EXISTS (SELECT 1 FROM sales_daily s WHERE s.tenant_id=d.tenant_id AND s.store_id=d.store_id AND s.product_id=d.product_id AND s.sold_on=d.stock_date AND s.quantity>0) ORDER BY d.stock_date", this.tenantId); }
+      catch (error) { if (String(error).includes("no such table: stock_daily")) return []; throw error; }
+    },
   };
   stockCounts = {
     list: async (storeId?: string) => { try { return await this.all<StockCount>(`SELECT store_id storeId,product_id productId,counted_on countedOn,book_quantity bookQuantity,counted_quantity countedQuantity,difference FROM stock_counts WHERE tenant_id=?${storeId ? " AND store_id=?" : ""} ORDER BY counted_on DESC`, this.tenantId, ...[storeId].filter((value): value is string => Boolean(value))); } catch (error) { if (String(error).includes("no such table: stock_counts")) return []; throw error; } },
-    apply: async (input: {storeId:string;productId:string;countedOn:string;countedQuantity:number}) => {
+    apply: async (input: { storeId: string; productId: string; countedOn: string; countedQuantity: number }) => {
       const current = await this.db.prepare("SELECT on_hand onHand,in_transit inTransit,on_order onOrder,as_of asOf FROM stock_snapshots WHERE tenant_id=? AND store_id=? AND product_id=?").bind(this.tenantId, input.storeId, input.productId).first<Stock>();
-      const prior = await this.db.prepare("SELECT book_quantity bookQuantity FROM stock_counts WHERE tenant_id=? AND store_id=? AND product_id=? AND counted_on=?").bind(this.tenantId, input.storeId, input.productId, input.countedOn).first<{bookQuantity:number}>();
+      const prior = await this.db.prepare("SELECT book_quantity bookQuantity FROM stock_counts WHERE tenant_id=? AND store_id=? AND product_id=? AND counted_on=?").bind(this.tenantId, input.storeId, input.productId, input.countedOn).first<{ bookQuantity: number }>();
       const bookQuantity = prior?.bookQuantity ?? current?.onHand ?? 0;
-      const asOf = current && current.asOf > input.countedOn ? current.asOf : input.countedOn;
       await this.db.batch([
         this.db.prepare("INSERT OR REPLACE INTO stock_counts(tenant_id,store_id,product_id,counted_on,book_quantity,counted_quantity,difference,recorded_at) VALUES(?,?,?,?,?,?,?,?)").bind(this.tenantId,input.storeId,input.productId,input.countedOn,bookQuantity,input.countedQuantity,input.countedQuantity-bookQuantity,new Date().toISOString()),
         this.db.prepare("INSERT INTO stock_movements(tenant_id,store_id,product_id,occurred_on,kind,on_hand_delta,in_transit_delta,on_order_delta) VALUES(?,?,?,?,?,?,?,?)").bind(this.tenantId,input.storeId,input.productId,input.countedOn,"adjustment",input.countedQuantity-(current?.onHand ?? 0),0,0),
-        this.db.prepare("INSERT OR REPLACE INTO stock_snapshots(store_id,product_id,on_hand,in_transit,on_order,as_of,tenant_id) VALUES(?,?,?,?,?,?,?)").bind(input.storeId,input.productId,input.countedQuantity,current?.inTransit ?? 0,current?.onOrder ?? 0,asOf,this.tenantId),
-        this.recordDailyStock(input.storeId, input.productId, input.countedOn, input.countedQuantity),
+        this.db.prepare("INSERT OR REPLACE INTO stock_snapshots(store_id,product_id,on_hand,in_transit,on_order,as_of,tenant_id) VALUES(?,?,?,?,?,?,?)").bind(input.storeId,input.productId,input.countedQuantity,current?.inTransit ?? 0,current?.onOrder ?? 0,current && current.asOf > input.countedOn ? current.asOf : input.countedOn,this.tenantId),
+        this.db.prepare("INSERT OR REPLACE INTO stock_daily(tenant_id,store_id,product_id,stock_date,on_hand) VALUES(?,?,?,?,?)").bind(this.tenantId,input.storeId,input.productId,input.countedOn,input.countedQuantity),
       ]);
       this.allStocksCache = undefined;
     },
   };
-  netTrend: NetTrendRepository = { listWeekly: async (productId, term, weekStarts) => { if (!weekStarts.length) return []; return this.all<{ weekStart: string; views: number; fetchedAt: string }>("SELECT week_start weekStart,views,fetched_at fetchedAt FROM net_trend_weekly WHERE product_id=? AND term=? AND week_start IN (" + weekStarts.map(() => "?").join(",") + ") ORDER BY week_start LIMIT 12", productId, term, ...weekStarts); }, saveWeekly: async (productId, term, weeks, fetchedAt) => { if (weeks.length) await this.db.batch(weeks.map(week => this.db.prepare("INSERT OR REPLACE INTO net_trend_weekly(product_id,term,week_start,views,fetched_at) VALUES(?,?,?,?,?)").bind(productId, term, week.weekStart, week.views, fetchedAt))); }, getArticleCheck: async (productId, term) => { const row = (await this.all<{ articleFound: number; checkedAt: string }>("SELECT article_found articleFound,checked_at checkedAt FROM net_trend_article WHERE product_id=? AND term=? LIMIT 1", productId, term))[0]; return row ? { articleFound: Boolean(row.articleFound), checkedAt: row.checkedAt } : null; }, saveArticleCheck: async (productId, term, articleFound, checkedAt) => { await this.db.prepare("INSERT OR REPLACE INTO net_trend_article(product_id,term,article_found,checked_at) VALUES(?,?,?,?)").bind(productId, term, articleFound ? 1 : 0, checkedAt).run(); }, listBlueskyWeekly: async (productId, term, weekStarts) => { if (!weekStarts.length) return []; return this.all<{ weekStart: string; count: number; capped: number; fetchedAt: string }>("SELECT week_start weekStart,post_count count,capped,fetched_at fetchedAt FROM net_trend_bluesky_weekly WHERE product_id=? AND term=? AND week_start IN (" + weekStarts.map(() => "?").join(",") + ") ORDER BY week_start LIMIT 12", productId, term, ...weekStarts).then(rows => rows.map(row => ({ ...row, capped: Boolean(row.capped) }))); }, saveBlueskyWeekly: async (productId, term, weeks, fetchedAt) => { if (weeks.length) await this.db.batch(weeks.map(week => this.db.prepare("INSERT OR REPLACE INTO net_trend_bluesky_weekly(product_id,term,week_start,post_count,capped,fetched_at) VALUES(?,?,?,?,?,?)").bind(productId, term, week.weekStart, week.count, week.capped ? 1 : 0, fetchedAt))); } };
+  googleTrends: GoogleTrendsRepository;
+  netTrend: NetTrendRepository = {
+    listWeekly: async (productId, term, weekStarts) => weekStarts.length ? this.all<{ weekStart: string; views: number; fetchedAt: string }>(`SELECT week_start weekStart,views,fetched_at fetchedAt FROM net_trend_weekly WHERE product_id=? AND term=? AND week_start IN (${weekStarts.map(() => "?").join(",")}) ORDER BY week_start LIMIT 12`, productId, term, ...weekStarts) : [],
+    saveWeekly: async (productId, term, weeks, fetchedAt) => { if (weeks.length) await this.db.batch(weeks.map((week) => this.db.prepare("INSERT OR REPLACE INTO net_trend_weekly(product_id,term,week_start,views,fetched_at) VALUES(?,?,?,?,?)").bind(productId, term, week.weekStart, week.views, fetchedAt))); },
+    getArticleCheck: async (productId, term) => { void productId; void term; return null; },
+    saveArticleCheck: async () => {},
+    listBlueskyWeekly: async (productId, term, weekStarts) => weekStarts.length ? this.all<{ weekStart: string; count: number; capped: number; fetchedAt: string }>(`SELECT week_start weekStart,post_count count,capped,fetched_at fetchedAt FROM net_trend_bluesky_weekly WHERE product_id=? AND term=? AND week_start IN (${weekStarts.map(() => "?").join(",")}) ORDER BY week_start LIMIT 12`, productId, term, ...weekStarts).then((rows) => rows.map((row) => ({ ...row, capped: Boolean(row.capped) }))) : [],
+    saveBlueskyWeekly: async () => {},
+  };
   pageviews = new WikimediaPageviews(fetch);
   bluesky = new BlueskyPosts(fetch);
   stock = {
@@ -405,8 +413,8 @@ export class D1Deps implements Deps {
         this.db.prepare("INSERT INTO stock_movements(tenant_id,store_id,product_id,occurred_on,kind,on_hand_delta,in_transit_delta,on_order_delta) SELECT ?,?,?,?,'adjustment',? - COALESCE((SELECT on_hand FROM stock_snapshots WHERE store_id=? AND product_id=? AND tenant_id=?),0),? - COALESCE((SELECT in_transit FROM stock_snapshots WHERE store_id=? AND product_id=? AND tenant_id=?),0),? - COALESCE((SELECT on_order FROM stock_snapshots WHERE store_id=? AND product_id=? AND tenant_id=?),0) WHERE NOT EXISTS (SELECT 1 FROM stock_snapshots WHERE store_id=? AND product_id=? AND tenant_id=?) OR ? - COALESCE((SELECT on_hand FROM stock_snapshots WHERE store_id=? AND product_id=? AND tenant_id=?),0) <> 0 OR ? - COALESCE((SELECT in_transit FROM stock_snapshots WHERE store_id=? AND product_id=? AND tenant_id=?),0) <> 0 OR ? - COALESCE((SELECT on_order FROM stock_snapshots WHERE store_id=? AND product_id=? AND tenant_id=?),0) <> 0").bind(this.tenantId, v.storeId, v.productId, v.asOf, v.onHand, v.storeId, v.productId, this.tenantId, v.inTransit, v.storeId, v.productId, this.tenantId, v.onOrder, v.storeId, v.productId, this.tenantId, v.storeId, v.productId, this.tenantId, v.onHand, v.storeId, v.productId, this.tenantId, v.inTransit, v.storeId, v.productId, this.tenantId, v.onOrder, v.storeId, v.productId, this.tenantId),
         this.db.prepare("INSERT OR REPLACE INTO stock_snapshots (store_id,product_id,on_hand,in_transit,on_order,as_of,tenant_id) VALUES(?,?,?,?,?,?,?)").bind(v.storeId, v.productId, v.onHand, v.inTransit, v.onOrder, v.asOf, this.tenantId),
         this.db.prepare("INSERT OR REPLACE INTO stock_import_lines(tenant_id,store_id,product_id,as_of,on_hand,in_transit,on_order,backfilled) VALUES(?,?,?,?,?,?,?,?)").bind(this.tenantId, v.storeId, v.productId, v.asOf, v.onHand, v.inTransit, v.onOrder, 0),
+        this.db.prepare("INSERT OR REPLACE INTO stock_daily(tenant_id,store_id,product_id,stock_date,on_hand) VALUES(?,?,?,?,?)").bind(this.tenantId, v.storeId, v.productId, v.asOf, v.onHand),
       ];
-      if (/^\d{4}-\d{2}-\d{2}$/.test(v.asOf)) statements.push(this.recordDailyStock(v.storeId, v.productId, v.asOf, v.onHand));
       try {
         await this.db.batch(statements);
       } catch (error) {
@@ -440,12 +448,21 @@ export class D1Deps implements Deps {
   };
   private salesYearStatements(productId: string, soldOn: string) {
     const year = soldOn.slice(0, 4);
-    return [
+    const statements = [
       this.db.prepare("DELETE FROM sales_product_year WHERE product_id=? AND tenant_id=? AND year=?").bind(productId, this.tenantId, year),
-      this.db.prepare("INSERT INTO sales_product_year SELECT product_id,substr(sold_on,1,4),tenant_id,SUM(quantity),json_group_array(json_object('storeId',store_id,'productId',product_id,'soldOn',sold_on,'quantity',quantity) ORDER BY rowid) FROM sales_daily_weekday WHERE product_id=? AND tenant_id=? AND substr(sold_on,1,4)=? GROUP BY product_id,substr(sold_on,1,4),tenant_id").bind(productId, this.tenantId, year),
+      this.db.prepare("INSERT INTO sales_product_year SELECT product_id,substr(sold_on,1,4),tenant_id,SUM(quantity),json_group_array(json_object('storeId',store_id,'productId',product_id,'soldOn',sold_on,'quantity',quantity,'amount',amount) ORDER BY rowid) FROM sales_daily_weekday WHERE product_id=? AND tenant_id=? AND substr(sold_on,1,4)=? GROUP BY product_id,substr(sold_on,1,4),tenant_id").bind(productId, this.tenantId, year),
       this.db.prepare("DELETE FROM sales_product_year_summary WHERE product_id=? AND tenant_id=? AND year=?").bind(productId, this.tenantId, year),
-      this.db.prepare("WITH daily AS (SELECT sales_product_year.product_id,sales_product_year.year,sales_product_year.tenant_id,json_extract(sales_json.value,'$.storeId') AS store_id,json_extract(sales_json.value,'$.soldOn') AS sold_on,json_extract(sales_json.value,'$.quantity') AS quantity,sales_json.key AS row_order FROM sales_product_year,json_each(sales_product_year.daily_json) AS sales_json WHERE sales_product_year.product_id=? AND sales_product_year.tenant_id=? AND sales_product_year.year=?), store_month AS (SELECT product_id,year,tenant_id,store_id,substr(sold_on,1,7) AS month,SUM(quantity) AS total,group_concat(substr(sold_on,9,2) || ':' || quantity ORDER BY row_order) AS days,MIN(row_order) AS first_order FROM daily GROUP BY product_id,year,tenant_id,store_id,substr(sold_on,1,7)), ordered_store_month AS (SELECT * FROM store_month ORDER BY first_order) INSERT INTO sales_product_year_summary(product_id,year,tenant_id,monthly_json,days_json) SELECT product_id,year,tenant_id,json_group_array(json_array(store_id,month,total)),json_group_array(json_array(store_id,month,days)) FROM ordered_store_month GROUP BY product_id,year,tenant_id").bind(productId, this.tenantId, year),
+      this.db.prepare("WITH daily AS (SELECT sales_product_year.product_id,sales_product_year.year,sales_product_year.tenant_id,json_extract(sales_json.value,'$.storeId') AS store_id,json_extract(sales_json.value,'$.soldOn') AS sold_on,json_extract(sales_json.value,'$.quantity') AS quantity,json_extract(sales_json.value,'$.amount') AS amount,sales_json.key AS row_order FROM sales_product_year,json_each(sales_product_year.daily_json) AS sales_json WHERE sales_product_year.product_id=? AND sales_product_year.tenant_id=? AND sales_product_year.year=?), store_month AS (SELECT product_id,year,tenant_id,store_id,substr(sold_on,1,7) AS month,SUM(quantity) AS total,group_concat(substr(sold_on,9,2) || ':' || quantity || CASE WHEN amount IS NULL THEN '' ELSE ':' || amount END ORDER BY row_order) AS days,MIN(row_order) AS first_order FROM daily GROUP BY product_id,year,tenant_id,store_id,substr(sold_on,1,7)), ordered_store_month AS (SELECT * FROM store_month ORDER BY first_order) INSERT INTO sales_product_year_summary(product_id,year,tenant_id,monthly_json,days_json) SELECT product_id,year,tenant_id,json_group_array(json_array(store_id,month,total)),json_group_array(json_array(store_id,month,days)) FROM ordered_store_month GROUP BY product_id,year,tenant_id").bind(productId, this.tenantId, year),
     ];
+    const monthStatements = [
+      this.db.prepare("DELETE FROM sales_product_month_days WHERE product_id=? AND tenant_id=? AND substr(month,1,4)=?").bind(productId, this.tenantId, year),
+      this.db.prepare("INSERT INTO sales_product_month_days (tenant_id,month,product_id,days_json) SELECT tenant_id,json_extract(day.value,'$[1]'),product_id,json_group_array(json(day.value) ORDER BY day.key) FROM sales_product_year_summary,json_each(sales_product_year_summary.days_json) AS day WHERE product_id=? AND tenant_id=? AND year=? GROUP BY tenant_id,json_extract(day.value,'$[1]'),product_id").bind(productId, this.tenantId, year),
+    ];
+    const weeklyStatements = [
+      this.db.prepare("DELETE FROM sales_product_year_weeks WHERE product_id=? AND tenant_id=? AND year=?").bind(productId, this.tenantId, year),
+      this.db.prepare("WITH daily AS (SELECT json_extract(sales_json.value,'$.storeId') store_id,json_extract(sales_json.value,'$.soldOn') sold_on,json_extract(sales_json.value,'$.quantity') quantity,json_extract(sales_json.value,'$.amount') amount FROM sales_product_year,json_each(sales_product_year.daily_json) sales_json WHERE product_id=? AND tenant_id=? AND year=?), grouped AS (SELECT store_id,sold_on,date(sold_on,'-'||((CAST(strftime('%w',sold_on) AS INTEGER)+6)%7)||' days') week_start,CAST(strftime('%w',sold_on) AS INTEGER) day_of_week,quantity,amount FROM daily), weekly AS (SELECT store_id,week_start,CAST((julianday(week_start)-julianday(date(?||'-01-01','-'||((CAST(strftime('%w',?||'-01-01') AS INTEGER)+6)%7)||' days')))/7 AS INTEGER) week_offset,SUM(quantity) quantity_total,(CAST(strftime('%w',MIN(sold_on)) AS INTEGER)+6)%7 first_day_index,SUM(CASE WHEN substr(sold_on,1,7)>substr(week_start,1,7) THEN quantity ELSE 0 END) next_month_quantity,(CAST(strftime('%w',MIN(CASE WHEN substr(sold_on,1,7)>substr(week_start,1,7) THEN sold_on END)) AS INTEGER)+6)%7 next_month_first_day_index,json_array(MAX(CASE WHEN day_of_week=1 THEN quantity END),MAX(CASE WHEN day_of_week=2 THEN quantity END),MAX(CASE WHEN day_of_week=3 THEN quantity END),MAX(CASE WHEN day_of_week=4 THEN quantity END),MAX(CASE WHEN day_of_week=5 THEN quantity END),MAX(CASE WHEN day_of_week=6 THEN quantity END),MAX(CASE WHEN day_of_week=0 THEN quantity END)) quantities,json_array(MAX(CASE WHEN day_of_week=1 THEN amount END),MAX(CASE WHEN day_of_week=2 THEN amount END),MAX(CASE WHEN day_of_week=3 THEN amount END),MAX(CASE WHEN day_of_week=4 THEN amount END),MAX(CASE WHEN day_of_week=5 THEN amount END),MAX(CASE WHEN day_of_week=6 THEN amount END),MAX(CASE WHEN day_of_week=0 THEN amount END)) amounts FROM grouped GROUP BY store_id,week_start), store_weeks AS (SELECT store_id,json_group_array(json(CASE WHEN amounts='[null,null,null,null,null,null,null]' THEN json_array(week_offset,json(quantities),json_array(quantity_total,first_day_index,next_month_quantity,next_month_first_day_index)) ELSE json_array(week_offset,json(quantities),json(amounts),json_array(quantity_total,first_day_index,next_month_quantity,next_month_first_day_index)) END) ORDER BY week_start) weeks_json,     json_group_array(json(CASE WHEN amounts='[null,null,null,null,null,null,null]' THEN CASE WHEN next_month_quantity=0 AND next_month_first_day_index IS NULL THEN CASE WHEN first_day_index=0 THEN json_array(week_offset,CASE WHEN quantity_total=CAST(quantity_total AS INTEGER) THEN CAST(quantity_total AS INTEGER) ELSE quantity_total END) ELSE json_array(week_offset,CASE WHEN quantity_total=CAST(quantity_total AS INTEGER) THEN CAST(quantity_total AS INTEGER) ELSE quantity_total END,first_day_index) END ELSE json_array(week_offset,CASE WHEN quantity_total=CAST(quantity_total AS INTEGER) THEN CAST(quantity_total AS INTEGER) ELSE quantity_total END,first_day_index,next_month_quantity,next_month_first_day_index) END ELSE json_array(week_offset,json(quantities),json(amounts),json_array(quantity_total,first_day_index,next_month_quantity,next_month_first_day_index)) END) ORDER BY week_start) summaries_json,     json_group_object(week_offset,json(CASE WHEN amounts='[null,null,null,null,null,null,null]' THEN json_array(week_offset,json(quantities),json_array(quantity_total,first_day_index,next_month_quantity,next_month_first_day_index)) ELSE json_array(week_offset,json(quantities),json(amounts),json_array(quantity_total,first_day_index,next_month_quantity,next_month_first_day_index)) END) ORDER BY week_start) boundaries_json FROM weekly GROUP BY store_id) INSERT INTO sales_product_year_weeks(tenant_id,product_id,year,source_quantity_total,source_daily_json_length,weeks_json,window_weeks_json) SELECT ?,?,?,source.quantity_total,LENGTH(source.daily_json),json_group_array(json_array(store_weeks.store_id,json(store_weeks.weeks_json)) ORDER BY store_weeks.store_id),json_group_array(json_array(store_weeks.store_id,json(store_weeks.summaries_json),json(store_weeks.boundaries_json)) ORDER BY store_weeks.store_id) FROM store_weeks JOIN sales_product_year source ON source.tenant_id=? AND source.product_id=? AND source.year=? GROUP BY source.tenant_id,source.product_id,source.year").bind(productId, this.tenantId, year, year, year, this.tenantId, productId, year, this.tenantId, productId, year),
+    ];
+    return [...statements, ...monthStatements, ...weeklyStatements];
   }
   private readSalesSummaryRows(productId: string | undefined, startYear?: string, endYear?: string, includeDays = false, startMonth?: string, endMonth?: string) {
     const key = productId ?? "";
@@ -456,17 +473,17 @@ export class D1Deps implements Deps {
       const cachedFull = this.fullSalesSummaryCache.get(key);
       if (cachedFull) return cachedFull;
     }
-    const cacheKey = `${key}\u0000${startYear ?? ""}\u0000${endYear ?? ""}\u0000${includeDays ? "days" : "monthly"}`;
+    const cacheKey = `${key}\u0000${startYear ?? ""}\u0000${endYear ?? ""}\u0000${startMonth ?? ""}\u0000${endMonth ?? ""}\u0000${includeDays ? "days" : "monthly"}`;
     const cached = this.salesSummaryCache.get(cacheKey);
     if (cached) return cached;
-    const daysSelection = includeDays
-      ? startYear && startMonth && endMonth
-        ? "CASE WHEN year BETWEEN ? AND ? THEN (SELECT json_group_array(day.value) FROM json_each(sales_product_year_summary.days_json) AS day WHERE json_extract(day.value,'$[1]') BETWEEN ? AND ?) END daysJson"
-        : "days_json daysJson"
-      : "NULL daysJson";
+    const daysSelection = includeDays && startYear && endYear && startMonth && endMonth
+      ? "CASE WHEN year BETWEEN ? AND ? THEN (SELECT json_group_array(day.value) FROM json_each(sales_product_year_summary.days_json) AS day WHERE json_extract(day.value,'$[1]') BETWEEN ? AND ?) END daysJson"
+      : includeDays && startYear && endYear
+        ? "CASE WHEN year BETWEEN ? AND ? THEN days_json END daysJson"
+        : includeDays ? "days_json daysJson" : "NULL daysJson";
     const rows = this.all<SalesSummaryRow>(
       `SELECT product_id productId,year,monthly_json monthlyJson,${daysSelection} FROM sales_product_year_summary WHERE tenant_id=?${productId ? " AND product_id=?" : ""} ORDER BY product_id,year`,
-      ...(startYear && includeDays
+      ...(includeDays && startYear && endYear
         ? startMonth && endMonth
           ? [startYear, endYear, startMonth, endMonth]
           : [startYear, endYear]
@@ -475,14 +492,18 @@ export class D1Deps implements Deps {
       ...(productId ? [productId] : []),
     );
     this.salesSummaryCache.set(cacheKey, rows);
-    if (includeDays) this.fullSalesSummaryCache.set(key, rows);
+    if (includeDays) {
+      const monthlyKey = `${key}\u0000\u0000\u0000\u0000\u0000monthly`;
+      if (!this.salesSummaryCache.has(monthlyKey)) this.salesSummaryCache.set(monthlyKey, rows);
+    }
+    if (includeDays && !startYear && !endYear && !startMonth && !endMonth) this.fullSalesSummaryCache.set(key, rows);
     return rows;
   }
-  private parseDailySales(rows: { productId: string; year: string; daysJson: string | null }[], recentStart?: string, recentEnd?: string): Sale[] {
+  private parseDailySales(rows: SalesSummaryRow[], recentStart?: string, recentEnd?: string): Sale[] {
     return rows.flatMap((row) => row.daysJson ? (JSON.parse(row.daysJson) as [string, string, string][]).flatMap(([storeId, month, days]) =>
       days.split(",").map((entry) => {
-        const [day, quantityText] = entry.split(":");
-        return { storeId, productId: row.productId, soldOn: `${month}-${day}`, quantity: Number(quantityText) };
+        const [day, quantityText, amountText] = entry.split(":");
+        return { storeId, productId: row.productId, soldOn: `${month}-${day}`, quantity: Number(quantityText), amount: amountText === undefined ? null : Number(amountText) };
       }).filter((sale) => (!recentStart || sale.soldOn >= recentStart) && (!recentEnd || sale.soldOn <= recentEnd)),
     ) : []);
   }
@@ -499,21 +520,56 @@ export class D1Deps implements Deps {
   sales = {
     list: async (storeId?: string, productId?: string) => {
       const summaryRows = await this.readSalesSummaryRows(productId, undefined, undefined, true);
-      let sales = summaryRows.length ? this.parseDailySales(summaryRows) : await this.all<Sale>(`SELECT store_id storeId,product_id productId,sold_on soldOn,quantity FROM sales_daily WHERE tenant_id=?${storeId ? " AND store_id=?" : ""}${productId ? " AND product_id=?" : ""}`, this.tenantId, ...[storeId, productId].filter((value): value is string => Boolean(value)));
-      if (!summaryRows.length && !sales.length) sales = await this.all<Sale>(`SELECT store_id storeId,product_id productId,sold_on soldOn,quantity FROM sales_daily_weekday WHERE tenant_id=?${storeId ? " AND store_id=?" : ""}${productId ? " AND product_id=?" : ""}`, this.tenantId, ...[storeId, productId].filter((value): value is string => Boolean(value)));
+      let sales = summaryRows.length ? this.parseDailySales(summaryRows) : await this.all<Sale>(`SELECT store_id storeId,product_id productId,sold_on soldOn,quantity,amount FROM sales_daily WHERE tenant_id=?${storeId ? " AND store_id=?" : ""}${productId ? " AND product_id=?" : ""}`, this.tenantId, ...[storeId, productId].filter((value): value is string => Boolean(value)));
+      if (!sales.length) sales = await this.all<Sale>(`SELECT store_id storeId,product_id productId,sold_on soldOn,quantity,amount FROM sales_daily_weekday WHERE tenant_id=?${storeId ? " AND store_id=?" : ""}${productId ? " AND product_id=?" : ""}`, this.tenantId, ...[storeId, productId].filter((value): value is string => Boolean(value)));
       return sales.filter((sale) => !storeId || sale.storeId === storeId);
     },
     listMonthlyTotals: async (storeId?: string, productId?: string) => {
       const summaryRows = await this.readSalesSummaryRows(productId);
       if (summaryRows.length) return this.monthlySalesFromRows(summaryRows, storeId, productId);
-      const daily = await this.all<Sale>(`SELECT store_id storeId,product_id productId,sold_on soldOn,quantity FROM sales_daily WHERE tenant_id=?${storeId ? " AND store_id=?" : ""}${productId ? " AND product_id=?" : ""}`, this.tenantId, ...[storeId, productId].filter((value): value is string => Boolean(value)));
-      if (!daily.length) {
-        const weekly = await this.all<Sale>(`SELECT store_id storeId,product_id productId,sold_on soldOn,quantity FROM sales_daily_weekday WHERE tenant_id=?${storeId ? " AND store_id=?" : ""}${productId ? " AND product_id=?" : ""}`, this.tenantId, ...[storeId, productId].filter((value): value is string => Boolean(value)));
-        return weekly.map((sale) => ({ ...sale, soldOn: `${sale.soldOn.slice(0, 7)}-01` }));
-      }
+      const daily = await this.all<Sale>(`SELECT store_id storeId,product_id productId,sold_on soldOn,quantity,amount FROM sales_daily WHERE tenant_id=?${storeId ? " AND store_id=?" : ""}${productId ? " AND product_id=?" : ""}`, this.tenantId, ...[storeId, productId].filter((value): value is string => Boolean(value)));
+      const source = daily.length ? daily : await this.all<Sale>(`SELECT store_id storeId,product_id productId,sold_on soldOn,quantity,amount FROM sales_daily_weekday WHERE tenant_id=?${storeId ? " AND store_id=?" : ""}${productId ? " AND product_id=?" : ""}`, this.tenantId, ...[storeId, productId].filter((value): value is string => Boolean(value)));
       const totals = new Map<string, MonthlySale>();
-      for (const sale of daily) { const key = `${sale.storeId}\u0000${sale.productId}\u0000${sale.soldOn.slice(0, 7)}-01`; const current = totals.get(key); if (current) current.quantity += sale.quantity; else totals.set(key, { storeId: sale.storeId, productId: sale.productId, soldOn: `${sale.soldOn.slice(0, 7)}-01`, quantity: sale.quantity }); }
+      for (const sale of source) {
+        const soldOn = `${sale.soldOn.slice(0, 7)}-01`;
+        const key = `${sale.storeId}\u0000${sale.productId}\u0000${soldOn}`;
+        const current = totals.get(key);
+        if (current) current.quantity += sale.quantity;
+        else totals.set(key, { storeId: sale.storeId, productId: sale.productId, soldOn, quantity: sale.quantity });
+      }
       return [...totals.values()];
+    },
+    listDemandSales: async (asOf: string): Promise<DemandRow[]> => {
+      const windowStart = new Date(Date.parse(`${asOf}T00:00:00Z`) - 364 * 86400000).toISOString().slice(0, 10);
+      const windowEnd = asOf;
+      const recentStart = new Date(Date.parse(`${asOf}T00:00:00Z`) - 27 * 86400000).toISOString().slice(0, 10);
+      const previousStart = new Date(Date.parse(`${asOf}T00:00:00Z`) - 55 * 86400000).toISOString().slice(0, 10);
+      const weeklyAggregateRows = await this.all<{
+        productId: string;
+        year: string;
+        weeksJson: string;
+      }>(`WITH bounds AS (SELECT ? window_start,? as_of,? recent_start,? previous_start),
+        sources AS MATERIALIZED (
+          SELECT product_id,year,CASE WHEN window_weeks_json IS NULL THEN weeks_json END weeks_json,window_weeks_json,
+            CAST(julianday(window_start)-julianday(date(year||'-01-01','-'||((CAST(strftime('%w',year||'-01-01') AS INTEGER)+6)%7)||' days')) AS INTEGER) window_start_day,
+            CAST(julianday(as_of)-julianday(date(year||'-01-01','-'||((CAST(strftime('%w',year||'-01-01') AS INTEGER)+6)%7)||' days')) AS INTEGER) as_of_day,
+            CAST(julianday(recent_start)-julianday(date(year||'-01-01','-'||((CAST(strftime('%w',year||'-01-01') AS INTEGER)+6)%7)||' days')) AS INTEGER) recent_start_day,
+            CAST(julianday(previous_start)-julianday(date(year||'-01-01','-'||((CAST(strftime('%w',year||'-01-01') AS INTEGER)+6)%7)||' days')) AS INTEGER) previous_start_day
+          FROM sales_product_year_weeks,bounds WHERE tenant_id=? AND year BETWEEN ? AND ?
+        )
+        SELECT product_id productId,year,CASE WHEN window_weeks_json IS NULL THEN weeks_json ELSE (
+          SELECT json_group_array(json(json_extract(store.value,'$[0]','$[1]',
+            '$[2]."'||CAST((window_start_day-CASE WHEN window_start_day<0 THEN 6 ELSE 0 END)/7 AS INTEGER)||'"',
+            '$[2]."'||CAST((as_of_day-CASE WHEN as_of_day<0 THEN 6 ELSE 0 END)/7 AS INTEGER)||'"',
+            '$[2]."'||CAST((recent_start_day-CASE WHEN recent_start_day<0 THEN 6 ELSE 0 END)/7 AS INTEGER)||'"',
+            '$[2]."'||CAST((previous_start_day-CASE WHEN previous_start_day<0 THEN 6 ELSE 0 END)/7 AS INTEGER)||'"'
+          )) ORDER BY CAST(store.key AS INTEGER)) FROM json_each(sources.window_weeks_json) store
+        ) END weeksJson FROM sources ORDER BY product_id,year`, windowStart, windowEnd, recentStart, previousStart, this.tenantId, windowStart.slice(0, 4), windowEnd.slice(0, 4));
+      return demandRowsOfWeeklySales(weeklyAggregateRows.map((row) => ({
+        productId: row.productId,
+        year: row.year,
+        weeksJson: row.weeksJson,
+      })), asOf);
     },
     upsert: async (v: Sale) => {
       const previous = await this.db
@@ -522,19 +578,23 @@ export class D1Deps implements Deps {
         )
         .bind(v.storeId, v.productId, v.soldOn, this.tenantId)
         .first<{ quantity: number }>();
-      const delta = v.quantity - (previous?.quantity ?? 0);
+      const existingDaily = previous ?? await this.db
+        .prepare("SELECT quantity FROM sales_daily WHERE store_id=? AND product_id=? AND sold_on=? AND tenant_id=?")
+        .bind(v.storeId, v.productId, v.soldOn, this.tenantId)
+        .first<{ quantity: number }>();
+      const delta = v.quantity - (existingDaily?.quantity ?? 0);
       await this.db.batch([
         this.db
           .prepare(
-            "INSERT INTO sales_daily (store_id,product_id,sold_on,quantity,tenant_id) VALUES(?,?,?,?,?) ON CONFLICT(store_id,product_id,sold_on) DO UPDATE SET quantity=sales_daily.quantity+excluded.quantity",
+            "INSERT INTO sales_daily (store_id,product_id,sold_on,quantity,amount,tenant_id) VALUES(?,?,?,?,?,?) ON CONFLICT(store_id,product_id,sold_on) DO UPDATE SET quantity=sales_daily.quantity+excluded.quantity, amount=excluded.amount",
           )
-          .bind(v.storeId, v.productId, v.soldOn, delta, this.tenantId),
+          .bind(v.storeId, v.productId, v.soldOn, delta, v.amount ?? null, this.tenantId),
         this.db
           .prepare(
-            "INSERT OR REPLACE INTO sales_daily_weekday (store_id,product_id,sold_on,quantity,tenant_id) VALUES(?,?,?,?,?)",
+            "INSERT INTO sales_daily_weekday (store_id,product_id,sold_on,quantity,amount,tenant_id) VALUES(?,?,?,?,?,?) ON CONFLICT(store_id,product_id,sold_on) DO UPDATE SET quantity=excluded.quantity, amount=excluded.amount",
           )
-          .bind(v.storeId, v.productId, v.soldOn, v.quantity, this.tenantId),
-        ...this.salesYearStatements(v.productId, v.soldOn),
+          .bind(v.storeId, v.productId, v.soldOn, v.quantity, v.amount ?? null, this.tenantId),
+        ...(await this.salesYearStatements(v.productId, v.soldOn)),
       ]);
       await this.recordImportedSale(v.storeId, v.productId);
       this.salesSummaryCache.clear();
@@ -584,8 +644,17 @@ export class D1Deps implements Deps {
         .run();
     },
     deleteMany: async (ids: string[]) => {
-      if (!ids.length) return;
-      await this.db.batch(ids.map((id) => this.db.prepare("DELETE FROM alerts WHERE id=? AND tenant_id=?").bind(id, this.tenantId)));
+      if (ids.length) await this.db.batch(ids.map((id) => this.db.prepare("DELETE FROM alerts WHERE id=? AND tenant_id=?").bind(id, this.tenantId)));
+    },
+    applyDerivedChanges: async (deletedIds: string[], inserted: Alert[]) => {
+      for (let index = 0; index < deletedIds.length; index += 100) {
+        const ids = deletedIds.slice(index, index + 100);
+        await this.db.prepare(`DELETE FROM alerts WHERE tenant_id=? AND id IN (${ids.map(() => "?").join(",")})`).bind(this.tenantId, ...ids).run();
+      }
+      for (let index = 0; index < inserted.length; index += 100) {
+        const alerts = inserted.slice(index, index + 100).map((alert) => [alert.id, alert.kind, alert.productId, alert.storeId, alert.status, alert.createdAt]);
+        await this.db.prepare("INSERT INTO alerts (id,kind,product_id,store_id,status,created_at,tenant_id) SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]'),json_extract(value,'$[2]'),json_extract(value,'$[3]'),json_extract(value,'$[4]'),json_extract(value,'$[5]'),? FROM json_each(?) ORDER BY CAST(key AS INTEGER)").bind(this.tenantId, JSON.stringify(alerts)).run();
+      }
     },
   };
   orders = {
@@ -805,27 +874,29 @@ export class D1Deps implements Deps {
         statements.push(
           this.db
             .prepare(
-              "INSERT INTO sales_daily (store_id,product_id,sold_on,quantity,tenant_id) VALUES(?,?,?,?,?) ON CONFLICT(store_id,product_id,sold_on) DO UPDATE SET quantity=sales_daily.quantity+excluded.quantity",
+              "INSERT INTO sales_daily (store_id,product_id,sold_on,quantity,amount,tenant_id) VALUES(?,?,?,?,?,?) ON CONFLICT(store_id,product_id,sold_on) DO UPDATE SET quantity=sales_daily.quantity+excluded.quantity, amount=CASE WHEN sales_daily.amount IS NULL OR excluded.amount IS NULL THEN NULL ELSE sales_daily.amount+excluded.amount END",
             )
             .bind(
               input.storeId,
               input.productId,
               input.date,
               input.quantity,
+              input.amount ?? null,
               this.tenantId,
             ),
           this.db
             .prepare(
-              "INSERT INTO sales_daily_weekday (store_id,product_id,sold_on,quantity,tenant_id) VALUES(?,?,?,?,?) ON CONFLICT(store_id,product_id,sold_on) DO UPDATE SET quantity=sales_daily_weekday.quantity+excluded.quantity",
+              "INSERT INTO sales_daily_weekday (store_id,product_id,sold_on,quantity,amount,tenant_id) VALUES(?,?,?,?,?,?) ON CONFLICT(store_id,product_id,sold_on) DO UPDATE SET quantity=sales_daily_weekday.quantity+excluded.quantity, amount=CASE WHEN sales_daily_weekday.amount IS NULL OR excluded.amount IS NULL THEN NULL ELSE sales_daily_weekday.amount+excluded.amount END",
             )
             .bind(
               input.storeId,
               input.productId,
               input.date,
               input.quantity,
+              input.amount ?? null,
               this.tenantId,
             ),
-          ...this.salesYearStatements(input.productId, input.date),
+          ...(await this.salesYearStatements(input.productId, input.date)),
         );
       statements.push(
         this.db
@@ -860,8 +931,6 @@ export class D1Deps implements Deps {
           return "duplicate" as const;
         throw error;
       }
-      if (input.kind === "sale")
-        await this.recordImportedSale(input.storeId, input.productId);
       this.allStocksCache = undefined;
       this.salesSummaryCache.clear();
       this.fullSalesSummaryCache.clear();

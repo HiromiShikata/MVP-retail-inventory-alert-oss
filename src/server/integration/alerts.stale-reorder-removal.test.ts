@@ -1,4 +1,5 @@
 import { env } from "cloudflare:test";
+import { D1Deps } from "../adapter/d1";
 import { beforeAll, describe, expect, it } from "vitest";
 import { handleApi } from "../adapter/http/router";
 import { createDeps } from "../composition";
@@ -43,9 +44,7 @@ const seed = async () => {
     const onHand = productId === productIds.stagnation ? 12 : 0;
     await database.prepare("INSERT INTO stock_snapshots(store_id,product_id,on_hand,in_transit,on_order,as_of,tenant_id) VALUES(?,?,?,?,?,?,?)").bind(storeId, productId, onHand, 0, 0, "2026-12-25", tenantId).run();
     if (productId !== productIds.stagnation) {
-      await database.prepare("INSERT INTO sales_daily(store_id,product_id,sold_on,quantity,tenant_id) VALUES(?,?,?,?,?)").bind(storeId, productId, "2026-12-20", 10, tenantId).run();
-      await database.prepare("INSERT INTO sales_daily_weekday(store_id,product_id,sold_on,quantity,tenant_id) VALUES(?,?,?,?,?)").bind(storeId, productId, "2026-12-20", 10, tenantId).run();
-      await database.prepare("INSERT INTO sales_product_year SELECT product_id,substr(sold_on,1,4),tenant_id,SUM(quantity),json_group_array(json_object('storeId',store_id,'productId',product_id,'soldOn',sold_on,'quantity',quantity) ORDER BY rowid) FROM sales_daily_weekday WHERE tenant_id=? AND product_id=? GROUP BY product_id,substr(sold_on,1,4),tenant_id").bind(tenantId, productId).run();
+      await new D1Deps(database, tenantId).sales.upsert({ storeId, productId, soldOn: "2026-12-20", quantity: 10 });
     }
   }
 };

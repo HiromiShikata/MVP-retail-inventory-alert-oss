@@ -14,16 +14,16 @@ export type Dashboard = {
   stagnant: DashboardAlertRow[];
 };
 
-export const dashboardForAccess = async (deps: Deps, now: Date): Promise<Dashboard> => {
+export const dashboardForAccess = async (deps: Deps, now: Date, demandForecastEnabled = false): Promise<Dashboard> => {
   const [, read, products, stocks, stores] = await Promise.all([
     rebuildPurchaseCostsFromImports(deps, now.toISOString()),
-    recomputeAlerts(deps, now),
+    recomputeAlerts(deps, now, demandForecastEnabled),
     deps.products.list(),
     deps.stock.list(),
     deps.stores.list(),
   ]);
   const [alerts, costs] = await Promise.all([
-    listAlerts(deps, undefined, read),
+    listAlerts(deps, undefined, read, demandForecastEnabled),
     deps.purchaseCosts.list(),
   ]);
   const unitCostByProduct = new Map(costs.map((cost) => [cost.productId, cost.unitCost]));

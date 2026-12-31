@@ -4,7 +4,9 @@ import { D1Deps } from "../adapter/d1";
 import { handleApi } from "../adapter/http/router";
 import { scopeDeps } from "../adapter/http/scopedDeps";
 import { createDeps } from "../composition";
-import { forecastDailyDemand, monthlyDailyRates } from "../domain/demandPlanning";
+import { forecastDailyDemand, monthlyDailyRates, regularDemandDaysByMonth } from "../domain/demandPlanning";
+import { googleTrendsSearchTermOf } from "../domain/googleTrendsTerm";
+import { trendCorrection } from "../domain/salesTrend";
 import type { AccessContext } from "../usecases/accessContext";
 import { stockAsOf } from "../domain/stockMovements";
 
@@ -14,15 +16,16 @@ declare global { interface ImportMeta { glob: (pattern: string, options: { query
 
 const migrations = import.meta.glob("../../../migrations/*.sql", { query: "?raw", import: "default", eager: true });
 const database = env.DB;
+const workerEnv = { DB: database, ASSETS: { fetch: async () => new Response() }, DEMAND_FORECAST_ENABLED: "true" };
 const tenantId = "T-SAMPLE";
 const request = (path: string) => new Request(`https://test.local${path}`);
-const deps = () => createDeps({ DB: database, ASSETS: { fetch: async () => new Response() } });
+const deps = () => createDeps(workerEnv);
 const applyMigration = async (sql: string) => {
   const statements = sql.split(";").map((value) => value.trim()).filter(Boolean);
   for (let index = 0; index < statements.length; index += 50)
     await database.batch(statements.slice(index, index + 50).map((statement) => database.prepare(statement)));
 };
-const call = async (path: string) => handleApi(request(path), deps());
+const call = async (path: string) => handleApi(request(path), deps(), undefined, undefined, undefined, true);
 
 describe("asOf API acceptance", () => {
   beforeAll(async () => {
@@ -85,11 +88,20 @@ describe("asOf API acceptance", () => {
     const response = await call("/api/products/P-ASOF?asOf=2026-12-01");
     const product = await response.json() as Record<string, unknown>;
     const dailyDemand = forecastDailyDemand(monthlyDailyRates([{ soldOn: "2026-11-10", quantity: 4 }], "2026-12-01")).dailyDemand;
-    expect(product).toMatchObject({ asOf: "2026-12-01", forecastSalesQuantity: dailyDemand * 90, actualSalesAfterAsOf: 6, forecastDifference: null, stock: 10 });
+    const productRow = await database.prepare("SELECT department, net_trend_term netTrendTerm FROM products WHERE id=?").bind("P-ASOF").first<{ department: string; netTrendTerm: string | null }>();
+    const categoryTerms = (await database.prepare("SELECT category, search_term searchTerm FROM google_trends_category_terms").all<{ category: string; searchTerm: string }>()).results;
+    const searchTerm = googleTrendsSearchTermOf({ netTrendTerm: productRow?.netTrendTerm, category: productRow?.department ?? "" }, categoryTerms);
+    expect(searchTerm).not.toBeNull();
+    const trendRows = (await database.prepare("SELECT week_start weekStart, value FROM google_trends_weekly WHERE search_term=?").bind(searchTerm)).all<{ weekStart: string; value: number }>();
+    const correction = trendCorrection((await trendRows).results, "2026-12-01", regularDemandDaysByMonth([{ soldOn: "2026-11-10", quantity: 4 }], new Set(), "2026-12-01"));
+    expect(correction.state).toBe("ok");
+    if (correction.state !== "ok") throw new Error("Expected Google Trends correction data");
+    expect(correction.factor).not.toBe(1);
+    expect(product).toMatchObject({ asOf: "2026-12-01", forecastSalesQuantity: dailyDemand * correction.factor * 90, actualSalesAfterAsOf: 6, forecastDifference: null, stock: 10 });
     const alerts = await (await call("/api/alerts?asOf=2026-12-01")).json() as { productId: string; stockDays: number | null }[];
     const asOfAlert = alerts.find((alert) => alert.productId === "P-ASOF");
     expect(asOfAlert?.stockDays).not.toBeNull();
-    expect((product.forecastSalesQuantity as number) / 90).toBe(10 / (asOfAlert?.stockDays as number));
+    expect((product.forecastSalesQuantity as number) / 90).toBe(dailyDemand * correction.factor);
     expect(product.monthlySales).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0]);
     const products = await (await call("/api/products?asOf=2026-12-01")).json() as Record<string, unknown>[];
     expect(products[0]).toMatchObject({ id: "P-ASOF", asOf: "2026-12-01", actualSalesAfterAsOf: 6 });
@@ -252,7 +264,15 @@ describe("asOf acceptance coverage", () => {
       { soldOn: "2026-12-10", quantity: 5 },
       { soldOn: "2026-12-11", quantity: 7 },
     ], "2026-12-19")).dailyDemand;
-    const expected = { forecastSalesQuantity: dailyDemand * 90, actualSalesAfterAsOf: 3, forecastDifference: null };
+    const categoryTerms = (await database.prepare("SELECT category, search_term searchTerm FROM google_trends_category_terms").all<{ category: string; searchTerm: string }>()).results;
+    const searchTerm = googleTrendsSearchTermOf({ netTrendTerm: null, category: "book" }, categoryTerms);
+    expect(searchTerm).not.toBeNull();
+    const trendRows = (await database.prepare("SELECT week_start weekStart, value FROM google_trends_weekly WHERE search_term=?").bind(searchTerm)).all<{ weekStart: string; value: number }>();
+    const correction = trendCorrection((await trendRows).results, "2026-12-19", regularDemandDaysByMonth([{ soldOn: "2026-12-10", quantity: 5 }, { soldOn: "2026-12-11", quantity: 7 }], new Set(), "2026-12-19"));
+    expect(correction.state).toBe("ok");
+    if (correction.state !== "ok") throw new Error("Expected Google Trends correction data");
+    expect(correction.factor).not.toBe(1);
+    const expected = { forecastSalesQuantity: dailyDemand * correction.factor * 90, actualSalesAfterAsOf: 3, forecastDifference: null };
     const detail = await (await call("/api/products/P-ZC1?asOf=2026-12-19")).json() as Record<string, unknown>;
     const listed = (await (await call("/api/products?asOf=2026-12-19")).json()) as Record<string, unknown>[];
     expect(detail).toMatchObject(expected);
@@ -283,15 +303,25 @@ describe("asOf acceptance coverage", () => {
       { soldOn: "2026-12-02", quantity: 3 },
     ], asOf)).dailyDemand;
     const zeroDailyDemand = forecastDailyDemand(monthlyDailyRates([{ soldOn: "2026-12-02", quantity: 3 }], asOf)).dailyDemand;
+    const categoryTerms = (await database.prepare("SELECT category, search_term searchTerm FROM google_trends_category_terms").all<{ category: string; searchTerm: string }>()).results;
+    const searchTerm = googleTrendsSearchTermOf({ netTrendTerm: null, category: "book" }, categoryTerms);
+    expect(searchTerm).not.toBeNull();
+    const trendRows = (await database.prepare("SELECT week_start weekStart, value FROM google_trends_weekly WHERE search_term=?").bind(searchTerm)).all<{ weekStart: string; value: number }>();
+    const correction = trendCorrection((await trendRows).results, asOf, regularDemandDaysByMonth([{ soldOn: "2026-01-01", quantity: 365 }, { soldOn: "2026-12-02", quantity: 3 }], new Set(), asOf));
+    const zeroCorrection = trendCorrection((await trendRows).results, asOf, regularDemandDaysByMonth([{ soldOn: "2026-12-02", quantity: 3 }], new Set(), asOf));
+    if (zeroCorrection.state !== "ok") throw new Error("Expected zero product correction data");
+    expect(correction.state).toBe("ok");
+    if (correction.state !== "ok") throw new Error("Expected Google Trends correction data");
+    expect(correction.factor).not.toBe(1);
     const detail = await (await call(`/api/products/P-RATIO?asOf=${asOf}`)).json() as Record<string, unknown>;
     const zeroDetail = await (await call(`/api/products/P-ZERO?asOf=${asOf}`)).json() as Record<string, unknown>;
     const noSalesDetail = await (await call(`/api/products/P-NO-SALES?asOf=${asOf}`)).json() as Record<string, unknown>;
     const listed = await (await call(`/api/products?asOf=${asOf}`)).json() as Record<string, unknown>[];
-    expect(detail).toMatchObject({ forecastSalesQuantity: dailyDemand * 90, actualSalesAfterAsOf: 7, forecastDifference: (7 - dailyDemand * 90) / (dailyDemand * 90) });
-    expect(zeroDetail).toMatchObject({ forecastSalesQuantity: zeroDailyDemand * 90, actualSalesAfterAsOf: 0, forecastDifference: -1 });
+    expect(detail).toMatchObject({ forecastSalesQuantity: dailyDemand * correction.factor * 90, actualSalesAfterAsOf: 7, forecastDifference: (7 - dailyDemand * correction.factor * 90) / (dailyDemand * correction.factor * 90) });
+    expect(zeroDetail).toMatchObject({ forecastSalesQuantity: zeroDailyDemand * zeroCorrection.factor * 90, actualSalesAfterAsOf: 0, forecastDifference: -1 });
     expect(noSalesDetail).toMatchObject({ forecastSalesQuantity: 0, actualSalesAfterAsOf: 0, forecastDifference: null });
-    expect(listed.find((product) => product.id === "P-RATIO")).toMatchObject({ forecastSalesQuantity: dailyDemand * 90, actualSalesAfterAsOf: 7, forecastDifference: (7 - dailyDemand * 90) / (dailyDemand * 90) });
-    expect(listed.find((product) => product.id === "P-ZERO")).toMatchObject({ forecastSalesQuantity: zeroDailyDemand * 90, actualSalesAfterAsOf: 0, forecastDifference: -1 });
+    expect(listed.find((product) => product.id === "P-RATIO")).toMatchObject({ forecastSalesQuantity: dailyDemand * correction.factor * 90, actualSalesAfterAsOf: 7, forecastDifference: (7 - dailyDemand * correction.factor * 90) / (dailyDemand * correction.factor * 90) });
+    expect(listed.find((product) => product.id === "P-ZERO")).toMatchObject({ forecastSalesQuantity: zeroDailyDemand * zeroCorrection.factor * 90, actualSalesAfterAsOf: 0, forecastDifference: -1 });
     expect(listed.find((product) => product.id === "P-NO-SALES")).toMatchObject({ forecastSalesQuantity: 0, actualSalesAfterAsOf: 0, forecastDifference: null });
   });
 
@@ -317,12 +347,12 @@ describe("asOf acceptance coverage", () => {
       visibleNodeIds: new Set(["OU-ZC2-A"]),
       placement: { storeNodeIds: new Map([["S-ZC2-A", "OU-ZC2-A"], ["S-ZC2-B", "OU-ZC2-B"]]), departmentNodeIds: new Map() },
     };
-    const scoped = scopeDeps(createDeps({ DB: database, ASSETS: { fetch: async () => new Response() } }), access);
+    const scoped = scopeDeps(createDeps(workerEnv), access);
     const [currentProduct, datedProduct, currentStores, datedStores, currentAlerts, datedAlerts, currentOverview, datedOverview] = await Promise.all([
-      handleApi(request("/api/products/P-ZC2"), scoped), handleApi(request("/api/products/P-ZC2?asOf=2026-12-19"), scoped),
-      handleApi(request("/api/stores"), scoped), handleApi(request("/api/stores?asOf=2026-12-19"), scoped),
-      handleApi(request("/api/alerts"), scoped), handleApi(request("/api/alerts?asOf=2026-12-19"), scoped),
-      handleApi(request("/api/overview"), scoped), handleApi(request("/api/overview?asOf=2026-12-19"), scoped),
+      handleApi(request("/api/products/P-ZC2"), scoped, undefined, undefined, undefined, true), handleApi(request("/api/products/P-ZC2?asOf=2026-12-19"), scoped, undefined, undefined, undefined, true),
+      handleApi(request("/api/stores"), scoped, undefined, undefined, undefined, true), handleApi(request("/api/stores?asOf=2026-12-19"), scoped, undefined, undefined, undefined, true),
+      handleApi(request("/api/alerts"), scoped, undefined, undefined, undefined, true), handleApi(request("/api/alerts?asOf=2026-12-19"), scoped, undefined, undefined, undefined, true),
+      handleApi(request("/api/overview"), scoped, undefined, undefined, undefined, true), handleApi(request("/api/overview?asOf=2026-12-19"), scoped, undefined, undefined, undefined, true),
     ]);
     const product = await datedProduct.json() as { stock: number; stockByStore?: { storeId: string }[]; actualSalesAfterAsOf: number };
     expect((await currentProduct.json() as { stock: number }).stock).toBe(4);

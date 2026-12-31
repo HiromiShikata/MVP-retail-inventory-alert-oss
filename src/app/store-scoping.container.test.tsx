@@ -25,7 +25,7 @@ const vouchers = [
 vi.mock("../products/adapter/repository/useProducts", () => ({ useProducts: () => ({ rows: products, setRows: vi.fn() }) }));
 vi.mock("../orders/adapter/repository/useOrders", () => ({ useOrders: () => ({ rows: orders, products, setRows: vi.fn() }) }));
 vi.mock("../vouchers/adapter/repository/useVouchers", () => ({ useVouchers: () => ({ rows: vouchers, orders, stores: [], setRows: vi.fn() }) }));
-vi.mock("../api/client", () => ({ api: { transitionOrder: vi.fn(), createVoucher: vi.fn(), uploadVoucherFile: vi.fn(), matchVoucher: vi.fn(), confirmVoucher: vi.fn(), me: vi.fn(() => Promise.resolve({ permissions: [] })), netTrend: vi.fn(() => Promise.resolve({ state: "noTerm" })), updateNetTrendTerm: vi.fn(), amountOutlook: vi.fn(() => Promise.resolve([])), productAmountOutlook: vi.fn(() => Promise.resolve(null)) } }));
+vi.mock("../api/client", () => ({ api: { transitionOrder: vi.fn(), createVoucher: vi.fn(), uploadVoucherFile: vi.fn(), matchVoucher: vi.fn(), confirmVoucher: vi.fn(), me: vi.fn(() => Promise.resolve({ permissions: [] })), netTrend: vi.fn(() => Promise.resolve({ state: "noTerm" })), demandForecast: vi.fn(() => Promise.resolve({ trend: { state: "noTerm" }, forecast: { annualDaily: null, regularDaily: null, correction: { state: "noData" }, correctedDaily: null } })), updateNetTrendTerm: vi.fn(), amountOutlook: vi.fn(() => Promise.resolve([])), productAmountOutlook: vi.fn(() => Promise.resolve(null)) } }));
 
 import Products from "../products";
 import Orders from "../orders";

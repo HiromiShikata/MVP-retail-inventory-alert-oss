@@ -1,10 +1,9 @@
 import {
   alertSeverity,
+  requiredQuantity,
   type Alert,
   type Product,
-  type Sale,
   type Stock,
-  requiredQuantity,
 } from "../domain/types";
 import {
   demandPlanningDefaults,
@@ -13,7 +12,7 @@ import {
   forecastDailyDemand,
   leadTimeDaysFor,
   leadTimeStandardDeviationDaysFor,
-  monthlyDailyRates,
+  originMonthlyDailyRates,
   normalQuantile,
   departmentGroupLabel,
   stagnationFence,
@@ -22,17 +21,17 @@ import {
   safetyStockFor,
   stagnationDecision,
   targetStockFor,
+  regularDemandForecast,
+  regularDemandDaysByMonth,
   type LeadTimeObservation,
   hasLeadTimeObservations,
+  type DemandRow,
 } from "../domain/demandPlanning";
+import { saleWeekState, trendCorrection } from "../domain/salesTrend";
 import type { StockCount, StockoutDay } from "../domain/stockHistory";
-import type { Deps, OrderHistory } from "./ports";
-import {
-  amountOf,
-  effectiveStockOf,
-  profitAmountOf,
-  recommendedOrderQuantity,
-} from "../domain/inventoryAmounts";
+import type { Deps, GoogleTrendRow, OrderHistory } from "./ports";
+import { googleTrendsSearchTermOf } from "../domain/googleTrendsTerm";
+import { amountOf, effectiveStockOf, profitAmountOf, recommendedOrderQuantity } from "../domain/inventoryAmounts";
 
 const reorderKinds: Alert["kind"][] = ["shortage-risk", "reorder-point-breach"];
 import { isReturnable } from "../../orders/domain/returnPolicy";
@@ -60,10 +59,13 @@ const pairKey = (storeId: string, productId: string) =>
 export type PolicyInput = {
   products: Product[];
   stocks: Stock[];
-  sales: Sale[];
-  history: OrderHistory[];
+  demand: DemandRow[];
   stockoutDays: StockoutDay[];
-  stockCounts: StockCount[];
+  history: OrderHistory[];
+  googleTrends?: GoogleTrendRow[];
+  categoryTerms?: { category: string; searchTerm: string }[];
+  stockCounts?: StockCount[];
+  sales?: Pick<import("../domain/types").Sale, "storeId" | "productId" | "soldOn" | "quantity">[];
 };
 
 export type AlertReadData = PolicyInput & {
@@ -76,52 +78,77 @@ type PolicyContext = {
   productById: Map<string, Product>;
   leadTimeObservations: LeadTimeObservation[];
   suppliersByProduct: Map<string, string[]>;
-  salesByPair: Map<string, Sale[]>;
+  demandByPair: Map<string, DemandRow[]>;
+  salesByPair: Map<string, Pick<import("../domain/types").Sale, "storeId" | "productId" | "soldOn" | "quantity">[]>;
   stockoutDaysByPair: Map<string, string[]>;
+  googleTrendsByProduct: Map<string, GoogleTrendRow[]>;
+  pairWindows: Map<string, PairWindow>;
+  trendFactors: WeakMap<readonly (readonly string[])[], Map<string, number>>;
   policies: Map<string, StockPolicy>;
+  demandForecastEnabled: boolean;
+};
+
+type PairWindow = {
+  sales: { soldOn: string; quantity: number }[];
+  recent4WeeksSales?: number;
+  previous4WeeksSales?: number;
+  regularForecast: ReturnType<typeof regularDemandForecast>;
+  usedDaysByMonth: string[][];
 };
 
 type StockPolicy = {
-  dailyDemand: number;
+  dailyDemand: number | null;
   leadTimeDays: number;
-  safetyStock: number;
-  reorderPoint: number;
-  targetStock: number;
+  safetyStock: number | null;
+  reorderPoint: number | null;
+  targetStock: number | null;
 };
 
-const readPolicyInput = async (d: Deps): Promise<PolicyInput> => {
-  const [products, stocks, sales, history, stockoutDays, stockCounts] = await Promise.all([
-    d.products.listBase(),
-    d.stock.list(),
-    d.sales.listMonthlyTotals(),
+const readPolicyInput = async (d: Deps, asOfDate: string, demandForecastEnabled: boolean): Promise<PolicyInput> => {
+  const products = await d.products.listBase();
+  const stocks = await d.stock.list();
+  const [demand, sales, history, googleTrends, categoryTerms, stockCounts, stockoutDays] = await Promise.all([
+    demandForecastEnabled ? d.sales.listDemandSales(asOfDate) : Promise.resolve([]),
+    demandForecastEnabled ? Promise.resolve([]) : d.sales.listMonthlyTotals(),
     d.orderHistory.list(),
-    d.stockHistory.listStockoutDays(),
+    demandForecastEnabled ? d.googleTrends.listAll() : Promise.resolve([]),
+    demandForecastEnabled ? d.googleTrends.listCategoryTerms() : Promise.resolve([]),
     d.stockCounts.list(),
+    d.stockHistory.listStockoutDays(),
   ]);
-  return { products, stocks, sales, history, stockoutDays, stockCounts };
+  return { products, stocks, demand, sales, history, googleTrends, categoryTerms, stockCounts, stockoutDays };
 };
 
 const readAlertData = async (
   d: Deps,
-  storeId?: string,
+  storeId: string | undefined,
+  asOfDate = new Date().toISOString().slice(0, 10),
+  demandForecastEnabled: boolean,
 ): Promise<AlertReadData> => {
-  const [alerts, policyInput] = await Promise.all([
-    d.alerts.list(storeId),
-    readPolicyInput(d),
-  ]);
-  return { alerts, ...policyInput, asOfDate: new Date().toISOString().slice(0, 10) };
+  const alerts = await d.alerts.list(storeId);
+  return {
+    alerts,
+    asOfDate,
+    ...(await readPolicyInput(d, asOfDate, demandForecastEnabled)),
+  };
 };
 
 const policyContextFrom = (
-  read: Pick<PolicyInput, "products" | "sales" | "history" | "stockoutDays">,
+  read: Pick<PolicyInput, "products" | "demand" | "sales" | "history" | "googleTrends" | "categoryTerms" | "stockoutDays">,
+  demandForecastEnabled: boolean,
 ): PolicyContext => {
   const productById = new Map(read.products.map((p) => [p.id, p]));
-  const salesByPair = new Map<string, Sale[]>();
-  for (const sale of read.sales) {
+  const demandByPair = new Map<string, DemandRow[]>();
+  for (const row of read.demand) {
+    const key = pairKey(row.storeId, row.productId);
+    const group = demandByPair.get(key);
+    if (group) group.push(row);
+    else demandByPair.set(key, [row]);
+  }
+  const salesByPair = new Map<string, Pick<import("../domain/types").Sale, "storeId" | "productId" | "soldOn" | "quantity">[]>();
+  for (const sale of read.sales ?? []) {
     const key = pairKey(sale.storeId, sale.productId);
-    const group = salesByPair.get(key);
-    if (group) group.push(sale);
-    else salesByPair.set(key, [sale]);
+    salesByPair.set(key, [...(salesByPair.get(key) ?? []), sale]);
   }
   const stockoutDaysByPair = new Map<string, string[]>();
   for (const row of read.stockoutDays) {
@@ -148,14 +175,85 @@ const policyContextFrom = (
           },
         ],
   );
+  const googleTrendsByProduct = new Map<string, GoogleTrendRow[]>();
+  for (const product of read.products) {
+    const term = googleTrendsSearchTermOf({ netTrendTerm: product.netTrendTerm, category: product.department }, read.categoryTerms ?? []);
+    const rows = (read.googleTrends ?? []).filter((row) => row.searchTerm === term);
+    if (rows.length === 0) continue;
+    googleTrendsByProduct.set(product.id, rows);
+  }
   return {
     productById,
     leadTimeObservations,
     suppliersByProduct,
+    demandByPair,
     salesByPair,
     stockoutDaysByPair,
+    googleTrendsByProduct,
+    pairWindows: new Map(),
+    trendFactors: new WeakMap(),
     policies: new Map(),
+    demandForecastEnabled,
   };
+};
+
+const pairWindowFor = (
+  context: PolicyContext,
+  storeId: string,
+  productId: string,
+  asOfDate: string,
+): PairWindow => {
+  const key = `${pairKey(storeId, productId)}\u0000${asOfDate}`;
+  const memoized = context.pairWindows.get(key);
+  if (memoized) return memoized;
+  const product = context.productById.get(productId);
+  const pairSales = context.demandByPair.get(pairKey(storeId, productId)) ?? [];
+  let recent4WeeksSales = 0;
+  let previous4WeeksSales = 0;
+  const saleWeeks = new Set<string>();
+  const sales: { soldOn: string; quantity: number }[] = [];
+  for (const row of pairSales) {
+    recent4WeeksSales += row.recent4;
+    previous4WeeksSales += row.previous4;
+    if (saleWeekState(row, product?.price ?? 0) === "sale") saleWeeks.add(row.weekStart);
+    if (row.nextMonthFirstSoldOn === null) sales.push({ soldOn: row.firstSoldOn, quantity: row.quantity });
+    else {
+      sales.push({ soldOn: row.firstSoldOn, quantity: row.quantity - row.nextMonthQuantity });
+      sales.push({ soldOn: row.nextMonthFirstSoldOn, quantity: row.nextMonthQuantity });
+    }
+  }
+  const stockoutDates = context.stockoutDaysByPair.get(pairKey(storeId, productId)) ?? [];
+  const pairWindow = {
+    sales,
+    recent4WeeksSales,
+    previous4WeeksSales,
+    regularForecast: regularDemandForecast(sales, saleWeeks, asOfDate, stockoutDates),
+    usedDaysByMonth: regularDemandDaysByMonth(sales, saleWeeks, asOfDate, stockoutDates),
+  };
+  context.pairWindows.set(key, pairWindow);
+  return pairWindow;
+};
+
+const trendFactorFor = (
+  context: PolicyContext,
+  productId: string,
+  asOfDate: string,
+  usedDaysByMonth: readonly (readonly string[])[],
+): number => {
+  const memoByProduct = context.trendFactors.get(usedDaysByMonth) ?? new Map<string, number>();
+  context.trendFactors.set(usedDaysByMonth, memoByProduct);
+  const key = `${productId}\u0000${asOfDate}`;
+  const memoized = memoByProduct.get(key);
+  if (memoized !== undefined) return memoized;
+  const trendRows = context.googleTrendsByProduct.get(productId) ?? [];
+  const trend = trendCorrection(
+    trendRows.map((row) => ({ weekStart: row.weekStart, value: row.value })),
+    asOfDate,
+    usedDaysByMonth,
+  );
+  const factor = trend.state === "ok" ? trend.factor : 1;
+  memoByProduct.set(key, factor);
+  return factor;
 };
 
 const policyFor = (
@@ -179,13 +277,17 @@ const computePolicy = (
   asOfDate: string,
 ): StockPolicy => {
   const product = context.productById.get(productId);
-  const forecast = forecastDailyDemand(
-    monthlyDailyRates(
-      context.salesByPair.get(pairKey(storeId, productId)) ?? [],
-      asOfDate,
-      context.stockoutDaysByPair.get(pairKey(storeId, productId)) ?? [],
-    ),
-  );
+  const pairWindow = pairWindowFor(context, storeId, productId, asOfDate);
+  const forecast = context.demandForecastEnabled
+    ? pairWindow.regularForecast
+    : forecastDailyDemand(originMonthlyDailyRates(
+        context.salesByPair.get(pairKey(storeId, productId)) ?? [],
+        asOfDate,
+        context.stockoutDaysByPair.get(pairKey(storeId, productId)) ?? [],
+      ));
+  const dailyDemand = forecast === null ? null : context.demandForecastEnabled
+    ? forecast.dailyDemand * trendFactorFor(context, productId, asOfDate, pairWindow.usedDaysByMonth)
+    : forecast.dailyDemand;
   const reviewPeriodDays = demandPlanningDefaults.reviewPeriodDays;
   const leadTimeDays = leadTimeDaysFor(
     context.leadTimeObservations,
@@ -196,10 +298,10 @@ const computePolicy = (
     },
     demandPlanningDefaults.defaultLeadTimeDays,
   );
-  const safetyStock = safetyStockFor({
+  const safetyStock = dailyDemand === null ? null : safetyStockFor({
     zValue: normalQuantile(demandPlanningDefaults.serviceLevel),
-    dailyDemandStandardDeviation: dailyDemandStandardDeviation(forecast.rmse, daysInMonthOf(asOfDate)),
-    dailyDemand: forecast.dailyDemand,
+    dailyDemandStandardDeviation: dailyDemandStandardDeviation(forecast!.rmse, daysInMonthOf(asOfDate)),
+    dailyDemand: forecast!.dailyDemand,
     reviewPeriodDays,
     leadTimeDays,
     leadTimeStandardDeviationDays: leadTimeStandardDeviationDaysFor(
@@ -211,20 +313,20 @@ const computePolicy = (
       },
     ),
   });
-  const reorderPoint = reorderPointFor(
-    forecast.dailyDemand,
+  const reorderPoint = dailyDemand === null || safetyStock === null ? null : reorderPointFor(
+    dailyDemand,
     reviewPeriodDays,
     leadTimeDays,
     safetyStock,
   );
   return {
-    dailyDemand: forecast.dailyDemand,
+    dailyDemand,
     leadTimeDays,
     safetyStock,
     reorderPoint,
-    targetStock: targetStockFor(
+    targetStock: reorderPoint === null || dailyDemand === null ? null : targetStockFor(
       reorderPoint,
-      forecast.dailyDemand,
+      dailyDemand,
       reviewPeriodDays,
     ),
   };
@@ -256,7 +358,7 @@ const stagnationFenceFor = (
     const product = context.productById.get(stock.productId);
     if (!product) continue;
     const dailyDemand = policyFor(context, stock.storeId, stock.productId, asOfDate).dailyDemand;
-    if (dailyDemand <= 0) continue;
+    if (dailyDemand === null || dailyDemand <= 0) continue;
     const department = departmentGroupLabel(product.department);
     const coverDays = stock.onHand / dailyDemand;
     addCoverDays(`${stock.storeId}\u0000${department}`, coverDays);
@@ -275,18 +377,35 @@ const stagnationFenceFor = (
 };
 
 export type ProductPlan = {
-  targetStock: number;
-  safetyStock: number;
+  targetStock: number | null;
+  safetyStock: number | null;
   leadTimeDays: number;
+};
+
+export type AlertOutput = Alert & {
+  stockDays: number | null;
+  recent4WeeksSales?: number;
+  previous4WeeksSales?: number;
+  price: number;
+  unitCost: number | null;
+  effectiveStock: number;
+  targetStock: number;
+  quantity: number;
+  stockValueAmount: number | null;
+  purchaseAmount: number | null;
+  profitAmount: number | null;
+  reorderBreakdown?: import("../domain/types").ReorderBreakdown;
+  stockCounts?: StockCount[];
 };
 
 export const planByProduct = async (
   d: Deps,
   asOfDate: string,
-  input?: PolicyInput,
+  input: PolicyInput | undefined,
+  demandForecastEnabled: boolean,
 ): Promise<Map<string, ProductPlan>> => {
-  const read = input ?? (await readPolicyInput(d));
-  const context = policyContextFrom(read);
+  const read = input ?? (await readPolicyInput(d, asOfDate, demandForecastEnabled));
+  const context = policyContextFrom(read, demandForecastEnabled);
   const storesByProduct = new Map<string, Set<string>>();
   const addPair = (productId: string, storeId: string) =>
     storesByProduct.set(
@@ -294,19 +413,23 @@ export const planByProduct = async (
       (storesByProduct.get(productId) ?? new Set<string>()).add(storeId),
     );
   for (const stock of read.stocks) addPair(stock.productId, stock.storeId);
-  for (const key of context.salesByPair.keys()) {
+  for (const key of context.demandByPair.keys()) {
     const [storeId, productId] = key.split("\u0000");
     addPair(productId, storeId);
   }
   const plans = new Map<string, ProductPlan>();
   for (const productId of context.productById.keys()) {
     const storeIds = [...(storesByProduct.get(productId) ?? [])];
-    const policies = storeIds.map((storeId) =>
+    const policies = (storeIds.length > 0 ? storeIds : [""]).map((storeId) =>
       policyFor(context, storeId, productId, asOfDate),
     );
     plans.set(productId, {
-      targetStock: policies.reduce((sum, policy) => sum + policy.targetStock, 0),
-      safetyStock: policies.reduce((sum, policy) => sum + policy.safetyStock, 0),
+      targetStock: policies.every((policy) => policy.targetStock !== null)
+        ? policies.reduce((sum, policy) => sum + policy.targetStock!, 0)
+        : null,
+      safetyStock: policies.every((policy) => policy.safetyStock !== null)
+        ? policies.reduce((sum, policy) => sum + policy.safetyStock!, 0)
+        : null,
       leadTimeDays: policyFor(context, "", productId, asOfDate).leadTimeDays,
     });
   }
@@ -318,23 +441,24 @@ const alertRows = (alerts: Alert[], storeId?: string) =>
 
 export const listAlerts = async (
   d: Deps,
-  storeId?: string,
-  data?: AlertReadData,
-) => {
-  const read = data ?? (await readAlertData(d, storeId));
-  const context = read.policyContext ?? policyContextFrom(read);
+  storeId: string | undefined,
+  data: AlertReadData | undefined,
+  demandForecastEnabled: boolean,
+): Promise<AlertOutput[]> => {
+  const read = data ?? (await readAlertData(d, storeId, new Date().toISOString().slice(0, 10), demandForecastEnabled));
+  const context = read.policyContext ?? policyContextFrom(read, demandForecastEnabled);
   const stockByPair = new Map(
     read.stocks.map((stock) => [pairKey(stock.storeId, stock.productId), stock]),
   );
-  const countsByPair = new Map<string, StockCount[]>();
-  for (const count of read.stockCounts) {
-    const key = pairKey(count.storeId, count.productId);
-    countsByPair.set(key, [...(countsByPair.get(key) ?? []), count]);
-  }
   const unitCostByProduct = new Map(
     (await d.purchaseCosts.list()).map((cost) => [cost.productId, cost.unitCost]),
   );
-  return alertRows(read.alerts, storeId)
+  const countsByPair = new Map<string, StockCount[]>();
+  for (const count of read.stockCounts ?? []) {
+    const key = pairKey(count.storeId, count.productId);
+    countsByPair.set(key, [...(countsByPair.get(key) ?? []), count]);
+  }
+  const result = alertRows(read.alerts, storeId)
     .map((alert) => {
       const stock = stockByPair.get(pairKey(alert.storeId, alert.productId));
       const asOfDate = read.asOfDate;
@@ -348,32 +472,57 @@ export const listAlerts = async (
       const unitCost = unitCostByProduct.get(alert.productId) ?? null;
       const price = product?.price ?? 0;
       const quantity = reorderKinds.includes(alert.kind)
-        ? recommendedOrderQuantity(policy.targetStock, effectiveStock)
+        ? policy.targetStock === null ? 0 : recommendedOrderQuantity(policy.targetStock, effectiveStock)
         : onHand;
+      const pairWindow = pairWindowFor(context, alert.storeId, alert.productId, asOfDate);
       return {
         ...alert,
-        stockDays:
-          stock && dailyDemand > 0 ? stock.onHand / dailyDemand : null,
+        stockDays: stock && dailyDemand !== null && dailyDemand > 0 ? stock.onHand / dailyDemand : null,
         ...returnPolicyView(product, asOfDate),
         price,
         unitCost,
         effectiveStock,
-        targetStock: policy.targetStock,
+        targetStock: policy.targetStock === null ? 0 : policy.targetStock,
         quantity,
         stockValueAmount: amountOf(onHand, unitCost),
         purchaseAmount: amountOf(quantity, unitCost),
         profitAmount: profitAmountOf(quantity, price, unitCost),
-        ...(reorderKinds.includes(alert.kind) ? { reorderBreakdown: {
-          onHand, inTransit, onOrder, effectiveStock,
-          dailyDemand, reviewPeriodDays: demandPlanningDefaults.reviewPeriodDays, leadTimeDays: policy.leadTimeDays,
-          leadTimeSource: hasLeadTimeObservations(context.leadTimeObservations, { productId: alert.productId, department: product?.department ?? "", suppliers: context.suppliersByProduct.get(alert.productId) ?? [] }) ? "observed" as const : "default" as const,
-          serviceLevel: demandPlanningDefaults.serviceLevel, safetyStock: policy.safetyStock, reorderPoint: policy.reorderPoint, targetStock: policy.targetStock,
-          orderQuantity: recommendedOrderQuantity(policy.targetStock, effectiveStock),
-        } } : {}),
-        stockCounts: [...(countsByPair.get(pairKey(alert.storeId, alert.productId)) ?? [])].sort((a, b) => b.countedOn.localeCompare(a.countedOn)),
+        ...(context.demandForecastEnabled ? { recent4WeeksSales: pairWindow.recent4WeeksSales, previous4WeeksSales: pairWindow.previous4WeeksSales } : {}),
+        ...(reorderKinds.includes(alert.kind)
+          ? {
+              reorderBreakdown: {
+                onHand,
+                inTransit,
+                onOrder,
+                effectiveStock,
+                dailyDemand,
+                reviewPeriodDays: demandPlanningDefaults.reviewPeriodDays,
+                leadTimeDays: policy.leadTimeDays,
+                leadTimeSource: hasLeadTimeObservations(context.leadTimeObservations, {
+                  productId: alert.productId,
+                  department: product?.department ?? "",
+                  suppliers: context.suppliersByProduct.get(alert.productId) ?? [],
+                })
+                  ? ("observed" as const)
+                  : ("default" as const),
+                serviceLevel: demandPlanningDefaults.serviceLevel,
+                safetyStock: policy.safetyStock,
+                reorderPoint: policy.reorderPoint,
+                targetStock: policy.targetStock,
+                orderQuantity:
+                  policy.targetStock === null
+                    ? null
+                    : recommendedOrderQuantity(policy.targetStock, effectiveStock),
+              },
+            }
+          : {}),
+        stockCounts: [...(countsByPair.get(pairKey(alert.storeId, alert.productId)) ?? [])].sort(
+          (a, b) => b.countedOn.localeCompare(a.countedOn),
+        ),
       };
     })
     .sort((a, b) => alertSeverity[b.kind] - alertSeverity[a.kind]);
+  return result;
 };
 
 export const setAlertStatus = async (
@@ -391,18 +540,20 @@ export const setAlertStatus = async (
 export const recomputeAlerts = async (
   d: Deps,
   computationDate = new Date(),
+  demandForecastEnabled: boolean,
 ): Promise<AlertReadData> => {
-  const data = await readAlertData(d);
-  const context = policyContextFrom(data);
-  data.policyContext = context;
   const asOfDate = computationDate.toISOString().slice(0, 10);
-  data.asOfDate = asOfDate;
+  const data = await readAlertData(d, undefined, asOfDate, demandForecastEnabled);
+  const context = policyContextFrom(data, demandForecastEnabled);
+  data.policyContext = context;
   const day = Date.UTC(
     computationDate.getUTCFullYear(),
     computationDate.getUTCMonth(),
     computationDate.getUTCDate(),
   );
   const alerts = data.alerts;
+  const deletedIds: string[] = [];
+  const insertedAlerts: Alert[] = [];
   const fenceFor = stagnationFenceFor(data.stocks, context, asOfDate);
   const stocksByProduct = new Map<string, Stock[]>();
   for (const stock of data.stocks) {
@@ -411,7 +562,6 @@ export const recomputeAlerts = async (
     else stocksByProduct.set(stock.productId, [stock]);
   }
   const alertsByPair = new Map<string, Alert[]>();
-  const staleAlertIds: string[] = [];
   for (const alert of alerts) {
     const key = pairKey(alert.storeId, alert.productId);
     const rows = alertsByPair.get(key);
@@ -421,20 +571,21 @@ export const recomputeAlerts = async (
   for (const product of data.products)
     for (const stock of stocksByProduct.get(product.id) ?? []) {
       const policy = policyFor(context, stock.storeId, product.id, asOfDate);
-      const kinds: Alert["kind"][] = [
-        ...reorderAlertKinds({
-          onHand: stock.onHand,
-          inTransit: stock.inTransit,
-          onOrder: stock.onOrder,
-          dailyDemand: policy.dailyDemand,
-          leadTimeDays: policy.leadTimeDays,
-          reorderPoint: policy.reorderPoint,
-        }),
-      ];
+      const kinds: Alert["kind"][] = demandForecastEnabled && (policy.dailyDemand === null || policy.reorderPoint === null)
+        ? []
+        : [...reorderAlertKinds({
+            onHand: stock.onHand,
+            inTransit: stock.inTransit,
+            onOrder: stock.onOrder,
+            dailyDemand: policy.dailyDemand!,
+            leadTimeDays: policy.leadTimeDays,
+            reorderPoint: policy.reorderPoint!,
+          })];
       if (
+        (!demandForecastEnabled || returnableStagnationDays(product, asOfDate) === null) &&
         stagnationDecision({
           onHand: stock.onHand,
-          dailyDemand: policy.dailyDemand,
+          dailyDemand: policy.dailyDemand ?? 0,
           thresholdDays:
             returnableStagnationDays(product, asOfDate) ??
             fenceFor(stock.storeId, product),
@@ -462,10 +613,13 @@ export const recomputeAlerts = async (
         kinds.push("return-deadline");
       const existing = alertsByPair.get(pairKey(stock.storeId, product.id)) ?? [];
       for (const previous of existing.filter((alert) =>
-        ["shortage-risk", "reorder-point-breach", "stagnation", "price-drift", "return-deadline", "returnable"].includes(alert.kind),
+        ["shortage-risk", "reorder-point-breach", "stagnation", "price-drift", "return-deadline", "returnable"].includes(
+          alert.kind,
+        ),
       ))
         if (!kinds.includes(previous.kind)) {
-          staleAlertIds.push(previous.id);
+          if (demandForecastEnabled) deletedIds.push(previous.id);
+          else await d.alerts.delete(previous.id);
           alerts.splice(alerts.indexOf(previous), 1);
           existing.splice(existing.indexOf(previous), 1);
         }
@@ -479,32 +633,31 @@ export const recomputeAlerts = async (
             status: "未対応",
             createdAt: computationDate.toISOString(),
           };
-          await d.alerts.save(created);
+          if (demandForecastEnabled) insertedAlerts.push(created);
+          else await d.alerts.save(created);
           alerts.push(created);
           existing.push(created);
         }
     }
-  await d.alerts.deleteMany(staleAlertIds);
+  if (demandForecastEnabled) await d.alerts.applyDerivedChanges(deletedIds, insertedAlerts);
   return data;
 };
 
-export const createOrderFromAlert = async (
-  d: Deps,
-  id: string,
-  asOfDate = new Date().toISOString().slice(0, 10),
-) => {
+export const createOrderFromAlert = async (d: Deps, id: string, asOfDate: string | undefined, demandForecastEnabled: boolean) => {
   const a = await d.alerts.get(id);
   if (!a || !["shortage-risk", "reorder-point-breach"].includes(a.kind))
     throw new Error("このアラートは発注できません");
   const p = await d.products.get(a.productId);
   const s = (await d.stock.list(a.storeId, p?.id))[0];
   if (!p || !s) throw new Error("商品または在庫が見つかりません");
+  const effectiveAsOf = asOfDate ?? new Date().toISOString().slice(0, 10);
   const policy = policyFor(
-    policyContextFrom(await readPolicyInput(d)),
+    policyContextFrom(await readPolicyInput(d, effectiveAsOf, demandForecastEnabled), demandForecastEnabled),
     a.storeId,
     p.id,
-    asOfDate,
+    effectiveAsOf,
   );
+  if (policy.targetStock === null) throw new Error("需要実績がないため発注できません");
   const orderNumber = `O-${String(await d.orders.nextOrderNumber()).padStart(3, "0")}`;
   const order = {
     id: orderNumber,
@@ -533,9 +686,9 @@ export const createOrderFromAlert = async (
   return order;
 };
 
-export const inventoryRowsForAccess = async (d: Deps, asOfDate: string) => {
-  const read = await readAlertData(d);
-  const context = policyContextFrom(read);
+export const inventoryRowsForAccess = async (d: Deps, asOfDate: string, demandForecastEnabled: boolean) => {
+  const read = await readAlertData(d, undefined, asOfDate, demandForecastEnabled);
+  const context = policyContextFrom(read, demandForecastEnabled);
   const [stores, costs] = await Promise.all([d.stores.list(), d.purchaseCosts.list()]);
   const storeNameById = new Map(stores.map((store) => [store.id, store.name]));
   const unitCostByProduct = new Map(costs.map((cost) => [cost.productId, cost.unitCost]));
@@ -553,7 +706,7 @@ export const inventoryRowsForAccess = async (d: Deps, asOfDate: string) => {
       effectiveStock: effectiveStockOf(stock.onHand, stock.onOrder + stock.inTransit),
       unitCost,
       stockValueAmount: amountOf(stock.onHand, unitCost),
-      stockDays: dailyDemand > 0 ? stock.onHand / dailyDemand : null,
+      stockDays: dailyDemand !== null && dailyDemand > 0 ? stock.onHand / dailyDemand : null,
     };
   });
 };

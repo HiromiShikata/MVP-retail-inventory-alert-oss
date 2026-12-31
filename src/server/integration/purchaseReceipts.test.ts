@@ -24,9 +24,9 @@ describe("D1 purchase receipt integration", () => {
 
   it("persists orderedOn, omits sales receipts, and de-duplicates imports through D1Deps", async () => {
     const deps = new D1Deps(database, tenantId);
-    await importSalesAndPurchases(deps, bytes(purchaseCsv), "2026-12-24T00:00:00Z");
-    await importSalesAndPurchases(deps, bytes(purchaseCsv), "2026-12-24T00:00:00Z");
-    await importSalesAndPurchases(deps, bytes(saleCsv), "2026-12-24T00:00:00Z");
+    await importSalesAndPurchases(deps, bytes(purchaseCsv), "2026-12-24T00:00:00Z", undefined, true);
+    await importSalesAndPurchases(deps, bytes(purchaseCsv), "2026-12-24T00:00:00Z", undefined, true);
+    await importSalesAndPurchases(deps, bytes(saleCsv), "2026-12-24T00:00:00Z", undefined, true);
     const receipts = await deps.purchaseReceipts.list("S-001", "P-001");
     expect(receipts).toEqual([{ id: "smaregi-purchase:RCV-D1-38621:9780000003218:1", storeId: "S-001", productId: "P-001", orderedOn: "2026-12-09", receivedOn: "2026-12-19", quantity: 4, supplierName: null }]);
   });

@@ -4,6 +4,10 @@ import {
   forecastDailyDemand,
   daysInMonthOf,
   leadTimeStandardDeviationDaysFor,
+  salesWindowStartDate,
+  salesWithinWindow,
+  soldUnitsStockDays,
+  SALES_WINDOW_DAYS,
   leadTimeDaysFor,
   monthlyDailyRates,
   normalQuantile,
@@ -234,6 +238,92 @@ describe("monthlyDailyRates", () => {
   });
 });
 
+describe("monthlyDailyRates pins for history shorter than the sales window", () => {
+  it.each([
+    { name: "starts at the first sale month and divides it by its full length", sales: [{ soldOn: "2026-03-10", quantity: 31 }], asOfDate: "2026-04-20", expected: [1, 0] },
+    { name: "counts a single month up to the as-of day", sales: [{ soldOn: "2026-02-03", quantity: 28 }, { soldOn: "2026-02-20", quantity: 28 }], asOfDate: "2026-02-28", expected: [2] },
+  ])("$name", ({ sales, asOfDate, expected }) => {
+    const rates = monthlyDailyRates(sales, asOfDate);
+    expect(rates).toHaveLength(expected.length);
+    rates.forEach((rate, index) => closeTo(rate, expected[index]));
+  });
+});
+
+describe("sales window of the last 365 days", () => {
+  it("has 365 days and starts on the as-of date minus 364 days", () => {
+    expect(SALES_WINDOW_DAYS).toBe(365);
+    expect(salesWindowStartDate("2026-12-24")).toBe("2025-12-25");
+    expect(salesWindowStartDate("2026-03-01")).toBe("2025-03-02");
+  });
+
+  it.each([
+    { name: "keeps the boundary day as-of minus 364 days", soldOn: "2025-12-25", asOfDate: "2026-12-24", included: true },
+    { name: "drops the day as-of minus 365 days", soldOn: "2025-12-24", asOfDate: "2026-12-24", included: false },
+    { name: "keeps the as-of day itself", soldOn: "2026-12-24", asOfDate: "2026-12-24", included: true },
+    { name: "drops a sale dated after the as-of day", soldOn: "2026-12-25", asOfDate: "2026-12-24", included: false },
+    { name: "drops a sale three years old", soldOn: "2023-12-24", asOfDate: "2026-12-24", included: false },
+  ])("$name", ({ soldOn, asOfDate, included }) => {
+    const kept = salesWithinWindow([{ soldOn, quantity: 1 }], asOfDate);
+    expect(kept.length).toBe(included ? 1 : 0);
+  });
+
+  it.each([
+    { name: "empty window gives no stock days", onHand: 10, soldUnits: 0, expected: null },
+    { name: "no stock gives no stock days", onHand: 0, soldUnits: 365, expected: null },
+    { name: "one year of sales gives stock in days", onHand: 30, soldUnits: 365, expected: 30 },
+    { name: "rounds to the nearest day", onHand: 10, soldUnits: 100, expected: 37 },
+  ])("sold-out days: $name", ({ onHand, soldUnits, expected }) => {
+    expect(soldUnitsStockDays(onHand, soldUnits)).toBe(expected);
+  });
+
+  it.each([
+    {
+      name: "sales older than the window do not change the monthly rates",
+      sales: [{ soldOn: "2024-06-01", quantity: 1000 }, { soldOn: "2025-01-31", quantity: 1000 }, { soldOn: "2026-01-10", quantity: 31 }],
+      asOfDate: "2026-01-31",
+      expected: [1],
+    },
+    {
+      name: "the boundary day counts and the day before it does not",
+      sales: [{ soldOn: "2025-01-31", quantity: 1000 }, { soldOn: "2025-02-01", quantity: 28 }],
+      asOfDate: "2026-01-31",
+      expected: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    },
+    {
+      name: "a window with no sales gives an empty series, as a product with no sales does",
+      sales: [{ soldOn: "2024-06-01", quantity: 1000 }],
+      asOfDate: "2026-01-31",
+      expected: [],
+    },
+    {
+      name: "history shorter than the window starts at its first sale month",
+      sales: [{ soldOn: "2026-03-10", quantity: 31 }],
+      asOfDate: "2026-04-20",
+      expected: [1, 0],
+    },
+    {
+      name: "no sales on or before the as-of day gives an empty series",
+      sales: [{ soldOn: "2026-05-01", quantity: 31 }],
+      asOfDate: "2026-04-20",
+      expected: [],
+    },
+  ])("$name", ({ sales, asOfDate, expected }) => {
+    const rates = monthlyDailyRates(sales, asOfDate);
+    expect(rates).toHaveLength(expected.length);
+    rates.forEach((rate, index) => closeTo(rate, expected[index]));
+  });
+
+  it.each([
+    { name: "forecast", pick: (series: number[]) => forecastDailyDemand(series).dailyDemand },
+    { name: "reorder point", pick: (series: number[]) => reorderPointFor(forecastDailyDemand(series).dailyDemand, 7, 7, 0) },
+  ])("$name is unchanged when sales older than 365 days are added", ({ pick }) => {
+    const recent = [{ soldOn: "2026-01-05", quantity: 31 }, { soldOn: "2026-02-03", quantity: 10 }];
+    const old = [{ soldOn: "2024-01-05", quantity: 500 }, { soldOn: "2025-02-20", quantity: 500 }];
+    const asOfDate = "2026-02-20";
+    expect(pick(monthlyDailyRates([...recent, ...old], asOfDate))).toBeCloseTo(pick(monthlyDailyRates(recent, asOfDate)), 9);
+  });
+});
+
 describe("stagnationDecision", () => {
   it.each([
     { name: "no stock is never stagnant", onHand: 0, dailyDemand: 1, thresholdDays: 30, expected: false },
@@ -270,5 +360,41 @@ describe("stagnationFence", () => {
     { name: "an extreme value above the fence does not move the quartiles", values: [10, 12, 14, 16, 300], expected: 22 },
   ])("$name", ({ values, expected }) => {
     expect(stagnationFence(values)).toBe(expected);
+  });
+});
+
+describe("monthlyDailyRates 365-day boundary", () => {
+  it("counts only the days inside the first partial month", () => {
+    const rates = monthlyDailyRates([{ soldOn: "2025-12-25", quantity: 7 }], "2026-12-24");
+    expect(rates).toEqual([1, ...Array(12).fill(0)]);
+  });
+});
+
+describe("monthlyDailyRates with excluded days", () => {
+  it.each([
+    {
+      name: "keeps the existing result when no excluded-days argument is supplied",
+      sales: [{ soldOn: "2026-01-01", quantity: 31 }, { soldOn: "2026-03-01", quantity: 62 }],
+      asOfDate: "2026-03-31",
+      expected: [1, 0, 2],
+    },
+    {
+      name: "keeps sales on a stockout day while excluding it from elapsed days",
+      sales: [{ soldOn: "2026-03-01", quantity: 62 }, { soldOn: "2026-03-02", quantity: 31 }],
+      asOfDate: "2026-03-10",
+      excludedDays: new Set(["2026-03-01"]),
+      expected: [93 / 9],
+    },
+    {
+      name: "omits a month when every elapsed day is excluded",
+      sales: [{ soldOn: "2026-03-01", quantity: 62 }],
+      asOfDate: "2026-03-10",
+      excludedDays: new Set(Array.from({ length: 31 }, (_, index) => `2026-03-${String(index + 1).padStart(2, "0")}`)),
+      expected: [],
+    },
+  ])("$name", ({ sales, asOfDate, excludedDays, expected }) => {
+    const rates = monthlyDailyRates(sales, asOfDate, excludedDays);
+    expect(rates).toHaveLength(expected.length);
+    rates.forEach((rate, index) => closeTo(rate, expected[index]));
   });
 });

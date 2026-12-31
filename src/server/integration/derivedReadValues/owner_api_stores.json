@@ -49,7 +49,7 @@
       }
     ],
     "stockDaysMedian": 48,
-    "unhandledAlertCount": 18
+    "unhandledAlertCount": 15
   },
   {
     "id": "S-002",
@@ -132,7 +132,7 @@
       }
     ],
     "stockDaysMedian": 53,
-    "unhandledAlertCount": 13
+    "unhandledAlertCount": 11
   },
   {
     "id": "S-004",
@@ -229,7 +229,7 @@
       }
     ],
     "stockDaysMedian": 53,
-    "unhandledAlertCount": 13
+    "unhandledAlertCount": 11
   },
   {
     "id": "S-006",
@@ -281,7 +281,7 @@
       }
     ],
     "stockDaysMedian": 56,
-    "unhandledAlertCount": 13
+    "unhandledAlertCount": 9
   },
   {
     "id": "S-007",
@@ -326,6 +326,6 @@
       }
     ],
     "stockDaysMedian": 59,
-    "unhandledAlertCount": 8
+    "unhandledAlertCount": 6
   }
 ]

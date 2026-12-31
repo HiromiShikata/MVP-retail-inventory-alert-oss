@@ -7,7 +7,7 @@ import { importSalesAndPurchases } from "../../usecases/salesImport";
 
 const importedAt = "2026-12-25T00:00:00Z";
 const importCsv = (deps: ReturnType<typeof scopeDeps>, csv: string) =>
-  importSalesAndPurchases(deps, new TextEncoder().encode(csv), importedAt);
+  importSalesAndPurchases(deps, new TextEncoder().encode(csv), importedAt, undefined, true);
 const access = (visibleNodeIds: string[], placement: { storeNodeIds: ReadonlyMap<string, string>; departmentNodeIds: ReadonlyMap<string, ReadonlyMap<string, string>> }, roleId = "scoped-admin") => ({
   user: { id: roleId, displayName: roleId, roleId, roleName: roleId },
   permissions: ["data-import"] as const,

@@ -7,8 +7,8 @@
   "condition": "new",
   "price": 1200,
   "leadTimeDays": 7,
-  "safetyStock": 34.185167706258646,
-  "targetStock": 179.12553948135027,
+  "safetyStock": 26.99631092743181,
+  "targetStock": 157.6424557270753,
   "netTrendTerm": null,
   "tradeTerm": "新刊委託",
   "returnDeadline": "2026-12-25",
@@ -78,6 +78,22 @@
       "onHand": 11,
       "targetStock": 13
     }
+  ],
+  "recent4WeeksSales": 168,
+  "previous4WeeksSales": 174,
+  "recentWeeklySales": [
+    186,
+    186,
+    186,
+    192,
+    192,
+    186,
+    180,
+    174,
+    168,
+    168,
+    168,
+    168
   ],
   "weeklySales": [
     42,

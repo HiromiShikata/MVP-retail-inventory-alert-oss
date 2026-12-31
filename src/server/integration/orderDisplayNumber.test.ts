@@ -24,6 +24,7 @@ import migration20 from "../../../migrations/0020_sales_monthly_amount.sql?raw";
 import migration22 from "../../../migrations/0022_stock_daily_and_stock_counts.sql?raw";
 import migration23 from "../../../migrations/0023_stock_import_lines.sql?raw";
 import migration24 from "../../../migrations/0024_order_display_number.sql?raw";
+import migration32 from "../../../migrations/0032_sales_product_year_weeks.sql?raw";
 
 import { createDeps } from "../composition";
 
@@ -81,6 +82,7 @@ describe("order display number migration and reads", () => {
 
   beforeAll(async () => {
     await applyMigrationsThroughStockImportLines(database);
+    await applyMigration(database, migration32);
   });
 
   it("adds display_number without rewriting any existing order row", async () => {

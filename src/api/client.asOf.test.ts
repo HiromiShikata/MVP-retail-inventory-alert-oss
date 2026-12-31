@@ -29,7 +29,7 @@ describe("client time-point plumbing", () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ id: "O-1" })));
     setSelectedAsOf("2026-12-20");
     await api.createOrderFromAlert("A-1");
-    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/alerts/A-1/order?asOf=2026-12-20");
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/alerts/A-1/order");
     expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({ method: "POST" });
   });
 

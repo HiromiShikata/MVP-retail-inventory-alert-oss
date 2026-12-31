@@ -1,0 +1,413 @@
+{
+  "qualifies": true,
+  "nodes": [
+    {
+      "id": "OU-S-001",
+      "name": "サンプル店舗A",
+      "kind": "店舗",
+      "parentId": "OU-T-SAMPLE",
+      "unhandledAlertCount": 18,
+      "lowStockCount": 14
+    },
+    {
+      "id": "OU-S-001-book",
+      "name": "book",
+      "kind": "部署",
+      "parentId": "OU-S-001",
+      "unhandledAlertCount": 11,
+      "lowStockCount": 8
+    },
+    {
+      "id": "OU-S-001-game",
+      "name": "game",
+      "kind": "部署",
+      "parentId": "OU-S-001",
+      "unhandledAlertCount": 1,
+      "lowStockCount": 0
+    },
+    {
+      "id": "OU-S-001-goods",
+      "name": "goods",
+      "kind": "部署",
+      "parentId": "OU-S-001",
+      "unhandledAlertCount": 0,
+      "lowStockCount": 0
+    },
+    {
+      "id": "OU-S-001-hobby",
+      "name": "hobby",
+      "kind": "部署",
+      "parentId": "OU-S-001",
+      "unhandledAlertCount": 0,
+      "lowStockCount": 0
+    },
+    {
+      "id": "OU-S-001-magazine",
+      "name": "magazine",
+      "kind": "部署",
+      "parentId": "OU-S-001",
+      "unhandledAlertCount": 2,
+      "lowStockCount": 2
+    },
+    {
+      "id": "OU-S-001-stationery",
+      "name": "stationery",
+      "kind": "部署",
+      "parentId": "OU-S-001",
+      "unhandledAlertCount": 2,
+      "lowStockCount": 2
+    },
+    {
+      "id": "OU-S-001-trading-card",
+      "name": "trading-card",
+      "kind": "部署",
+      "parentId": "OU-S-001",
+      "unhandledAlertCount": 2,
+      "lowStockCount": 2
+    },
+    {
+      "id": "OU-S-002",
+      "name": "サンプル店舗B",
+      "kind": "店舗",
+      "parentId": "OU-T-SAMPLE",
+      "unhandledAlertCount": 8,
+      "lowStockCount": 6
+    },
+    {
+      "id": "OU-S-002-game",
+      "name": "game",
+      "kind": "部署",
+      "parentId": "OU-S-002",
+      "unhandledAlertCount": 1,
+      "lowStockCount": 0
+    },
+    {
+      "id": "OU-S-002-hobby",
+      "name": "hobby",
+      "kind": "部署",
+      "parentId": "OU-S-002",
+      "unhandledAlertCount": 0,
+      "lowStockCount": 0
+    },
+    {
+      "id": "OU-S-002-trading-card",
+      "name": "trading-card",
+      "kind": "部署",
+      "parentId": "OU-S-002",
+      "unhandledAlertCount": 2,
+      "lowStockCount": 2
+    },
+    {
+      "id": "OU-S-003",
+      "name": "サンプル店舗C",
+      "kind": "店舗",
+      "parentId": "OU-T-SAMPLE",
+      "unhandledAlertCount": 13,
+      "lowStockCount": 10
+    },
+    {
+      "id": "OU-S-003-book",
+      "name": "book",
+      "kind": "部署",
+      "parentId": "OU-S-003",
+      "unhandledAlertCount": 6,
+      "lowStockCount": 4
+    },
+    {
+      "id": "OU-S-003-cd",
+      "name": "cd",
+      "kind": "部署",
+      "parentId": "OU-S-003",
+      "unhandledAlertCount": 0,
+      "lowStockCount": 0
+    },
+    {
+      "id": "OU-S-003-game",
+      "name": "game",
+      "kind": "部署",
+      "parentId": "OU-S-003",
+      "unhandledAlertCount": 1,
+      "lowStockCount": 0
+    },
+    {
+      "id": "OU-S-003-goods",
+      "name": "goods",
+      "kind": "部署",
+      "parentId": "OU-S-003",
+      "unhandledAlertCount": 0,
+      "lowStockCount": 0
+    },
+    {
+      "id": "OU-S-003-magazine",
+      "name": "magazine",
+      "kind": "部署",
+      "parentId": "OU-S-003",
+      "unhandledAlertCount": 2,
+      "lowStockCount": 2
+    },
+    {
+      "id": "OU-S-003-stationery",
+      "name": "stationery",
+      "kind": "部署",
+      "parentId": "OU-S-003",
+      "unhandledAlertCount": 2,
+      "lowStockCount": 2
+    },
+    {
+      "id": "OU-S-003-trading-card",
+      "name": "trading-card",
+      "kind": "部署",
+      "parentId": "OU-S-003",
+      "unhandledAlertCount": 2,
+      "lowStockCount": 2
+    },
+    {
+      "id": "OU-S-004",
+      "name": "サンプル店舗D",
+      "kind": "店舗",
+      "parentId": "OU-T-SAMPLE",
+      "unhandledAlertCount": 10,
+      "lowStockCount": 8
+    },
+    {
+      "id": "OU-S-004-book",
+      "name": "book",
+      "kind": "部署",
+      "parentId": "OU-S-004",
+      "unhandledAlertCount": 3,
+      "lowStockCount": 2
+    },
+    {
+      "id": "OU-S-004-game",
+      "name": "game",
+      "kind": "部署",
+      "parentId": "OU-S-004",
+      "unhandledAlertCount": 1,
+      "lowStockCount": 0
+    },
+    {
+      "id": "OU-S-004-goods",
+      "name": "goods",
+      "kind": "部署",
+      "parentId": "OU-S-004",
+      "unhandledAlertCount": 0,
+      "lowStockCount": 0
+    },
+    {
+      "id": "OU-S-004-magazine",
+      "name": "magazine",
+      "kind": "部署",
+      "parentId": "OU-S-004",
+      "unhandledAlertCount": 2,
+      "lowStockCount": 2
+    },
+    {
+      "id": "OU-S-004-stationery",
+      "name": "stationery",
+      "kind": "部署",
+      "parentId": "OU-S-004",
+      "unhandledAlertCount": 2,
+      "lowStockCount": 2
+    },
+    {
+      "id": "OU-S-004-trading-card",
+      "name": "trading-card",
+      "kind": "部署",
+      "parentId": "OU-S-004",
+      "unhandledAlertCount": 2,
+      "lowStockCount": 2
+    },
+    {
+      "id": "OU-S-005",
+      "name": "サンプル店舗E",
+      "kind": "店舗",
+      "parentId": "OU-T-SAMPLE",
+      "unhandledAlertCount": 13,
+      "lowStockCount": 9
+    },
+    {
+      "id": "OU-S-005-book",
+      "name": "book",
+      "kind": "部署",
+      "parentId": "OU-S-005",
+      "unhandledAlertCount": 4,
+      "lowStockCount": 2
+    },
+    {
+      "id": "OU-S-005-game",
+      "name": "game",
+      "kind": "部署",
+      "parentId": "OU-S-005",
+      "unhandledAlertCount": 2,
+      "lowStockCount": 0
+    },
+    {
+      "id": "OU-S-005-gashapon",
+      "name": "gashapon",
+      "kind": "部署",
+      "parentId": "OU-S-005",
+      "unhandledAlertCount": 2,
+      "lowStockCount": 2
+    },
+    {
+      "id": "OU-S-005-goods",
+      "name": "goods",
+      "kind": "部署",
+      "parentId": "OU-S-005",
+      "unhandledAlertCount": 0,
+      "lowStockCount": 0
+    },
+    {
+      "id": "OU-S-005-magazine",
+      "name": "magazine",
+      "kind": "部署",
+      "parentId": "OU-S-005",
+      "unhandledAlertCount": 2,
+      "lowStockCount": 2
+    },
+    {
+      "id": "OU-S-005-stationery",
+      "name": "stationery",
+      "kind": "部署",
+      "parentId": "OU-S-005",
+      "unhandledAlertCount": 2,
+      "lowStockCount": 2
+    },
+    {
+      "id": "OU-S-005-trading-card",
+      "name": "trading-card",
+      "kind": "部署",
+      "parentId": "OU-S-005",
+      "unhandledAlertCount": 1,
+      "lowStockCount": 1
+    },
+    {
+      "id": "OU-S-006",
+      "name": "サンプル店舗F",
+      "kind": "店舗",
+      "parentId": "OU-T-SAMPLE",
+      "unhandledAlertCount": 13,
+      "lowStockCount": 7
+    },
+    {
+      "id": "OU-S-006-book",
+      "name": "book",
+      "kind": "部署",
+      "parentId": "OU-S-006",
+      "unhandledAlertCount": 3,
+      "lowStockCount": 1
+    },
+    {
+      "id": "OU-S-006-game",
+      "name": "game",
+      "kind": "部署",
+      "parentId": "OU-S-006",
+      "unhandledAlertCount": 2,
+      "lowStockCount": 0
+    },
+    {
+      "id": "OU-S-006-gashapon",
+      "name": "gashapon",
+      "kind": "部署",
+      "parentId": "OU-S-006",
+      "unhandledAlertCount": 2,
+      "lowStockCount": 2
+    },
+    {
+      "id": "OU-S-006-goods",
+      "name": "goods",
+      "kind": "部署",
+      "parentId": "OU-S-006",
+      "unhandledAlertCount": 1,
+      "lowStockCount": 0
+    },
+    {
+      "id": "OU-S-006-magazine",
+      "name": "magazine",
+      "kind": "部署",
+      "parentId": "OU-S-006",
+      "unhandledAlertCount": 1,
+      "lowStockCount": 1
+    },
+    {
+      "id": "OU-S-006-stationery",
+      "name": "stationery",
+      "kind": "部署",
+      "parentId": "OU-S-006",
+      "unhandledAlertCount": 2,
+      "lowStockCount": 2
+    },
+    {
+      "id": "OU-S-006-trading-card",
+      "name": "trading-card",
+      "kind": "部署",
+      "parentId": "OU-S-006",
+      "unhandledAlertCount": 2,
+      "lowStockCount": 1
+    },
+    {
+      "id": "OU-S-007",
+      "name": "サンプル店舗G",
+      "kind": "店舗",
+      "parentId": "OU-T-SAMPLE",
+      "unhandledAlertCount": 8,
+      "lowStockCount": 4
+    },
+    {
+      "id": "OU-S-007-book",
+      "name": "book",
+      "kind": "部署",
+      "parentId": "OU-S-007",
+      "unhandledAlertCount": 3,
+      "lowStockCount": 1
+    },
+    {
+      "id": "OU-S-007-game",
+      "name": "game",
+      "kind": "部署",
+      "parentId": "OU-S-007",
+      "unhandledAlertCount": 2,
+      "lowStockCount": 0
+    },
+    {
+      "id": "OU-S-007-goods",
+      "name": "goods",
+      "kind": "部署",
+      "parentId": "OU-S-007",
+      "unhandledAlertCount": 0,
+      "lowStockCount": 0
+    },
+    {
+      "id": "OU-S-007-magazine",
+      "name": "magazine",
+      "kind": "部署",
+      "parentId": "OU-S-007",
+      "unhandledAlertCount": 1,
+      "lowStockCount": 1
+    },
+    {
+      "id": "OU-S-007-stationery",
+      "name": "stationery",
+      "kind": "部署",
+      "parentId": "OU-S-007",
+      "unhandledAlertCount": 1,
+      "lowStockCount": 1
+    },
+    {
+      "id": "OU-S-007-trading-card",
+      "name": "trading-card",
+      "kind": "部署",
+      "parentId": "OU-S-007",
+      "unhandledAlertCount": 1,
+      "lowStockCount": 1
+    },
+    {
+      "id": "OU-T-SAMPLE",
+      "name": "株式会社サンプル",
+      "kind": "会社",
+      "parentId": null,
+      "unhandledAlertCount": 83,
+      "lowStockCount": 58
+    }
+  ]
+}

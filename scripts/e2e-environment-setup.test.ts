@@ -102,27 +102,29 @@ describe("e2e global setup", () => {
     const workerPorts = spawnArguments.map((argumentsList) => argumentsList[argumentsList.indexOf("--port") + 1]);
     const workerDirectories = spawnArguments.map((argumentsList) => argumentsList[argumentsList.indexOf("--persist-to") + 1]);
     const buildIndex = commandEvents.findIndex((command) => command.includes("vite build"));
-    const workerPortBySaasSetting = new Map(
+    const workerPortByVars = new Map(
       spawnArguments.map((argumentsList) => [
-        argumentsList[argumentsList.indexOf("--var") + 1],
+        argumentsList.filter((argument, index) => argumentsList[index - 1] === "--var").join("|"),
         Number(argumentsList[argumentsList.indexOf("--port") + 1]),
       ]),
     );
 
     try {
-      expect(childProcessMocks.spawn).toHaveBeenCalledTimes(2);
-      expect(new Set(workerDirectories)).toHaveLength(2);
-      expect(new Set(workerPorts)).toHaveLength(2);
+      expect(childProcessMocks.spawn).toHaveBeenCalledTimes(3);
+      expect(new Set(workerDirectories)).toHaveLength(3);
+      expect(new Set(workerPorts)).toHaveLength(3);
       expect(spawnArguments.map((argumentsList) => argumentsList[argumentsList.indexOf("--var") + 1]).sort()).toEqual([
         "SAAS_ENABLED:false",
+        "SAAS_ENABLED:true",
         "SAAS_ENABLED:true",
       ]);
       expect(commandEvents.findIndex((command) => command.includes("d1 migrations apply"))).toBeGreaterThan(buildIndex);
       expect(commandEvents.findIndex((command) => command.includes("d1 execute"))).toBeGreaterThan(buildIndex);
-      expect(workerDirectoriesAtSpawn).toHaveLength(2);
+      expect(workerDirectoriesAtSpawn).toHaveLength(3);
       workerDirectoriesAtSpawn.flat().forEach((file) => expect(existsSync(file)).toBe(true));
-      expect(provide).toHaveBeenCalledWith("saasOnWorker", { port: workerPortBySaasSetting.get("SAAS_ENABLED:true") });
-      expect(provide).toHaveBeenCalledWith("saasOffWorker", { port: workerPortBySaasSetting.get("SAAS_ENABLED:false") });
+      expect(provide).toHaveBeenCalledWith("saasOnWorker", { port: workerPortByVars.get("SAAS_ENABLED:true|DEMAND_FORECAST_ENABLED:false") });
+      expect(provide).toHaveBeenCalledWith("saasOffWorker", { port: workerPortByVars.get("SAAS_ENABLED:false|DEMAND_FORECAST_ENABLED:false") });
+      expect(provide).toHaveBeenCalledWith("demandForecastOnWorker", { port: workerPortByVars.get("SAAS_ENABLED:true|DEMAND_FORECAST_ENABLED:true") });
 
       const firstDirectory = workerDirectories[0];
       const secondDirectory = workerDirectories[1];
@@ -133,7 +135,7 @@ describe("e2e global setup", () => {
     } finally {
       await teardown?.();
     }
-    expect(processKill).toHaveBeenCalledTimes(2);
+    expect(processKill).toHaveBeenCalledTimes(3);
     workerDirectories.forEach((directory) => expect(existsSync(directory)).toBe(false));
   });
 

@@ -1,4 +1,10 @@
 import type { Product, Sale, Stock } from "./types";
+import {
+  previousRecentSalesSum,
+  recentSalesSum,
+  recentSalesWeeklySeries,
+} from "./salesTrend";
+import { salesWithinWindow, SALES_WINDOW_DAYS } from "./demandPlanning";
 
 export type StoreStock = {
   storeId: string;
@@ -11,6 +17,9 @@ export type ProductMetrics = {
   averageDailySales: number;
   sellThroughRate: number | null;
   stockByStore: StoreStock[];
+  recent4WeeksSales?: number;
+  previous4WeeksSales?: number;
+  recentWeeklySales?: number[];
   weeklySales?: number[];
   weeklySalesStartDates?: string[];
 };
@@ -26,6 +35,7 @@ const salesByProductCache = new WeakMap<
   readonly Sale[],
   Map<string, Sale[]>
 >();
+let weeklySalesBucketCache: { asOfTimestamp: number; indexes: Map<string, number | null> } | null = null;
 const salesByProduct = (sales: readonly Sale[]) => {
   const cached = salesByProductCache.get(sales);
   if (cached) return cached;
@@ -44,13 +54,17 @@ export const productMetrics = (
   stocks: readonly Stock[],
   sales: readonly Sale[],
   weeklySalesSource: readonly Sale[] = [],
-  weeklySalesAsOfDate?: string,
-  monthAnchor?: string,
+  weeklySalesAsOfDate: string | undefined,
+  monthAnchor: string | undefined,
+  averageSalesAsOfDate: string | undefined,
+  demandForecastEnabled: boolean,
+  recentSalesSource: readonly Sale[] = weeklySalesSource,
 ): ProductMetrics => {
   const productStocks = stocks.filter(
     (stock) => stock.productId === product.id,
   );
   const productSales = salesByProduct(sales).get(product.id) ?? [];
+  const latestStockAsOf = [...productStocks].sort((left, right) => left.asOf.localeCompare(right.asOf)).at(-1)?.asOf;
   const latestMonth =
     [
       ...productSales.map((sale) => monthOf(sale.soldOn)),
@@ -68,16 +82,22 @@ export const productMetrics = (
     monthlyTotals.set(month, (monthlyTotals.get(month) ?? 0) + sale.quantity);
   }
   const monthlySales = months.map((month) => monthlyTotals.get(month) ?? 0);
-  const sold = monthlySales.reduce((sum, value) => sum + value, 0);
+  const salesWindowAsOfDate = averageSalesAsOfDate ?? latestStockAsOf ?? productSales.map((sale) => sale.soldOn).sort().at(-1);
+  const sold = demandForecastEnabled ? salesWindowAsOfDate
+    ? salesWithinWindow(productSales, salesWindowAsOfDate).reduce((sum, sale) => sum + sale.quantity, 0)
+    : 0 : monthlySales.reduce((sum, value) => sum + value, 0);
   const stock = productStocks.reduce((sum, value) => sum + value.onHand, 0);
-  const productWeeklySales =
-    salesByProduct(weeklySalesSource).get(product.id) ?? [];
+  const productWeeklySales = salesByProduct(weeklySalesSource).get(product.id) ?? [];
+  const productRecentSales = salesByProduct(recentSalesSource).get(product.id) ?? [];
+  const salesAsOfDate = weeklySalesAsOfDate ?? productStocks.at(-1)?.asOf ?? new Date().toISOString().slice(0, 10);
   const weeklySales = productWeeklySales.length
     ? (() => {
         const asOfTimestamp = Date.parse(
-          `${weeklySalesAsOfDate ?? productStocks.at(-1)?.asOf ?? new Date().toISOString().slice(0, 10)}T00:00:00Z`,
+          `${salesAsOfDate}T00:00:00Z`,
         );
         const totals = Array.from({ length: 12 }, () => 0);
+        if (weeklySalesBucketCache?.asOfTimestamp !== asOfTimestamp) weeklySalesBucketCache = { asOfTimestamp, indexes: new Map() };
+        const bucketIndexes = weeklySalesBucketCache.indexes;
         const weeklySalesStartDates = Array.from(
           { length: 12 },
           (_, index) => {
@@ -89,12 +109,13 @@ export const productMetrics = (
           },
         );
         for (const sale of productWeeklySales) {
-          const soldOn = Date.parse(`${sale.soldOn}T00:00:00Z`);
-          const daysBeforeAsOf = (asOfTimestamp - soldOn) / 86400000;
-          if (daysBeforeAsOf < 0 || daysBeforeAsOf > 84) continue;
-          const bucketIndex = 12 - Math.ceil(daysBeforeAsOf / 7);
-          const clampedIndex = Math.max(0, Math.min(11, bucketIndex));
-          totals[clampedIndex] += sale.quantity;
+          let bucketIndex = bucketIndexes.get(sale.soldOn);
+          if (bucketIndex === undefined) {
+            const daysBeforeAsOf = (asOfTimestamp - Date.parse(`${sale.soldOn}T00:00:00Z`)) / 86400000;
+            bucketIndex = daysBeforeAsOf < 0 || daysBeforeAsOf > 84 ? null : Math.max(0, Math.min(11, 12 - Math.ceil(daysBeforeAsOf / 7)));
+            bucketIndexes.set(sale.soldOn, bucketIndex);
+          }
+          if (bucketIndex !== null) totals[bucketIndex] += sale.quantity;
         }
         return { totals, weeklySalesStartDates };
       })()
@@ -102,13 +123,18 @@ export const productMetrics = (
   return {
     monthlySales,
     salesMonths: months,
-    averageDailySales: sold / 365,
+    averageDailySales: sold / SALES_WINDOW_DAYS,
     sellThroughRate: sold + stock === 0 ? null : sold / (sold + stock),
     stockByStore: productStocks.map((value) => ({
       storeId: value.storeId,
       onHand: value.onHand,
       targetStock: product.targetStock,
     })),
+    ...(demandForecastEnabled ? {
+      recent4WeeksSales: recentSalesSum(productWeeklySales, salesAsOfDate),
+      previous4WeeksSales: previousRecentSalesSum(productWeeklySales, salesAsOfDate),
+      recentWeeklySales: recentSalesWeeklySeries(productRecentSales, salesAsOfDate),
+    } : {}),
     ...(weeklySales
       ? {
           weeklySales: weeklySales.totals,
@@ -122,9 +148,10 @@ export const allProductsRates = (
   products: readonly Product[],
   stocks: readonly Stock[],
   sales: readonly Sale[],
+  demandForecastEnabled: boolean,
 ) => {
   const metrics = products.map((product) =>
-    productMetrics(product, stocks, sales),
+    productMetrics(product, stocks, sales, [], undefined, undefined, undefined, demandForecastEnabled),
   );
   const sold = metrics.reduce(
     (sum, value) => sum + value.monthlySales.reduce((a, b) => a + b, 0),

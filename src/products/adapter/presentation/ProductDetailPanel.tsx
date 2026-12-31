@@ -1,5 +1,6 @@
 import type { Product } from "../../../server/domain/types";
 import type { RefObject } from "react";
+import { formatRecentDifference } from "./recentSales";
 import type {
   AmountOutlook,
   AmountOutlookPoint,
@@ -23,7 +24,7 @@ const emptyOutlook: AmountOutlook = {
   differenceRate: null,
 };
 
-type ProductDetail = Pick<Product, "id" | "name"> & Partial<Pick<Product, "stockByStore" | "condition" | "stock">> & {
+type ProductDetail = Pick<Product, "id" | "name"> & Partial<Pick<Product, "stockByStore" | "condition" | "stock" | "recent4WeeksSales" | "previous4WeeksSales">> & {
   measure: OutlookMeasure;
   unit: OutlookUnit;
 };
@@ -81,16 +82,17 @@ export function ProductDetailPanel({
                   href={storeProductRoute(stock.storeId, product.id)}
                   className="text-primary underline"
                 >
-                  {stock.storeId} · {stock.onHand}点
+                  {stock.storeName || stock.storeId} {stock.onHand}点
                 </a>
               ) : (
-                <span key={stock.storeId}>{stock.storeId} · {stock.onHand}点</span>
+                <span key={stock.storeId}>{stock.storeName || stock.storeId} {stock.onHand}点</span>
               ),
             )}
           </div>
         </div>
       )}
       {product.condition && <p>取引条件 {product.condition}</p>}
+      <p>直近4週販売数 {product.recent4WeeksSales ?? 0} <span className="text-sm text-muted-foreground">{formatRecentDifference(product)}</span></p>
       {asOf && !timePointEnabled ? (
         <>
           <h4 className="font-semibold">月別{measureLabel(product.measure)}</h4>

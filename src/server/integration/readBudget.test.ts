@@ -8,6 +8,7 @@ type ImportMetaGlob = (pattern: string, options: { query: string; import: "defau
 declare global { interface ImportMeta { glob: ImportMetaGlob } }
 type ReadResult<T> = { results: T[]; meta?: { rows_read?: number } };
 const migrations = import.meta.glob("../../../migrations/*.sql", { query: "?raw", import: "default", eager: true });
+const salesReadModelMigrations = ["0015_sales_read_model.sql", "0029_sales_month_days.sql", "0032_sales_product_year_weeks.sql"].map((name) => migrations[`../../../migrations/${name}`] ?? "");
 const tenantId = "T-SAMPLE";
 const request = (path: string, init?: RequestInit) => new Request(`https://test.local${path}`, init);
 
@@ -17,6 +18,18 @@ const applyMigrations = async (database: D1Database) => {
     for (let index = 0; index < statements.length; index += 50) {
       await database.batch(statements.slice(index, index + 50).map(statement => database.prepare(statement)));
     }
+  }
+};
+
+const rebuildSalesReadModels = async (database: D1Database, productIds: string[]) => {
+  for (const productId of productIds) {
+    await database.prepare("DELETE FROM sales_product_year WHERE tenant_id=? AND product_id=?").bind(tenantId, productId).run();
+    await database.prepare("INSERT INTO sales_product_year SELECT product_id,substr(sold_on,1,4),tenant_id,SUM(quantity),json_group_array(json_object('storeId',store_id,'productId',product_id,'soldOn',sold_on,'quantity',quantity) ORDER BY rowid) FROM sales_daily_weekday WHERE tenant_id=? AND product_id=? GROUP BY product_id,substr(sold_on,1,4),tenant_id").bind(tenantId, productId).run();
+  }
+  for (const sql of salesReadModelMigrations) {
+    const statements = sql.split(";").map(value => value.trim()).filter(Boolean);
+    for (let index = 0; index < statements.length; index += 50)
+      await database.batch(statements.slice(index, index + 50).map(statement => database.prepare(statement)));
   }
 };
 
@@ -57,13 +70,16 @@ const tableLists: Record<string, string[]> = {
 
 describe("D1 read budgets and response contracts", () => {
   const database = env.DB;
+  const workerEnv = { DB: database, ASSETS: { fetch: async () => new Response() }, DEMAND_FORECAST_ENABLED: "true" };
   let cookie = "";
   beforeAll(async () => {
     await applyMigrations(database);
     await database.prepare("INSERT INTO products(id,name,code,jan,department,condition,price,lead_time_days,safety_stock,target_stock,tenant_id) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind("P-NOSTOCK", "Sales without stock", "NOSTOCK", "NOSTOCK", "book", "new", 100, 10, 1, 2, tenantId).run();
-    await database.prepare("INSERT INTO sales_daily VALUES(?,?,?,?,?)").bind("S-002", "P-NOSTOCK", "2026-12-17", 1, tenantId).run();
+    await database.prepare("INSERT INTO sales_daily(store_id,product_id,sold_on,quantity,tenant_id) VALUES(?,?,?,?,?)").bind("S-002", "P-NOSTOCK", "2026-12-17", 1, tenantId).run();
+    await database.prepare("INSERT INTO sales_daily_weekday(store_id,product_id,sold_on,quantity,tenant_id) VALUES(?,?,?,?,?)").bind("S-002", "P-NOSTOCK", "2026-12-17", 1, tenantId).run();
+    await rebuildSalesReadModels(database, ["P-NOSTOCK"]);
     await database.prepare(buildUserUpsertSql("read-budget-user", "Read budget", await hashPassword("read-budget-password"), "scoped-admin", tenantId, ["OU-S-001"])).run();
-    const login = await worker.fetch(request("/api/auth/login", { method: "POST", body: JSON.stringify({ userId: "read-budget-user", password: "read-budget-password" }), headers: { "content-type": "application/json" } }), { ...env, DB: database, ASSETS: { fetch: async () => new Response() } });
+    const login = await worker.fetch(request("/api/auth/login", { method: "POST", body: JSON.stringify({ userId: "read-budget-user", password: "read-budget-password" }), headers: { "content-type": "application/json" } }), workerEnv);
     cookie = login.headers.get("set-cookie")!.split(";")[0];
   });
 
@@ -72,8 +88,8 @@ describe("D1 read budgets and response contracts", () => {
     const db = countedDatabase(database, stats);
     const init = path === "/api/overview" ? { headers: { cookie } } : undefined;
     const response = path === "/api/overview"
-      ? await worker.fetch(request(path, init), { ...env, DB: db, ASSETS: { fetch: async () => new Response() } })
-      : await (await import("../adapter/http/router")).handleApi(request(path), (await import("../composition")).createDeps({ ...env, DB: db, ASSETS: { fetch: async () => new Response() } }, tenantId));
+      ? await worker.fetch(request(path, init), { ...workerEnv, DB: db })
+      : await (await import("../adapter/http/router")).handleApi(request(path), (await import("../composition")).createDeps({ ...workerEnv, DB: db }, tenantId), undefined, undefined, undefined, true);
     const body = await response.json();
     if (response.status !== 200) console.log(`DEBUG ${path}`, body);
     expect(response.status).toBe(200);
@@ -91,7 +107,11 @@ describe("D1 read budgets and response contracts", () => {
     const violations: string[] = [];
     for (const path of cases) {
       const stats: ReadStats = { rowsRead: 0, statements: 0, selectStatements: 0 };
-      await invoke(path, stats);
+      const body = await invoke(path, stats);
+      if (path === "/api/products") {
+        const products = body as Array<{ id: string; recent4WeeksSales?: number }>;
+        expect(products.find((product) => product.id === "P-NOSTOCK")?.recent4WeeksSales ?? 0).toBeGreaterThan(0);
+      }
       const key = `GET ${path.replace(/\?.*/, "").replace(/P-001/, "{id}").replace(/S-001/, "{id}")}`;
       const total = (await Promise.all(tableLists[key as keyof typeof tableLists].map(tableCount))).reduce((sum: number, count: number) => sum + count, 0);
       const budget = total * 1.5 + 10;
@@ -115,9 +135,11 @@ describe("D1 read budgets and response contracts", () => {
       const id = `P-${index.toString().padStart(3, "0")}`;
       await database.prepare("INSERT INTO products(id,name,code,jan,department,condition,price,lead_time_days,safety_stock,target_stock,tenant_id) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(id, `Copy ${id}`, id, id, "book", "new", 100, 10, 1, 2, tenantId).run();
       await database.prepare("INSERT INTO stock_snapshots VALUES(?,?,?,?,?,?,?)").bind("S-001", id, 1, 0, 0, "2026-12-17", tenantId).run();
-      await database.prepare("INSERT INTO sales_daily VALUES(?,?,?,?,?)").bind("S-001", id, "2026-12-17", 1, tenantId).run();
+      await database.prepare("INSERT INTO sales_daily(store_id,product_id,sold_on,quantity,tenant_id) VALUES(?,?,?,?,?)").bind("S-001", id, "2026-12-17", 1, tenantId).run();
+      await database.prepare("INSERT INTO sales_daily_weekday(store_id,product_id,sold_on,quantity,tenant_id) VALUES(?,?,?,?,?)").bind("S-001", id, "2026-12-17", 1, tenantId).run();
       await database.prepare("INSERT INTO alerts VALUES(?,?,?,?,?,?,?)").bind(`A-${index}`, "reorder-point-breach", id, "S-001", "未対応", "2026-12-17", tenantId).run();
     }
+    await rebuildSalesReadModels(database, Array.from({ length: 48 }, (_, offset) => `P-${(offset + 49).toString().padStart(3, "0")}`));
     const after = await counts();
     try { expect(after).toEqual(before); } finally {
       for (let index = 49; index <= 96; index++) {
@@ -125,6 +147,11 @@ describe("D1 read budgets and response contracts", () => {
         await database.prepare("DELETE FROM alerts WHERE id=?").bind(`A-${index}`).run();
         await database.prepare("DELETE FROM alerts WHERE product_id=?").bind(id).run();
         await database.prepare("DELETE FROM sales_daily WHERE product_id=?").bind(id).run();
+        await database.prepare("DELETE FROM sales_daily_weekday WHERE product_id=?").bind(id).run();
+        await database.prepare("DELETE FROM sales_product_year WHERE product_id=?").bind(id).run();
+        await database.prepare("DELETE FROM sales_product_year_summary WHERE product_id=?").bind(id).run();
+        await database.prepare("DELETE FROM sales_product_month_days WHERE product_id=?").bind(id).run();
+        await database.prepare("DELETE FROM sales_product_year_weeks WHERE product_id=?").bind(id).run();
         await database.prepare("DELETE FROM stock_snapshots WHERE product_id=?").bind(id).run();
         await database.prepare("DELETE FROM products WHERE id=?").bind(id).run();
       }

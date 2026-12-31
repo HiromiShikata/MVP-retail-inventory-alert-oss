@@ -47,6 +47,14 @@ const createStub = () => {
       return new Response(
         JSON.stringify({ sellThroughRate: null, crossRatio: null, productsWithoutCostCount: 0 }),
       );
+    if (path.includes("/demand-forecast"))
+      return new Response(
+        JSON.stringify({ trend: { state: "noTerm" }, forecast: { annualDaily: null, regularDaily: null, correction: { state: "noData" }, correctedDaily: null } }),
+      );
+    if (path === "/api/overview")
+      return new Response(
+        JSON.stringify({ qualifies: tenantId === "T-SAMPLE", nodes: [] }),
+      );
     if (path === "/api/dashboard")
       return new Response(JSON.stringify({ summary: { stock: { productCount: 0, amount: 0 }, toPurchase: { count: 0, amount: 0, withoutCostCount: 0 }, stagnant: { count: 0, amount: 0 }, shortageRisk: { count: 0, profitAmount: 0 }, productsWithoutCostCount: 0 }, toPurchase: [], stagnant: [] }));
     return new Response(JSON.stringify([]));

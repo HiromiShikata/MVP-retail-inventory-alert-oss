@@ -68,6 +68,7 @@ describe("AlertsPresentation table while the alerts are loading", () => {
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getAllByRole("columnheader").map((item) => item.textContent)).toEqual([
       "在庫日数",
+      "直近4週販売数",
       "返品期限",
       "価格",
       "仕入れ額",

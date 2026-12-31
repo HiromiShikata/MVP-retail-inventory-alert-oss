@@ -1,4 +1,5 @@
 import { env } from "cloudflare:test";
+import { D1Deps } from "../adapter/d1";
 import { beforeAll, describe, expect, it } from "vitest";
 import { handleApi } from "../adapter/http/router";
 import { createDeps } from "../composition";
@@ -45,9 +46,9 @@ describe("inventory theory as-of API", () => {
     await insertStock(productIds.count, 8, "2026-12-20");
     await insertStock(productIds.rateA, 4, "2026-12-20");
     await insertStock(productIds.rateB, 0, "2026-12-20");
-    await database.prepare("INSERT INTO sales_daily(store_id,product_id,sold_on,quantity,tenant_id) VALUES(?,?,?,?,?)").bind(storeId, productIds.count, "2026-12-10", 100, tenantId).run();
-    await database.prepare("INSERT INTO sales_daily(store_id,product_id,sold_on,quantity,tenant_id) VALUES(?,?,?,?,?)").bind(storeId, productIds.count, "2026-12-26", 100, tenantId).run();
-    for (const [productId, soldOn, quantity] of [[productIds.rateA, "2026-12-05", 5], [productIds.rateA, "2026-12-26", 9], [productIds.rateB, "2026-12-06", 3]] as [string, string, number][]) await database.prepare("INSERT INTO sales_daily(store_id,product_id,sold_on,quantity,tenant_id) VALUES(?,?,?,?,?)").bind(storeId, productId, soldOn, quantity, tenantId).run();
+    await new D1Deps(database, tenantId).sales.upsert({ storeId, productId: productIds.count, soldOn: "2026-12-10", quantity: 10000 });
+    await new D1Deps(database, tenantId).sales.upsert({ storeId, productId: productIds.count, soldOn: "2026-12-15", quantity: 1 });
+    for (const [productId, soldOn, quantity] of [[productIds.rateA, "2026-12-05", 5], [productIds.rateA, "2026-12-26", 9], [productIds.rateB, "2026-12-06", 3]] as [string, string, number][]) await new D1Deps(database, tenantId).sales.upsert({ storeId, productId, soldOn, quantity });
     await database.prepare("INSERT INTO alerts(id,kind,product_id,store_id,status,created_at,tenant_id) VALUES(?,?,?,?,?,?,?)").bind("A-I38619-STALE", "reorder-point-breach", productIds.stale, storeId, "対応中", "2026-12-01", tenantId).run();
     await database.prepare("INSERT INTO alerts(id,kind,product_id,store_id,status,created_at,tenant_id) VALUES(?,?,?,?,?,?,?)").bind("A-I38619-COUNT", "reorder-point-breach", productIds.count, storeId, "未対応", "2026-12-20", tenantId).run();
     await database.batch([

@@ -8,6 +8,12 @@ import migration5 from "../../../migrations/0005_market_price.sql?raw";
 import migration6 from "../../../migrations/0006_return_deadline.sql?raw";
 import migration7 from "../../../migrations/0007_auth.sql?raw";
 import migration8 from "../../../migrations/0008_tenancy_roles_org.sql?raw";
+import migration12 from "../../../migrations/0012_sales_daily_weekday_spread.sql?raw";
+import migration14 from "../../../migrations/0014_sales_product_year_aggregate.sql?raw";
+import migration15 from "../../../migrations/0015_sales_read_model.sql?raw";
+import migrationSalesMonthDays from "../../../migrations/0029_sales_month_days.sql?raw";
+import migrationSalesDailyAmount from "../../../migrations/0030_sales_daily_amount.sql?raw";
+import migrationSalesProductYearWeeks from "../../../migrations/0032_sales_product_year_weeks.sql?raw";
 import migration26 from "../../../migrations/0026_audit_log_actor.sql?raw";
 import { D1AuthDeps } from "../adapter/d1/auth";
 import { D1UserAdminRepository } from "../adapter/d1/users";
@@ -32,7 +38,13 @@ describe("D1 user administration", () => {
     await applyMigration(migration7);
     await database.prepare("INSERT INTO users (id, display_name, password_hash, created_at) VALUES ('U-LEGACY','Legacy','hash','2026-12-01T00:00:00Z')").run();
     await applyMigration(migration8);
+    await applyMigration(migration12);
+    await applyMigration(migration14);
+    await applyMigration(migration15);
     await applyMigration(migration26);
+    await applyMigration(migrationSalesMonthDays);
+    await applyMigration(migrationSalesDailyAmount);
+    await applyMigration(migrationSalesProductYearWeeks);
   });
 
   it("saves, lists, updates, and deletes users with D1-backed affiliations and sessions", async () => {

@@ -5,6 +5,7 @@ import { hashPassword } from "../domain/passwordHash";
 import worker from "../../worker/index";
 
 const migrations = import.meta.glob("../../../migrations/*.sql", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+const salesReadModelMigrations = ["0015_sales_read_model.sql", "0029_sales_month_days.sql", "0032_sales_product_year_weeks.sql"].map((name) => migrations[`../../../migrations/${name}`] ?? "");
 const tenantId = "T-SAMPLE";
 const scaleProductCount = 60;
 const request = (path: string, init?: RequestInit) => new Request(`https://test.local${path}`, init);
@@ -18,8 +19,17 @@ const applyMigrations = async (database: D1Database) => {
   }
 };
 
+const applySalesReadModelBackfills = async (database: D1Database) => {
+  for (const sql of salesReadModelMigrations) {
+    const statements = sql.split(";").map((value) => value.trim()).filter(Boolean);
+    for (let index = 0; index < statements.length; index += 50)
+      await database.batch(statements.slice(index, index + 50).map((statement) => database.prepare(statement)));
+  }
+};
+
 describe("production-scale derived reads", () => {
   const database = env.DB;
+  const workerEnv = { DB: database, ASSETS: { fetch: async () => new Response() }, DEMAND_FORECAST_ENABLED: "true" };
   let cookie = "";
   beforeAll(async () => {
     await applyMigrations(database);
@@ -35,8 +45,9 @@ describe("production-scale derived reads", () => {
       FROM prod CROSS JOIN day CROSS JOIN stores s`).run();
     await database.prepare("DELETE FROM sales_product_year WHERE tenant_id=? AND year='2026' AND product_id LIKE 'P-SCALE-%'").bind(tenantId).run();
     await database.prepare("INSERT INTO sales_product_year SELECT product_id,substr(sold_on,1,4),tenant_id,SUM(quantity),json_group_array(json_object('storeId',store_id,'productId',product_id,'soldOn',sold_on,'quantity',quantity) ORDER BY rowid) FROM sales_daily_weekday WHERE product_id LIKE 'P-SCALE-%' AND tenant_id=? AND substr(sold_on,1,4)='2026' GROUP BY product_id,substr(sold_on,1,4),tenant_id").bind(tenantId).run();
+    await applySalesReadModelBackfills(database);
     await database.prepare(buildUserUpsertSql("scale-read-user", "Scale read", await hashPassword("scale-read-password"), "scoped-admin", tenantId, ["OU-S-001"])).run();
-    const login = await worker.fetch(request("/api/auth/login", { method: "POST", body: JSON.stringify({ userId: "scale-read-user", password: "scale-read-password" }), headers: { "content-type": "application/json" } }), { ...env, DB: database, ASSETS: { fetch: async () => new Response() } });
+    const login = await worker.fetch(request("/api/auth/login", { method: "POST", body: JSON.stringify({ userId: "scale-read-user", password: "scale-read-password" }), headers: { "content-type": "application/json" } }), workerEnv);
     cookie = login.headers.get("set-cookie")!.split(";")[0];
   });
 
@@ -45,12 +56,16 @@ describe("production-scale derived reads", () => {
     // First /api/alerts call records the alerts that production already holds; timing starts after it.
     const counted = await database.prepare("SELECT COUNT(*) AS n FROM sales_daily_weekday WHERE tenant_id=?").bind(tenantId).first<{ n: number }>();
     expect(counted?.n ?? 0).toBeGreaterThan(100000);
-    await worker.fetch(request("/api/alerts", { headers: { cookie } }), { ...env, DB: database, ASSETS: { fetch: async () => new Response() } });
+    await worker.fetch(request("/api/alerts", { headers: { cookie } }), workerEnv);
     for (const path of ["/api/products", "/api/stores", "/api/overview", "/api/alerts"]) {
       const began = performance.now();
-      const response = await worker.fetch(request(path, { headers: { cookie } }), { ...env, DB: database, ASSETS: { fetch: async () => new Response() } });
+      const response = await worker.fetch(request(path, { headers: { cookie } }), workerEnv);
       const elapsed = performance.now() - began;
       expect(response.status, path).toBe(200);
+      if (path === "/api/products") {
+        const products = await response.clone().json() as Array<{ id: string; recent4WeeksSales?: number }>;
+        expect(products.find((product) => product.id === "P-SCALE-01")?.recent4WeeksSales ?? 0).toBeGreaterThan(0);
+      }
       expect(elapsed, path).toBeLessThan(1000);
     }
     vi.useRealTimers();

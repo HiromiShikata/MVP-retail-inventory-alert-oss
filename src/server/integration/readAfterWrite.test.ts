@@ -107,10 +107,10 @@ describe("D1 read-after-write behavior", () => {
     await database.prepare("DELETE FROM alerts WHERE tenant_id=? AND store_id=? AND product_id=?").bind(tenantId, storeId, productId).run();
     const response = await importStock(deps, 987654);
     expect(response.status).toBe(200);
-    await recomputeAlerts(deps);
+    await recomputeAlerts(deps, undefined, true);
     const sameInstanceKinds = (await deps.alerts.list(storeId)).filter(alert => alert.productId === productId).map(alert => alert.kind).sort();
     const freshDeps = createDeps(env, tenantId);
-    await recomputeAlerts(freshDeps);
+    await recomputeAlerts(freshDeps, undefined, true);
     const freshInstanceKinds = (await freshDeps.alerts.list(storeId)).filter(alert => alert.productId === productId).map(alert => alert.kind).sort();
     expect(sameInstanceKinds).toEqual(freshInstanceKinds);
   });

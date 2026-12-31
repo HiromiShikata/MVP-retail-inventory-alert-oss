@@ -250,6 +250,19 @@ describe("as-of HTTP reads", () => {
     expect(body).toMatchObject({ asOf, stock: { onHand: 10, inTransit: 2, onOrder: 3 } });
   });
 
+  it("uses only the selected day's preceding 365 days for store department stock days", async () => {
+    const deps = seededReads();
+    deps.storesData[0]!.departmentDetails = [{ key: "books", name: "books", newStockDays: null, usedStockDays: null }];
+    deps.salesData = [
+      { storeId: "S-1", productId: "P-1", soldOn: "2025-12-19", quantity: 10 },
+      { storeId: "S-1", productId: "P-1", soldOn: asOf, quantity: 2 },
+    ];
+    const list = await (await handleApi(request(`/api/stores?asOf=${asOf}`), deps)).json() as { departmentDetails: { newStockDays: number | null }[] }[];
+    const detail = await (await handleApi(request(`/api/stores/S-1?asOf=${asOf}`), deps)).json() as { departmentDetails: { newStockDays: number | null }[] };
+    expect(list[0]?.departmentDetails[0]?.newStockDays).toBe(1825);
+    expect(detail.departmentDetails[0]?.newStockDays).toBe(1825);
+  });
+
   it.each(["2026-12-2", "2026-02-30", "yesterday"]) ("rejects invalid asOf %s on every time-point endpoint", async (invalid) => {
     const paths = ["dashboard", "inventory", "orders", "vouchers", "stores/S-1/products/P-1/stock"];
     for (const path of paths) expect((await handleApi(request(`/api/${path}?asOf=${invalid}`), seededReads())).status).toBe(400);

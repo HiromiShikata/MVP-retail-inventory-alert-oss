@@ -19,7 +19,7 @@ describe("data-import-only access for unknown stores", () => {
       placement: { storeNodeIds: new Map(), departmentNodeIds: new Map() },
     });
 
-    const result = await importSalesAndPurchases(scoped, new TextEncoder().encode(smaregiSalesCsv), "2026-12-25T00:00:00Z");
+    const result = await importSalesAndPurchases(scoped, new TextEncoder().encode(smaregiSalesCsv), "2026-12-25T00:00:00Z", undefined, true);
 
     expect(result.rejected).toEqual([]);
     expect(raw.storesData).toHaveLength(1);

@@ -17,8 +17,15 @@ declare global {
 const migrations = import.meta.glob("../../../migrations/*.sql", { query: "?raw", import: "default", eager: true });
 const migration0015Files = import.meta.glob("../../../migrations/0015_sales_read_model.sql", { query: "?raw", import: "default", eager: true });
 const migration0015 = migration0015Files["../../../migrations/0015_sales_read_model.sql"] ?? "";
+const migration0016Files = import.meta.glob("../../../migrations/0016_purchase_costs.sql", { query: "?raw", import: "default", eager: true });
+const migration0016 = migration0016Files["../../../migrations/0016_purchase_costs.sql"] ?? "";
+const migration0020Files = import.meta.glob("../../../migrations/0029_sales_month_days.sql", { query: "?raw", import: "default", eager: true });
+const migration0020 = migration0020Files["../../../migrations/0029_sales_month_days.sql"] ?? "";
+const migration0032Files = import.meta.glob("../../../migrations/0032_sales_product_year_weeks.sql", { query: "?raw", import: "default", eager: true });
+const migration0032 = migration0032Files["../../../migrations/0032_sales_product_year_weeks.sql"] ?? "";
 const fixtures = import.meta.glob("./derivedReadValues/*.json", { query: "?raw", import: "default", eager: true }) as FixtureMap;
 const database = env.DB;
+const workerEnv = { DB: database, ASSETS: { fetch: async () => new Response() }, DEMAND_FORECAST_ENABLED: "true" };
 const tenantId = "T-SAMPLE";
 const productIds = ["P-DERIVED-A", "P-DERIVED-B", "P-DERIVED-NONE", "P-DERIVED-OLD"];
 const roles = ["owner", "store-user"] as const;
@@ -42,7 +49,7 @@ const applyMigration = async (sql: string) => {
 };
 
 const applyMigrations = async () => {
-  for (const sql of Object.entries(migrations).sort(([left], [right]) => left.localeCompare(right)).map(([, value]) => value)) await applyMigration(sql);
+  for (const sql of [...Object.entries(migrations).sort(([left], [right]) => left.localeCompare(right)).map(([, value]) => value)]) await applyMigration(sql);
 };
 
 const normalize = (value: unknown): unknown => {
@@ -92,17 +99,20 @@ describe("derived read values", () => {
     await database.batch(sales.map(([storeId, productId, soldOn, quantity]) => database.prepare("INSERT INTO sales_daily_weekday(store_id,product_id,sold_on,quantity,tenant_id) VALUES(?,?,?,?,?)").bind(storeId, productId, soldOn, quantity, tenantId)));
     await database.prepare("INSERT INTO sales_product_year SELECT product_id,substr(sold_on,1,4),tenant_id,SUM(quantity),json_group_array(json_object('storeId',store_id,'productId',product_id,'soldOn',sold_on,'quantity',quantity) ORDER BY rowid) FROM sales_daily_weekday WHERE tenant_id=? AND product_id LIKE 'P-DERIVED-%' GROUP BY product_id,substr(sold_on,1,4),tenant_id").bind(tenantId).run();
     await applyMigration(migration0015);
+    await applyMigration(migration0016);
+    await applyMigration(migration0020);
+    await applyMigration(migration0032);
     await database.prepare(buildUserUpsertSql("derived-owner", "Derived owner", await hashPassword("derived-owner-password"), "owner", tenantId, ["OU-T-SAMPLE"])).run();
     await database.prepare(buildUserUpsertSql("derived-store-user", "Derived store user", await hashPassword("derived-store-user-password"), "scoped-admin", tenantId, ["OU-S-001"])).run();
     for (const [role, userId, password] of [["owner", "derived-owner", "derived-owner-password"], ["store-user", "derived-store-user", "derived-store-user-password"]] as const) {
-      const login = await worker.fetch(request("/api/auth/login", { method: "POST", body: JSON.stringify({ userId, password }), headers: { "content-type": "application/json" } }), { ...env, DB: database, ASSETS: { fetch: async () => new Response() } });
+      const login = await worker.fetch(request("/api/auth/login", { method: "POST", body: JSON.stringify({ userId, password }), headers: { "content-type": "application/json" } }), workerEnv);
       expect(login.status).toBe(200);
       cookies.set(role, login.headers.get("set-cookie")!.split(";")[0]);
     }
   });
 
   const invoke = async (role: Role, path: string) => {
-    const response = await worker.fetch(request(path, { headers: { cookie: cookies.get(role)! } }), { ...env, DB: database, ASSETS: { fetch: async () => new Response() } });
+    const response = await worker.fetch(request(path, { headers: { cookie: cookies.get(role)! } }), workerEnv);
     expect(response.status, `${role} ${path}`).toBe(200);
     return response.json();
   };
@@ -123,7 +133,7 @@ describe("derived read values", () => {
     const before = new Map<string, string>();
     for (const role of roles)
       for (const path of paths) before.set(`${role}:${path}`, JSON.stringify(normalize(await invoke(role, path))));
-    const response = await worker.fetch(request("/api/imports", { method: "POST", headers: { cookie: cookies.get("owner")!, "content-type": "application/json" }, body: JSON.stringify({ kind: "sales", csv: "jan,store,date,onHand,quantity\n9780000009001,S-001,2026-12-22,0,19", mapping: { jan: "jan", store: "store", date: "date", onHand: "onHand", quantity: "quantity" } }) }), { ...env, DB: database, ASSETS: { fetch: async () => new Response() } });
+    const response = await worker.fetch(request("/api/imports", { method: "POST", headers: { cookie: cookies.get("owner")!, "content-type": "application/json" }, body: JSON.stringify({ kind: "sales", csv: "jan,store,date,onHand,quantity\n9780000009001,S-001,2026-12-22,0,19", mapping: { jan: "jan", store: "store", date: "date", onHand: "onHand", quantity: "quantity" } }) }), workerEnv);
     expect(response.status).toBe(200);
     for (const role of ["owner", "store-user"] as const) {
       for (const path of ["/api/products", "/api/products?storeId=S-001", "/api/products/P-DERIVED-A", "/api/alerts/summary", "/api/alerts/summary?storeId=S-001"])

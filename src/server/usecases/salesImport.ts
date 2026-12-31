@@ -7,7 +7,7 @@ import { ensurePurchaseCostsFromLines } from "./purchaseCosts";
 
 export const purchaseImportFormats: readonly ImportFormat[] = ["smaregi-purchase", "yayoi-purchase"];
 
-export const importSalesAndPurchases = async (deps: Deps, bytes: Uint8Array, importedAt: string, allowedFormats?: readonly ImportFormat[]): Promise<{ format: ImportFormat | null; inserted: number; duplicates: number; rejected: { line: number; reason: string }[] }> => {
+export const importSalesAndPurchases = async (deps: Deps, bytes: Uint8Array, importedAt: string, allowedFormats: readonly ImportFormat[] | undefined, demandForecastEnabled: boolean): Promise<{ format: ImportFormat | null; inserted: number; duplicates: number; rejected: { line: number; reason: string }[] }> => {
   const text = decodeImportBytes(bytes), records = parseCsvRecords(text), format = detectImportFormat(records);
   if (!format || (allowedFormats !== undefined && !allowedFormats.includes(format))) return { format: null, inserted: 0, duplicates: 0, rejected: [{ line: 1, reason: "形式を判別できません" }] };
   const parsed = parseImportLines(format, records), rejected = [...parsed.rejected];
@@ -62,7 +62,7 @@ export const importSalesAndPurchases = async (deps: Deps, bytes: Uint8Array, imp
         await deps.products.fillMissingPrice(product.id, line.unitPrice!);
         product.price = line.unitPrice!;
       }
-      const result = await deps.imports.applyImportLine({ sourceKey: line.sourceKey, format, importedAt, storeId: store.id, productId: product.id, date: line.date, kind: line.kind, quantity: line.quantity, orderedOn: line.orderedOn });
+      const result = await deps.imports.applyImportLine({ sourceKey: line.sourceKey, format, importedAt, storeId: store.id, productId: product.id, date: line.date, kind: line.kind, quantity: line.quantity, orderedOn: line.orderedOn, ...(demandForecastEnabled ? { amount: line.amount } : {}) });
       acceptedLines.add(line.line);
       if (result === "duplicate") duplicates += 1;
       else inserted += 1;

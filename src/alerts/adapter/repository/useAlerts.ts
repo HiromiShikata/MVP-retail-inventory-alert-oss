@@ -24,7 +24,7 @@ export const useAlerts = (storeId = "") => {
       ([alerts, nextSummary]) => {
         if (!current) return;
         setRows([...alerts].sort((a, b) => a.createdAt.localeCompare(b.createdAt)));
-        setSummary(nextSummary);
+        setSummary({ ...emptySummary, ...nextSummary });
         setCountsLoadedStoreId(storeId);
         setFailedAlertsStoreId(null);
       },

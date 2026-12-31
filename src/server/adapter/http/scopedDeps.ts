@@ -419,6 +419,10 @@ export function scopeDeps(
         const rows = await rowsPromise;
         return rows;
       },
+      listDemandSales: async (asOfDate) => {
+        const rows = await deps.sales.listDemandSales(asOfDate);
+        return filterVisible(rows, (row) => `${row.storeId}\u0000${row.productId}`, saleVisible);
+      },
       listMonthlyTotals: async (storeId, productId) => {
         const rows = await deps.sales.listMonthlyTotals(storeId, productId);
         return filterVisible(
@@ -472,6 +476,15 @@ export function scopeDeps(
         const existingIds = new Set(rows.map((row) => row.id));
         if (ids.some((id) => existingIds.has(id) && !visibleIds.has(id))) throw new ForbiddenError();
         await deps.alerts.deleteMany(ids.filter((id) => visibleIds.has(id)));
+      },
+      applyDerivedChanges: async (deletedIds, inserted) => {
+        if (inserted.length && (await Promise.all(inserted.map(alertVisible))).some((visible) => !visible)) throw new ForbiddenError();
+        if (deletedIds.length) {
+          const rows = await deps.alerts.list();
+          const deletedIdSet = new Set(deletedIds);
+          if ((await Promise.all(rows.filter((row) => deletedIdSet.has(row.id)).map(alertVisible))).some((visible) => !visible)) throw new ForbiddenError();
+        }
+        await deps.alerts.applyDerivedChanges(deletedIds, inserted);
       },
     },
     orders: {
@@ -642,6 +655,14 @@ export function scopeDeps(
     },
 
     netTrend: deps.netTrend,
+    googleTrends: {
+      listByTerm: async (searchTerm) => deps.googleTrends.listByTerm(searchTerm),
+      listAll: async () => {
+        const rows = await deps.googleTrends.listAll();
+        return rows;
+      },
+      listCategoryTerms: () => deps.googleTrends.listCategoryTerms(),
+    },
     pageviews: deps.pageviews,
   } as Deps;
 }

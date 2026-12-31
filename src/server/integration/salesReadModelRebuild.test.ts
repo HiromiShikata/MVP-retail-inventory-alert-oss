@@ -9,6 +9,10 @@ const migration0015Files = import.meta.glob("../../../migrations/0015_sales_read
 const migration0015 = migration0015Files["../../../migrations/0015_sales_read_model.sql"] ?? "";
 const migration0016Files = import.meta.glob("../../../migrations/0016_purchase_costs.sql", { query: "?raw", import: "default", eager: true });
 const migration0016 = migration0016Files["../../../migrations/0016_purchase_costs.sql"] ?? "";
+const migration0020Files = import.meta.glob("../../../migrations/0029_sales_month_days.sql", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+const migration0020 = migration0020Files["../../../migrations/0029_sales_month_days.sql"] ?? "";
+const migration0032Files = import.meta.glob("../../../migrations/0032_sales_product_year_weeks.sql", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+const migration0032 = migration0032Files["../../../migrations/0032_sales_product_year_weeks.sql"] ?? "";
 const database = env.DB;
 const tenantId = "T-SAMPLE";
 const productIds = ["P-REBUILD-A", "P-REBUILD-B", "P-REBUILD-C", "P-REBUILD-D"];
@@ -54,6 +58,8 @@ describe("sales read model rebuild", () => {
     for (const productId of ["P-REBUILD-A", "P-REBUILD-C", "P-REBUILD-D"]) await rebuildSalesProductYear(productId, "2028");
     await applyMigration(migration0015);
     await applyMigration(migration0016);
+    await applyMigration(migration0020);
+    await applyMigration(migration0032);
 
     await database.prepare("INSERT INTO sales_daily(store_id,product_id,sold_on,quantity,tenant_id) VALUES(?,?,?,?,?)").bind("S-001", "P-REBUILD-A", "2028-11-15", 7, tenantId).run();
     await database.prepare("INSERT INTO sales_daily_weekday(store_id,product_id,sold_on,quantity,tenant_id) VALUES(?,?,?,?,?)").bind("S-001", "P-REBUILD-A", "2028-11-15", 7, tenantId).run();
@@ -63,13 +69,13 @@ describe("sales read model rebuild", () => {
     await rebuildSalesProductYear("P-REBUILD-B", "2028");
     await database.prepare("DELETE FROM sales_product_year WHERE product_id=? AND tenant_id=? AND year=?").bind("P-REBUILD-D", tenantId, "2028").run();
     await database.prepare(buildUserUpsertSql("sales-read-model-user", "Sales read model", await hashPassword("sales-read-model-password"), "owner", tenantId, ["OU-T-SAMPLE"])).run();
-    const login = await worker.fetch(request("/api/auth/login", { method: "POST", body: JSON.stringify({ userId: "sales-read-model-user", password: "sales-read-model-password" }), headers: { "content-type": "application/json" } }), { ...env, DB: database, ASSETS: { fetch: async () => new Response() } });
+    const login = await worker.fetch(request("/api/auth/login", { method: "POST", body: JSON.stringify({ userId: "sales-read-model-user", password: "sales-read-model-password" }), headers: { "content-type": "application/json" } }), { DB: database, ASSETS: { fetch: async () => new Response() }, DEMAND_FORECAST_ENABLED: "true" });
     cookie = login.headers.get("set-cookie")!.split(";")[0];
   });
 
   it("keeps unaffected reads complete during statement-by-statement rebuild and applies source changes", async () => {
     const invoke = async (productId: string) => {
-      const response = await worker.fetch(request(`/api/products/${productId}`, { headers: { cookie } }), { ...env, DB: database, ASSETS: { fetch: async () => new Response() } });
+      const response = await worker.fetch(request(`/api/products/${productId}`, { headers: { cookie } }), { DB: database, ASSETS: { fetch: async () => new Response() }, DEMAND_FORECAST_ENABLED: "true" });
       expect(response.status, productId).toBe(200);
       return response.json() as Promise<{ monthlySales: number[]; weeklySales?: number[] }>;
     };

@@ -21,6 +21,9 @@ import migration17 from "../../../migrations/0017_purchase_receipts.sql?raw";
 import migration18 from "../../../migrations/0018_owner_and_role_bundles.sql?raw";
 import migration19 from "../../../migrations/0019_stock_movements.sql?raw";
 import migration20 from "../../../migrations/0020_sales_monthly_amount.sql?raw";
+import migrationSalesMonthDays from "../../../migrations/0029_sales_month_days.sql?raw";
+import migrationSalesDailyAmount from "../../../migrations/0030_sales_daily_amount.sql?raw";
+import migrationSalesProductYearWeeks from "../../../migrations/0032_sales_product_year_weeks.sql?raw";
 
 import { D1Deps } from "../adapter/d1";
 import { scopeDeps } from "../adapter/http/scopedDeps";
@@ -58,6 +61,9 @@ describe("D1 tenancy migration and scope", () => {
     await applyMigration(migration18);
     await applyMigration(migration19);
     await applyMigration(migration20);
+    await applyMigration(migrationSalesMonthDays);
+    await applyMigration(migrationSalesDailyAmount);
+    await applyMigration(migrationSalesProductYearWeeks);
 
   });
 

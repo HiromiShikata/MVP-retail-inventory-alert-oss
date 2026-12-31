@@ -1,4 +1,5 @@
 import { effectiveStockOf } from "./inventoryAmounts";
+import type { Sale } from "./types";
 export const demandPlanningDefaults = {
   serviceLevel: 0.95,
   reviewPeriodDays: 7,
@@ -180,38 +181,412 @@ export const leadTimeStandardDeviationDaysFor = (observations: readonly LeadTime
   return Math.sqrt(selectedDays.reduce((sum, days) => sum + (days - average) ** 2, 0) / (selectedDays.length - 1));
 };
 
-export const monthlyDailyRates = (sales: readonly { soldOn: string; quantity: number }[], asOfDate: string, stockoutDates: readonly string[] = []): number[] => {
-  if (sales.length === 0) return [];
-  const totals = new Map<string, number>();
-  const stockoutsByMonth = new Map<string, number>();
-  for (const date of stockoutDates) {
-    if (date <= asOfDate) stockoutsByMonth.set(date.slice(0, 7), (stockoutsByMonth.get(date.slice(0, 7)) ?? 0) + 1);
+export const SALES_WINDOW_DAYS = 365;
+
+const DAY_MILLISECONDS = 86400000;
+
+const addDaysToIsoDate = (isoDate: string, days: number): string =>
+  new Date(Date.parse(`${isoDate.slice(0, 10)}T00:00:00Z`) + days * DAY_MILLISECONDS).toISOString().slice(0, 10);
+
+export const salesWindowStartDate = (asOfDate: string): string => addDaysToIsoDate(asOfDate, -(SALES_WINDOW_DAYS - 1));
+
+export const salesWithinWindow = <T extends { soldOn: string }>(sales: readonly T[], asOfDate: string): T[] => {
+  const windowStart = salesWindowStartDate(asOfDate);
+  const asOf = asOfDate.slice(0, 10);
+  return sales.filter((sale) => sale.soldOn.slice(0, 10) >= windowStart && sale.soldOn.slice(0, 10) <= asOf);
+};
+
+export type DemandRow = {
+  storeId: string;
+  productId: string;
+  weekStart: string;
+  month: string;
+  firstSoldOn: string;
+  quantity: number;
+  amount: number | null;
+  recent4: number;
+  previous4: number;
+  nextMonthFirstSoldOn: string | null;
+  nextMonthQuantity: number;
+};
+
+export type DemandWeeklyRow = {
+  productId: string;
+  year?: string;
+  weeksJson: string;
+};
+
+type DemandWeekSummary = [number, number, number, number | null];
+type DemandWeekEntry = [number, (number | null)[], ((number | null)[] | DemandWeekSummary)?, DemandWeekSummary?];
+type DemandCompactWeekEntry = [number, number, number?, number?, (number | null)?];
+type DemandWeeklyStore = [string, (DemandWeekEntry | DemandCompactWeekEntry)[], ...(DemandWeekEntry | null)[]];
+
+const weekStartOf = (isoDate: string): string => {
+  const date = new Date(`${isoDate.slice(0, 10)}T00:00:00Z`);
+  const dayOfWeek = date.getUTCDay();
+  date.setUTCDate(date.getUTCDate() + (dayOfWeek === 0 ? -6 : 1 - dayOfWeek));
+  return date.toISOString().slice(0, 10);
+};
+
+export const demandRowsOf = (
+  sales: readonly Sale[],
+  asOfDate: string,
+): DemandRow[] => {
+  const asOf = asOfDate.slice(0, 10);
+  const start = salesWindowStartDate(asOf);
+  const recentStart = addDaysToIsoDate(asOf, -27);
+  const previousStart = addDaysToIsoDate(asOf, -55);
+  const dateParts = new Map<string, { weekStart: string; month: string }>();
+  const datePartsOf = (soldOn: string) => {
+    const cached = dateParts.get(soldOn);
+    if (cached) return cached;
+    const value = { weekStart: weekStartOf(soldOn), month: soldOn.slice(0, 7) };
+    dateParts.set(soldOn, value);
+    return value;
+  };
+  const rows = new Map<string, DemandRow>();
+  const monthTotals = new Map<string, Map<string, { firstSoldOn: string; quantity: number }>>();
+  for (const sale of sales) {
+    const soldOn = sale.soldOn.slice(0, 10);
+    if (soldOn < start || soldOn > asOf) continue;
+    const { weekStart, month } = datePartsOf(soldOn);
+    const key = `${sale.storeId}\u0000${sale.productId}\u0000${weekStart}`;
+    const recent4 = soldOn >= recentStart ? sale.quantity : 0;
+    const previous4 = soldOn >= previousStart && soldOn < recentStart ? sale.quantity : 0;
+    const current = rows.get(key);
+    const totalsByMonth = monthTotals.get(key) ?? new Map<string, { firstSoldOn: string; quantity: number }>();
+    const monthTotal = totalsByMonth.get(month);
+    if (monthTotal) {
+      monthTotal.firstSoldOn = soldOn < monthTotal.firstSoldOn ? soldOn : monthTotal.firstSoldOn;
+      monthTotal.quantity += sale.quantity;
+    } else {
+      totalsByMonth.set(month, { firstSoldOn: soldOn, quantity: sale.quantity });
+    }
+    monthTotals.set(key, totalsByMonth);
+    if (current) {
+      current.quantity += sale.quantity;
+      current.amount = current.amount === null || sale.amount == null ? null : current.amount + sale.amount;
+      current.firstSoldOn = soldOn < current.firstSoldOn ? soldOn : current.firstSoldOn;
+      current.recent4 += recent4;
+      current.previous4 += previous4;
+    } else {
+      rows.set(key, {
+        storeId: sale.storeId,
+        productId: sale.productId,
+        weekStart,
+        month,
+        firstSoldOn: soldOn,
+        quantity: sale.quantity,
+        amount: sale.amount ?? null,
+        recent4,
+        previous4,
+        nextMonthFirstSoldOn: null,
+        nextMonthQuantity: 0,
+      });
+    }
   }
-  for (const sale of sales) totals.set(sale.soldOn.slice(0, 7), (totals.get(sale.soldOn.slice(0, 7)) ?? 0) + sale.quantity);
-  const months = [...totals.keys()].sort();
-  const [firstYear, firstMonth] = months[0].split("-").map(Number);
+  for (const row of rows.values()) {
+    row.month = row.firstSoldOn.slice(0, 7);
+    row.nextMonthFirstSoldOn = null;
+    row.nextMonthQuantity = 0;
+    for (const [month, total] of monthTotals.get(`${row.storeId}\u0000${row.productId}\u0000${row.weekStart}`) ?? []) {
+      if (month <= row.month) continue;
+      row.nextMonthQuantity += total.quantity;
+      const firstSoldOn: string | null = row.nextMonthFirstSoldOn;
+      row.nextMonthFirstSoldOn = total.firstSoldOn < (firstSoldOn ?? "9999-12-31") ? total.firstSoldOn : firstSoldOn;
+    }
+  }
+  return [...rows.values()].sort((left, right) =>
+    left.productId.localeCompare(right.productId) ||
+    left.storeId.localeCompare(right.storeId) ||
+    left.weekStart.localeCompare(right.weekStart),
+  );
+};
+
+export const demandRowsOfWeeklySales = (
+  weeklyRows: readonly DemandWeeklyRow[],
+  asOfDate: string,
+): DemandRow[] => {
+  const asOf = asOfDate.slice(0, 10);
+  const start = salesWindowStartDate(asOf);
+  const recentStart = addDaysToIsoDate(asOf, -27);
+  const previousStart = addDaysToIsoDate(asOf, -55);
+  const rows = new Map<string, DemandRow>();
+  const monthTotals = new Map<string, Map<string, { firstSoldOn: string; quantity: number }>>();
+  const datesByWeekStart = new Map<string, { dates: string[]; months: string[]; eligible: boolean[]; recent: boolean[]; previous: boolean[]; full: boolean; recentAll: boolean; previousAll: boolean; previousNone: boolean }>();
+  const addWeek = (productId: string, storeId: string, weekStart: string, quantities: (number | null)[], amounts?: (number | null)[], summary?: DemandWeekSummary) => {
+    let dateParts = datesByWeekStart.get(weekStart);
+    if (!dateParts) {
+      const weekDate = new Date(`${weekStart}T00:00:00Z`);
+      const dates: string[] = [];
+      for (let dayIndex = 0; dayIndex < 7; dayIndex += 1) {
+        dates.push(weekDate.toISOString().slice(0, 10));
+        weekDate.setUTCDate(weekDate.getUTCDate() + 1);
+      }
+      dateParts = {
+        dates,
+        months: dates.map((date) => date.slice(0, 7)),
+        eligible: dates.map((date) => date >= start && date <= asOf),
+        recent: dates.map((date) => date >= recentStart),
+        previous: dates.map((date) => date >= previousStart && date < recentStart),
+        full: dates[0] >= start && dates[6] <= asOf,
+        recentAll: dates[0] >= recentStart,
+        previousAll: dates[0] >= previousStart && dates[6] < recentStart,
+        previousNone: dates[6] < previousStart || dates[0] >= recentStart,
+      };
+      datesByWeekStart.set(weekStart, dateParts);
+    }
+    if (summary && dateParts.full && (dateParts.recentAll || !dateParts.recent[6]) && (dateParts.previousAll || dateParts.previousNone)) {
+      const [quantity, firstDayIndex, nextMonthQuantity, nextMonthDayIndex] = summary;
+      let amount: number | null = amounts ? 0 : null;
+      if (amounts) for (let dayIndex = 0; dayIndex < 7; dayIndex += 1) {
+        if (quantities[dayIndex] === null) continue;
+        const dayAmount = amounts[dayIndex];
+        if (dayAmount === null || dayAmount === undefined) { amount = null; break; }
+        amount = (amount ?? 0) + dayAmount;
+      }
+      const firstSoldOn = dateParts.dates[firstDayIndex]!;
+      const firstMonth = dateParts.months[firstDayIndex]!;
+      const nextMonthFirstSoldOn = nextMonthDayIndex === null ? null : dateParts.dates[nextMonthDayIndex]!;
+      const hasNextMonth = nextMonthFirstSoldOn !== null && nextMonthFirstSoldOn.slice(0, 7) > firstMonth;
+      const nextQuantity = hasNextMonth ? nextMonthQuantity : 0;
+      const key = `${storeId}\u0000${productId}\u0000${weekStart}`;
+      const current = rows.get(key);
+      if (current) {
+        current.quantity += quantity;
+        current.amount = current.amount === null || amount === null ? null : current.amount + amount;
+        current.firstSoldOn = firstSoldOn < current.firstSoldOn ? firstSoldOn : current.firstSoldOn;
+        current.recent4 += dateParts.recentAll ? quantity : 0;
+        current.previous4 += dateParts.previousAll ? quantity : 0;
+        current.month = current.firstSoldOn.slice(0, 7);
+        current.nextMonthQuantity = firstMonth > current.month ? quantity : nextQuantity;
+        current.nextMonthFirstSoldOn = firstMonth > current.month ? firstSoldOn : hasNextMonth ? nextMonthFirstSoldOn : null;
+      } else {
+        rows.set(key, { storeId, productId, weekStart, month: firstMonth, firstSoldOn, quantity, amount, recent4: dateParts.recentAll ? quantity : 0, previous4: dateParts.previousAll ? quantity : 0, nextMonthFirstSoldOn: hasNextMonth ? nextMonthFirstSoldOn : null, nextMonthQuantity: nextQuantity });
+      }
+      return;
+    }
+    let firstSoldOn = "9999-12-31";
+    let quantity = 0;
+    let amount: number | null = 0;
+    let recent4 = 0;
+    let previous4 = 0;
+    let hasSale = false;
+    const totalsByMonth = new Map<string, { firstSoldOn: string; quantity: number }>();
+    for (let dayIndex = 0; dayIndex < 7; dayIndex += 1) {
+      const dayQuantity = quantities[dayIndex];
+      if (dayQuantity === null || dayQuantity === undefined || !dateParts.eligible[dayIndex]) continue;
+      const soldOn = dateParts.dates[dayIndex]!;
+      const month = dateParts.months[dayIndex]!;
+      hasSale = true;
+      quantity += dayQuantity;
+      const dayAmount = amounts?.[dayIndex];
+      amount = amount === null || dayAmount === null || dayAmount === undefined ? null : amount + dayAmount;
+      firstSoldOn = soldOn < firstSoldOn ? soldOn : firstSoldOn;
+      recent4 += dateParts.recent[dayIndex] ? dayQuantity : 0;
+      previous4 += dateParts.previous[dayIndex] ? dayQuantity : 0;
+      const monthTotal = totalsByMonth.get(month);
+      if (monthTotal) {
+        monthTotal.firstSoldOn = soldOn < monthTotal.firstSoldOn ? soldOn : monthTotal.firstSoldOn;
+        monthTotal.quantity += dayQuantity;
+      } else {
+        totalsByMonth.set(month, { firstSoldOn: soldOn, quantity: dayQuantity });
+      }
+    }
+    if (!hasSale) return;
+    const month = firstSoldOn.slice(0, 7);
+    const key = `${storeId}\u0000${productId}\u0000${weekStart}`;
+    const current = rows.get(key);
+    if (current) {
+      current.quantity += quantity;
+      current.amount = current.amount === null || amount === null ? null : current.amount + amount;
+      current.firstSoldOn = firstSoldOn < current.firstSoldOn ? firstSoldOn : current.firstSoldOn;
+      current.recent4 += recent4;
+      current.previous4 += previous4;
+    } else {
+      rows.set(key, { storeId, productId, weekStart, month, firstSoldOn, quantity, amount, recent4, previous4, nextMonthFirstSoldOn: null, nextMonthQuantity: 0 });
+    }
+    monthTotals.set(key, totalsByMonth);
+  };
+  const weekStartsByYear = new Map<string, Map<number, string>>();
+  for (const row of weeklyRows) {
+    const encodedWeeks = JSON.parse(row.weeksJson) as unknown[];
+    const firstWeek = encodedWeeks[0] as unknown[] | undefined;
+    if (typeof firstWeek?.[1] === "string") {
+      for (const [storeId, weekStart, quantities, amounts] of encodedWeeks as [string, string, (number | null)[], (number | null)[]][]) {
+        addWeek(row.productId, storeId, weekStart, quantities, amounts);
+      }
+      continue;
+    }
+    if (!row.year) continue;
+    const yearStart = `${row.year}-01-01`;
+    const yearMonday = weekStartOf(yearStart);
+    const yearWeeks = weekStartsByYear.get(row.year) ?? new Map<number, string>();
+    weekStartsByYear.set(row.year, yearWeeks);
+    for (const [storeId, weeks, ...boundaryWeeks] of encodedWeeks as DemandWeeklyStore[]) {
+      const boundaryByOffset = new Map(boundaryWeeks.filter((week): week is DemandWeekEntry => week !== null).map((week) => [week[0], week]));
+      for (const storedEntry of weeks) {
+        const entry = boundaryByOffset.get(storedEntry[0]) ?? storedEntry;
+        const weekOffset = entry[0];
+        let weekStart = yearWeeks.get(weekOffset);
+        if (!weekStart) {
+          weekStart = addDaysToIsoDate(yearMonday, weekOffset * 7);
+          yearWeeks.set(weekOffset, weekStart);
+        }
+        if (typeof entry[1] === "number") {
+          const compact = entry as DemandCompactWeekEntry;
+          addWeek(row.productId, storeId, weekStart, [], undefined, [compact[1], compact[2] ?? 0, compact[3] ?? 0, compact[4] ?? null]);
+          continue;
+        }
+        const [, quantities, amountsOrSummary, finalSummary] = entry as DemandWeekEntry;
+        const amounts = Array.isArray(amountsOrSummary) && amountsOrSummary.length === 7 ? amountsOrSummary : undefined;
+        const summary = finalSummary ?? (amounts ? undefined : amountsOrSummary as DemandWeekSummary | undefined);
+        addWeek(row.productId, storeId, weekStart, quantities, amounts, summary);
+      }
+    }
+  }
+  for (const [key, totals] of monthTotals) {
+    const row = rows.get(key)!;
+    row.month = row.firstSoldOn.slice(0, 7);
+    row.nextMonthQuantity = 0;
+    row.nextMonthFirstSoldOn = null;
+    for (const [month, total] of totals) {
+      if (month <= row.month) continue;
+      row.nextMonthQuantity += total.quantity;
+      row.nextMonthFirstSoldOn = total.firstSoldOn < (row.nextMonthFirstSoldOn ?? "9999-12-31") ? total.firstSoldOn : row.nextMonthFirstSoldOn;
+    }
+  }
+  return [...rows.values()].sort((left, right) => left.productId.localeCompare(right.productId) || left.storeId.localeCompare(right.storeId) || left.weekStart.localeCompare(right.weekStart));
+};
+
+export const soldUnitsStockDays = (onHand: number, soldUnitsInWindow: number): number | null =>
+  onHand > 0 && soldUnitsInWindow > 0 ? Math.round(onHand / (soldUnitsInWindow / SALES_WINDOW_DAYS)) : null;
+
+type MonthPeriod = { month: string; elapsed: number };
+let lastMonthPeriods: { startDate: string; asOfDate: string; periods: readonly MonthPeriod[] } | undefined;
+
+const monthPeriodsFor = (startDate: string, asOfDate: string): readonly MonthPeriod[] => {
+  if (lastMonthPeriods?.startDate === startDate && lastMonthPeriods.asOfDate === asOfDate) return lastMonthPeriods.periods;
+  const [firstYear, firstMonth] = startDate.slice(0, 7).split("-").map(Number);
   const [lastYear, lastMonth] = asOfDate.slice(0, 7).split("-").map(Number);
-  const asOfDay = Number(asOfDate.slice(8, 10));
-  const rates: number[] = [];
+  const periods: MonthPeriod[] = [];
   let year = firstYear;
   let month = firstMonth;
   while (year < lastYear || (year === lastYear && month <= lastMonth)) {
     const key = `${year}-${String(month).padStart(2, "0")}`;
-    const elapsedDays = year === lastYear && month === lastMonth ? asOfDay : daysInMonth(year, month);
-    const stockoutDays = stockoutsByMonth.get(key) ?? 0;
-    const inStockDays = elapsedDays - stockoutDays;
-    if (inStockDays > 0) {
-      const observedDemand = totals.get(key) ?? 0;
-      const dailyDemand = observedDemand / inStockDays;
-      rates.push(dailyDemand);
-    }
+    const monthEnd = `${key}-${String(daysInMonth(year, month)).padStart(2, "0")}`;
+    const start = key === startDate.slice(0, 7) ? startDate : `${key}-01`;
+    const end = asOfDate.slice(0, 7) === key ? asOfDate : monthEnd;
+    const elapsed = (Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / DAY_MILLISECONDS + 1;
+    periods.push({ month: key, elapsed });
     month += 1;
-    if (month > 12) {
-      month = 1;
-      year += 1;
+    if (month > 12) { month = 1; year += 1; }
+  }
+  lastMonthPeriods = { startDate, asOfDate, periods };
+  return periods;
+};
+
+const monthlyRatesForPeriod = (
+  sales: readonly { soldOn: string; quantity: number }[],
+  asOfDate: string,
+  startDate: string,
+  excludedDays: ReadonlySet<string>,
+): number[] => {
+  const totals = new Map<string, number>();
+  const exclusionsByMonth = new Map<string, number>();
+  for (const sale of sales) {
+    const month = sale.soldOn.slice(0, 7);
+    totals.set(month, (totals.get(month) ?? 0) + sale.quantity);
+  }
+  for (const date of excludedDays) {
+    if (date >= startDate && date <= asOfDate) {
+      const month = date.slice(0, 7);
+      exclusionsByMonth.set(month, (exclusionsByMonth.get(month) ?? 0) + 1);
     }
   }
+  const rates: number[] = [];
+  for (const { month, elapsed } of monthPeriodsFor(startDate, asOfDate)) {
+    const available = elapsed - (exclusionsByMonth.get(month) ?? 0);
+    if (available > 0) rates.push((totals.get(month) ?? 0) / available);
+  }
   return rates;
+};
+
+export const monthlyDailyRates = (sales: readonly { soldOn: string; quantity: number }[], asOfDate: string, excludedDays: ReadonlySet<string> | readonly string[] = new Set(), periodStart?: string): number[] => {
+  const windowed = salesWithinWindow(sales, asOfDate);
+  if (windowed.length === 0) return [];
+  const first = windowed.reduce((date, sale) => sale.soldOn < date ? sale.soldOn : date, "9999-12-31");
+  const firstMonth = `${first.slice(0, 7)}-01`;
+  const windowStart = salesWindowStartDate(asOfDate);
+  const start = periodStart ?? (firstMonth > windowStart ? firstMonth : windowStart);
+  return monthlyRatesForPeriod(windowed, asOfDate.slice(0, 10), start, new Set(excludedDays));
+};
+
+export const regularDemandForecast = (
+  sales: readonly { soldOn: string; quantity: number }[],
+  saleWeeks: ReadonlySet<string>,
+  asOfDate: string,
+  stockoutDays: readonly string[] = [],
+): ForecastResult | null => {
+  const { start, end, excluded, saleDays } = regularDemandWindow(sales, saleWeeks, asOfDate, stockoutDays);
+  if (saleDays.size === SALES_WINDOW_DAYS) return null;
+  const windowed = salesWithinWindow(sales, asOfDate);
+  if (windowed.length === 0) return forecastDailyDemand([]);
+  const first = windowed.reduce((date, sale) => sale.soldOn < date ? sale.soldOn : date, end);
+  const firstMonth = `${first.slice(0, 7)}-01`;
+  const periodStart = firstMonth > start ? firstMonth : start;
+  const regular = saleWeeks.size === 0 ? windowed : windowed.filter((sale) => !saleWeeks.has(weekStartOf(sale.soldOn)));
+  const rates = monthlyRatesForPeriod(regular.length ? regular : [{ soldOn: first, quantity: 0 }], end, periodStart, excluded);
+  return forecastDailyDemand(rates);
+};
+
+const regularDemandWindow = (
+  sales: readonly { soldOn: string; quantity: number }[],
+  saleWeeks: ReadonlySet<string>,
+  asOfDate: string,
+  stockoutDays: readonly string[],
+): { start: string; end: string; excluded: Set<string>; saleDays: Set<string> } => {
+  const start = salesWindowStartDate(asOfDate);
+  const end = asOfDate.slice(0, 10);
+  const excluded = new Set(stockoutDays);
+  const saleDays = new Set<string>();
+  for (const week of saleWeeks) {
+    for (let offset = 0; offset < 7; offset += 1) {
+      const date = addDaysToIsoDate(week, offset);
+      if (date >= start && date <= end) { excluded.add(date); saleDays.add(date); }
+    }
+  }
+  return { start, end, excluded, saleDays };
+};
+
+export const regularDemandDaysByMonth = (
+  sales: readonly { soldOn: string; quantity: number }[],
+  saleWeeks: ReadonlySet<string>,
+  asOfDate: string,
+  stockoutDays: readonly string[] = [],
+): string[][] => {
+  const { start, end, excluded } = regularDemandWindow(sales, saleWeeks, asOfDate, stockoutDays);
+  const windowed = salesWithinWindow(sales, asOfDate);
+  if (windowed.length === 0) return [];
+  const first = windowed.reduce((date, sale) => sale.soldOn < date ? sale.soldOn : date, end);
+  const firstMonth = `${first.slice(0, 7)}-01`;
+  const periodStart = firstMonth > start ? firstMonth : start;
+  const months = monthPeriodsFor(periodStart, end);
+  return months.flatMap(({ month, elapsed }) => {
+    const firstDay = month === periodStart.slice(0, 7) ? periodStart : `${month}-01`;
+    const availableDays: string[] = [];
+    for (let dayIndex = 0; dayIndex < elapsed; dayIndex += 1) {
+      const day = addDaysToIsoDate(firstDay, dayIndex);
+      if (!excluded.has(day)) availableDays.push(day);
+    }
+    return availableDays.length > 0 ? [availableDays] : [];
+  });
+};
+
+export const originMonthlyDailyRates = (sales: readonly { soldOn: string; quantity: number }[], asOfDate: string, excludedDays: ReadonlySet<string> | readonly string[] = []): number[] => {
+  if (sales.length === 0) return [];
+  const firstMonth = sales.reduce((date, sale) => sale.soldOn < date ? sale.soldOn : date, "9999-12-31").slice(0, 7);
+  return monthlyRatesForPeriod(sales, asOfDate.slice(0, 10), `${firstMonth}-01`, new Set(excludedDays));
 };
 
 const zeroDemandStagnantMinimumUnits = 10;
@@ -227,4 +602,33 @@ export const reorderAlertKinds = (input: { onHand: number; inTransit: number; on
   if (input.dailyDemand > 0 && effectiveStockOf(input.onHand, input.onOrder) / input.dailyDemand < input.leadTimeDays) kinds.push("shortage-risk");
   if (input.onHand + input.inTransit + input.onOrder < input.reorderPoint) kinds.push("reorder-point-breach");
   return kinds;
+};
+
+const RECENT_SALES_DAYS = 56;
+
+export const recentSalesStartDate = (asOfDate: string): string => addDaysToIsoDate(asOfDate, -(RECENT_SALES_DAYS - 1));
+
+export const dailySalesMonths = (asOfDates: readonly string[], today: string): string[] => [
+  ...new Set([
+    ...[today, ...asOfDates].flatMap((date) => [salesWindowStartDate(date).slice(0, 7), date.slice(0, 7)]),
+    recentSalesStartDate(today).slice(0, 7),
+    addDaysToIsoDate(recentSalesStartDate(today), 28).slice(0, 7),
+  ]),
+];
+
+export const demandSalesFromTotals = <Total extends { soldOn: string }, Daily extends { soldOn: string }>(
+  monthlyTotals: readonly Total[],
+  dailySales: readonly Daily[],
+  asOfDates: readonly string[],
+  today: string,
+): { windowSales: (Total | Daily)[]; recentSales: Daily[] } => {
+  const dailyMonths = new Set(dailySalesMonths(asOfDates, today));
+  const recentStart = recentSalesStartDate(today);
+  return {
+    windowSales: [
+      ...dailySales.filter((sale) => dailyMonths.has(sale.soldOn.slice(0, 7))),
+      ...monthlyTotals.filter((total) => !dailyMonths.has(total.soldOn.slice(0, 7))),
+    ],
+    recentSales: dailySales.filter((sale) => sale.soldOn >= recentStart && sale.soldOn <= today),
+  };
 };

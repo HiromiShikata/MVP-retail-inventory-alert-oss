@@ -9,7 +9,7 @@ import {
 import type { Alert as StoredAlert, Product, Store } from "../../../server/domain/types";
 import type { AlertAmounts } from "../../../api/client";
 
-type Alert = StoredAlert & Partial<AlertAmounts>;
+type Alert = StoredAlert & Partial<AlertAmounts> & { reorderBreakdown?: import("../../../server/domain/types").ReorderBreakdown; stockCounts?: import("../../../server/domain/stockHistory").StockCount[] };
 import {
   alertTabKinds,
   alertTabLabel,
@@ -341,21 +341,29 @@ export function AlertsPresentation({
         </div>
         {loaded ? (
           <>
-        <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_80px_70px_70px_90px_90px_70px] gap-2 border-b border-border pb-2 text-sm font-medium md:grid">
+        <div className="overflow-x-auto">
+          <div>
+        <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_80px_100px_70px_70px_90px_90px_70px] gap-2 border-b border-border pb-2 text-sm font-medium md:grid">
           <span>商品・店舗</span>
           <span>種類</span>
           <span role="columnheader">在庫日数</span>
+          <span role="columnheader">直近4週販売数</span>
           <span role="columnheader">返品期限</span>
           <span role="columnheader">価格</span>
           <span role="columnheader">仕入れ額</span>
           <span role="columnheader">利益額</span>
           <span role="columnheader">状態</span>
         </div>
-        {ordered.map((alert) => (
+        {ordered.map((alert) => {
+          const product = productById.get(alert.productId);
+          const recentSales = alert.recent4WeeksSales ?? product?.recent4WeeksSales ?? 0;
+          const previousSales = alert.previous4WeeksSales ?? product?.previous4WeeksSales ?? 0;
+          const salesDifference = recentSales - previousSales;
+          return (
           <button
             key={alert.id}
             onClick={() => onSelect(alert)}
-            className={`grid w-full min-w-0 gap-2 border-b border-border py-3 text-left md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_80px_70px_70px_90px_90px_70px] md:items-center ${alert.status === "対応済み" ? "text-muted-foreground opacity-60" : ""}`}
+            className={`grid w-full min-w-0 gap-2 border-b border-border py-3 text-left md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_80px_100px_70px_70px_90px_90px_70px] md:items-center ${alert.status === "対応済み" ? "text-muted-foreground opacity-60" : ""}`}
           >
             <span className="min-w-0">
               <strong className="block break-words">
@@ -391,6 +399,10 @@ export function AlertsPresentation({
                 : days(alert.stockDays ?? null)}
             </span>
             <span>
+              <small className="mr-1 text-muted-foreground md:hidden">直近4週販売数</small>
+              <span>{recentSales}</span> <span className="text-sm text-muted-foreground">{salesDifference > 0 ? `+${salesDifference}` : salesDifference}</span>
+            </span>
+            <span>
               <small className="mr-1 text-muted-foreground md:hidden">
                 期限
               </small>
@@ -412,7 +424,10 @@ export function AlertsPresentation({
               <Badge className="text-muted-foreground">{alert.status}</Badge>
             </span>
           </button>
-        ))}
+          );
+        })}
+          </div>
+        </div>
           </>
         ) : (
           <Skeleton role="status" className="min-h-24 animate-pulse rounded-md bg-muted">

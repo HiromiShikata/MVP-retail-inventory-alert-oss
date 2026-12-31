@@ -26,6 +26,7 @@ import migration24 from "../../../migrations/0024_order_display_number.sql?raw";
 import migration25 from "../../../migrations/0025_two_factor.sql?raw";
 import migration26AuditLogActor from "../../../migrations/0026_audit_log_actor.sql?raw";
 import migration27 from "../../../migrations/0027_tenant_contract_end.sql?raw";
+import migration32 from "../../../migrations/0032_sales_product_year_weeks.sql?raw";
 import { childTables, D1TenantData, secretTables, tenantTables } from "../adapter/d1/tenantData";
 
 const database = env.DB;
@@ -37,7 +38,7 @@ const apply = async (sql: string) => {
 
 describe("D1 tenant data retention adapter", () => {
   beforeAll(async () => {
-    for (const migration of [migration1, migration2, migration3, migration4, migration5, migration6, migration7, migration8, migration9, migration10, migration11, migration12, migration13, migration14, migration15, migration16, migration17, migration18, migration19, migration20, migration22, migration23, migration24, migration25, migration26AuditLogActor, migration27]) await apply(migration);
+    for (const migration of [migration1, migration2, migration3, migration4, migration5, migration6, migration7, migration8, migration9, migration10, migration11, migration12, migration13, migration14, migration15, migration16, migration17, migration18, migration19, migration20, migration22, migration23, migration24, migration25, migration26AuditLogActor, migration27, migration32]) await apply(migration);
     await database.batch([
       database.prepare("INSERT INTO tenants (id,name,created_at,contract_ended_at) VALUES ('T-A','A',?,?)").bind(NOW, "2026-09-28T00:00:00.000Z"),
       database.prepare("INSERT INTO tenants (id,name,created_at) VALUES ('T-B','B',?)").bind(NOW),
@@ -47,6 +48,7 @@ describe("D1 tenant data retention adapter", () => {
       database.prepare("INSERT INTO users (id,display_name,password_hash,tenant_id,created_at) VALUES ('U-A','A user','secret-A','T-A',?),('U-B','B user','secret-B','T-B',?),('U-C','C user','secret-C','T-C',?)").bind(NOW, NOW, NOW),
       database.prepare("INSERT INTO roles (id,name,tenant_id,kind) VALUES ('custom-a-role','Custom A','T-A','custom')"),
       database.prepare("INSERT INTO role_permissions (role_id,permission_id) SELECT 'custom-a-role', id FROM permissions ORDER BY id LIMIT 1"),
+      database.prepare("INSERT INTO sales_product_year_weeks(tenant_id,product_id,year,source_quantity_total,source_daily_json_length,weeks_json) VALUES ('T-A','P-A','2026',7,1,'[]')"),
     ]);
   });
 
@@ -55,6 +57,7 @@ describe("D1 tenant data retention adapter", () => {
     expect(Object.values(rows).flat().every(row => Object.values(row).every(value => value !== "secret-A"))).toBe(true);
     expect(rows.users?.[0]).not.toHaveProperty("password_hash");
     expect(rows.role_permissions?.some(row => row.role_id === "custom-a-role")).toBe(true);
+    expect(rows.sales_product_year_weeks).toEqual([{ tenant_id: "T-A", product_id: "P-A", year: "2026", source_quantity_total: 7, source_daily_json_length: 1, weeks_json: "[]", window_weeks_json: null }]);
     for (const secretTable of ["sessions", "user_totp", "user_recovery_codes", "login_challenges"]) expect(rows).not.toHaveProperty(secretTable);
     expect(Object.values(rows).flat().every(row => !Object.values(row).includes("T-B") && !Object.values(row).includes("T-C"))).toBe(true);
   });
@@ -74,6 +77,7 @@ describe("D1 tenant data retention adapter", () => {
     expect((await database.prepare("SELECT data_deleted_at FROM tenants WHERE id='T-A'").first<{ data_deleted_at: string }>())?.data_deleted_at).toBe(NOW);
     expect((await database.prepare("SELECT COUNT(*) count FROM stores WHERE tenant_id IN ('T-B','T-C')").first<{ count: number }>())?.count).toBe(2);
     expect((await database.prepare("SELECT COUNT(*) count FROM role_permissions WHERE role_id='custom-a-role'").first<{ count: number }>())?.count).toBe(0);
+    expect((await database.prepare("SELECT COUNT(*) count FROM sales_product_year_weeks WHERE tenant_id='T-A'").first<{ count: number }>())?.count).toBe(0);
     expect((await database.prepare("SELECT COUNT(*) count FROM role_permissions WHERE role_id='owner'").first<{ count: number }>())?.count).toBe(ownerGrantsBefore);
   });
 
