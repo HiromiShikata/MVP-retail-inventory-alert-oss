@@ -114,6 +114,11 @@ describe("forecast reads after real sales writes", () => {
       const response = await handleApi(request("/api/alerts"), createDeps({ DB: db, ASSETS: { fetch: async () => new Response() } }, tenantId), undefined, true, false, true);
       expect(response.status).toBe(200);
     };
+    const baselineWeeks = Array.from({ length: 52 }, (_, week) => {
+      const soldOn = new Date(Date.parse("2025-12-22T00:00:00Z") + week * 7 * 86400000).toISOString().slice(0, 10);
+      return [soldOn, 1, 100] as [string, number, number];
+    });
+    await writeSales(baselineWeeks);
     const before = stats();
     await invoke(counted(before));
     const rows = Array.from({ length: 52 * 6 }, (_, index) => {
