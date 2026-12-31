@@ -284,7 +284,7 @@ export class D1Deps implements Deps {
             salesByProduct.get(p.id) ?? [],
             recentSalesByProduct.get(p.id) ?? [],
             asOfDate,
-            undefined,
+            null,
             asOfDate,
             this.demandForecastEnabled,
             forecastSalesByProduct.get(p.id) ?? [],
@@ -324,7 +324,7 @@ export class D1Deps implements Deps {
         ...rows[0],
         history,
         stock: stockForProduct(id, scopedStocks),
-        ...productMetrics(rows[0], scopedStocks, scopedSales, weeklySales, latestDate, undefined, latestDate, this.demandForecastEnabled, forecastSales),
+        ...productMetrics(rows[0], scopedStocks, scopedSales, weeklySales, latestDate, null, latestDate, this.demandForecastEnabled, forecastSales),
       };
     },
     updatePrice: async (id: string, price: number) => {

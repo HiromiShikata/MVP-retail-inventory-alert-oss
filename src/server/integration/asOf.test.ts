@@ -31,6 +31,17 @@ describe("asOf API acceptance", () => {
   beforeAll(async () => {
     const files = Object.entries(migrations).filter(([path]) => /\/00\d\d_[^/]+\.sql$/.test(path)).sort(([left], [right]) => left.localeCompare(right));
     for (const [, sql] of files) await applyMigration(sql);
+    const trendFetchedAt = "2026-12-31T00:00:00.000Z";
+    const trendWeeks = Array.from({ length: 52 }, (_, index): [string, number, string] => [
+      new Date(Date.parse("2025-12-21T00:00:00.000Z") + index * 7 * 86400000).toISOString().slice(0, 10),
+      (index * 17 + 23) % 101,
+      trendFetchedAt,
+    ]);
+    await database.batch([
+      database.prepare("DELETE FROM google_trends_weekly WHERE search_term='漫画'"),
+      ...trendWeeks.map(([weekStart, value]) => database.prepare("INSERT INTO google_trends_weekly(search_term, week_start, value, fetched_at) VALUES ('漫画', ?, ?, ?)").bind(weekStart, value, trendFetchedAt)),
+      database.prepare("INSERT OR REPLACE INTO google_trends_term_series(search_term, weeks_json) VALUES ('漫画', ?)").bind(JSON.stringify(trendWeeks)),
+    ]);
     await database.batch([
       "DELETE FROM alerts",
       "DELETE FROM sales_daily_weekday",

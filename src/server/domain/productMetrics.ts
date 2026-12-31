@@ -54,9 +54,9 @@ export const productMetrics = (
   stocks: readonly Stock[],
   sales: readonly Sale[],
   weeklySalesSource: readonly Sale[] = [],
-  weeklySalesAsOfDate: string | undefined,
-  monthAnchor: string | undefined,
-  averageSalesAsOfDate: string | undefined,
+  weeklySalesAsOfDate: string | null,
+  monthAnchor: string | null,
+  averageSalesAsOfDate: string | null,
   demandForecastEnabled: boolean,
   recentSalesSource: readonly Sale[] = weeklySalesSource,
 ): ProductMetrics => {
@@ -148,7 +148,7 @@ export const allProductsRates = (
   demandForecastEnabled: boolean,
 ) => {
   const metrics = products.map((product) =>
-    productMetrics(product, stocks, sales, [], undefined, undefined, undefined, demandForecastEnabled),
+    productMetrics(product, stocks, sales, [], null, null, null, demandForecastEnabled),
   );
   const sold = metrics.reduce(
     (sum, value) => sum + value.monthlySales.reduce((a, b) => a + b, 0),

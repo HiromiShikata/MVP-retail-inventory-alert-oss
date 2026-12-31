@@ -316,7 +316,7 @@ export const demandRowsOfWeeklySales = (
   const rows = new Map<string, DemandRow>();
   const monthTotals = new Map<string, Map<string, { firstSoldOn: string; quantity: number }>>();
   const datesByWeekStart = new Map<string, { dates: string[]; months: string[]; eligible: boolean[]; recent: boolean[]; previous: boolean[]; full: boolean; recentAll: boolean; previousAll: boolean; previousNone: boolean }>();
-  const addWeek = (productId: string, storeId: string, weekStart: string, quantities: (number | null)[], amounts?: (number | null)[], summary?: DemandWeekSummary) => {
+  const addWeek = (productId: string, storeId: string, weekStart: string, quantities: (number | null)[], amounts?: (number | null)[], summary: DemandWeekSummary | null = null) => {
     let dateParts = datesByWeekStart.get(weekStart);
     if (!dateParts) {
       const weekDate = new Date(`${weekStart}T00:00:00Z`);
@@ -413,7 +413,7 @@ export const demandRowsOfWeeklySales = (
   const weekStartsByYear = new Map<string, Map<number, string>>();
   for (const row of weeklyRows) {
     const encodedWeeks = JSON.parse(row.weeksJson) as unknown[];
-    const firstWeek = encodedWeeks[0] as unknown[] | undefined;
+    const firstWeek = encodedWeeks[0] as unknown[] | null;
     if (typeof firstWeek?.[1] === "string") {
       for (const [storeId, weekStart, quantities, amounts] of encodedWeeks as [string, string, (number | null)[], (number | null)[]][]) {
         addWeek(row.productId, storeId, weekStart, quantities, amounts);
@@ -442,7 +442,7 @@ export const demandRowsOfWeeklySales = (
         }
         const [, quantities, amountsOrSummary, finalSummary] = entry as DemandWeekEntry;
         const amounts = Array.isArray(amountsOrSummary) && amountsOrSummary.length === 7 ? amountsOrSummary : undefined;
-        const summary = finalSummary ?? (amounts ? undefined : amountsOrSummary as DemandWeekSummary | undefined);
+        const summary = finalSummary ?? (amounts ? null : amountsOrSummary as DemandWeekSummary | null);
         addWeek(row.productId, storeId, weekStart, quantities, amounts, summary);
       }
     }
@@ -465,7 +465,7 @@ export const soldUnitsStockDays = (onHand: number, soldUnitsInWindow: number): n
   onHand > 0 && soldUnitsInWindow > 0 ? Math.round(onHand / (soldUnitsInWindow / SALES_WINDOW_DAYS)) : null;
 
 type MonthPeriod = { month: string; elapsed: number };
-let lastMonthPeriods: { startDate: string; asOfDate: string; periods: readonly MonthPeriod[] } | undefined;
+let lastMonthPeriods: { startDate: string; asOfDate: string; periods: readonly MonthPeriod[] } | null = null;
 
 const monthPeriodsFor = (startDate: string, asOfDate: string): readonly MonthPeriod[] => {
   if (lastMonthPeriods?.startDate === startDate && lastMonthPeriods.asOfDate === asOfDate) return lastMonthPeriods.periods;

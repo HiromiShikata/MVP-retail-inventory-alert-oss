@@ -7,7 +7,7 @@ describe("product metrics", () => {
   it("builds twelve months through the latest data month", () => {
     const stocks: Stock[] = [{ storeId: "S-1", productId: "P-1", onHand: 2, inTransit: 0, onOrder: 0, asOf: "2026-12-17" }];
     const sales: Sale[] = [{ storeId: "S-1", productId: "P-1", soldOn: "2026-12-01", quantity: 3 }];
-    expect(productMetrics(product, stocks, sales, undefined, undefined, undefined, undefined, true)).toMatchObject({ monthlySales: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3], salesMonths: ["2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"], sellThroughRate: 0.6, stockByStore: [{ storeId: "S-1", onHand: 2, targetStock: 4 }] });
+    expect(productMetrics(product, stocks, sales, undefined, null, null, null, true)).toMatchObject({ monthlySales: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3], salesMonths: ["2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"], sellThroughRate: 0.6, stockByStore: [{ storeId: "S-1", onHand: 2, targetStock: 4 }] });
   });
 
   it("uses the twelve monthly buckets to calculate average daily sales", () => {
@@ -17,7 +17,7 @@ describe("product metrics", () => {
       { storeId: "S-1", productId: "P-1", soldOn: "2026-12-01", quantity: 8 },
     ];
 
-    expect(productMetrics(product, stocks, sales, undefined, undefined, undefined, undefined, true).averageDailySales).toBe(12 / 365);
+    expect(productMetrics(product, stocks, sales, undefined, null, null, null, true).averageDailySales).toBe(12 / 365);
   });
 
   it("uses only the trailing 365 days ending at the stock as-of date", () => {
@@ -30,7 +30,7 @@ describe("product metrics", () => {
       { storeId: "S-1", productId: "P-1", soldOn: "2026-12-25", quantity: 4 },
     ];
 
-    expect(productMetrics(product, stocks, sales, undefined, undefined, undefined, undefined, true).averageDailySales).toBe(5 / 365);
+    expect(productMetrics(product, stocks, sales, undefined, null, null, null, true).averageDailySales).toBe(5 / 365);
   });
 
   it("uses the latest sale date as the end of the trailing 365-day window without stock rows", () => {
@@ -41,7 +41,7 @@ describe("product metrics", () => {
       { storeId: "S-1", productId: "P-1", soldOn: "2026-03-01", quantity: 4 },
     ];
 
-    expect(productMetrics(product, [], sales, undefined, undefined, undefined, undefined, true).averageDailySales).toBe(12 / 365);
+    expect(productMetrics(product, [], sales, undefined, null, null, null, true).averageDailySales).toBe(12 / 365);
   });
 
   it("uses the explicit average-sales as-of date and includes only the two window edges", () => {
@@ -53,7 +53,7 @@ describe("product metrics", () => {
       { storeId: "S-1", productId: "P-1", soldOn: selectedAsOfDate, quantity: 3 },
     ];
 
-    expect(productMetrics(product, stocks, sales, [], undefined, undefined, selectedAsOfDate, true).averageDailySales).toBe(5 / 365);
+    expect(productMetrics(product, stocks, sales, [], null, null, selectedAsOfDate, true).averageDailySales).toBe(5 / 365);
   });
 
   it("sums twelve weekly buckets ending on the explicit UTC as-of date", () => {
@@ -76,7 +76,7 @@ describe("product metrics", () => {
       { storeId: "S-2", productId: "P-1", soldOn: "2026-12-21", quantity: 14 },
     ];
 
-    expect(productMetrics(product, stocks, weeklySalesSource, weeklySalesSource, undefined, undefined, undefined, true).weeklySales).toEqual([3, 3, 4, 11, 0, 7, 8, 11, 10, 13, 12, 17]);
+    expect(productMetrics(product, stocks, weeklySalesSource, weeklySalesSource, null, null, null, true).weeklySales).toEqual([3, 3, 4, 11, 0, 7, 8, 11, 10, 13, 12, 17]);
   });
 
   it("reports the UTC start date for each weekly bucket while preserving totals", () => {
@@ -91,7 +91,7 @@ describe("product metrics", () => {
       { storeId: "S-1", productId: "P-1", soldOn: "2026-12-01", quantity: 13 },
       { storeId: "S-1", productId: "P-1", soldOn: "2026-12-15", quantity: 17 },
     ];
-    const metrics = productMetrics(product, stocks, sales, sales, asOfDate, undefined, undefined, true) as typeof productMetrics extends (...args: never[]) => infer Result ? Result & { weeklySalesStartDates?: string[] } : never;
+    const metrics = productMetrics(product, stocks, sales, sales, asOfDate, null, null, true) as typeof productMetrics extends (...args: never[]) => infer Result ? Result & { weeklySalesStartDates?: string[] } : never;
     const starts = metrics.weeklySalesStartDates;
     expect(metrics.weeklySales).toEqual([2, 3, 0, 5, 0, 7, 0, 11, 0, 13, 0, 17]);
     expect(starts).toHaveLength(12);
@@ -110,7 +110,7 @@ describe("product metrics sales trend fields", () => {
   it.each([false, true])("keeps the daily-sales 28-day total and twelve 7-day bars aligned when sale exists today: %s", (saleToday) => {
     const asOf = "2026-12-21";
     const sales: Sale[] = Array.from({ length: saleToday ? 85 : 84 }, (_, index) => ({ storeId: "S-1", productId: "P-1", soldOn: new Date(Date.parse(`${asOf}T00:00:00Z`) - (84 - index) * 86400000).toISOString().slice(0, 10), quantity: 1 }));
-    const metrics = productMetrics(product, [], sales, sales, asOf, undefined, asOf, true, sales);
+    const metrics = productMetrics(product, [], sales, sales, asOf, null, asOf, true, sales);
     expect(metrics.recent4WeeksSales).toBe(28);
     expect(metrics.previous4WeeksSales).toBe(28);
     expect(metrics.recent4WeeksSales).toBe(metrics.weeklySales?.slice(-4).reduce((sum, value) => sum + value, 0));
@@ -133,6 +133,6 @@ describe("product metrics sales trend fields", () => {
       { storeId: "S-1", productId: "P-1", onHand: 2, inTransit: 0, onOrder: 0, asOf: asOfDate },
       { storeId: "S-2", productId: "P-1", onHand: 3, inTransit: 0, onOrder: 0, asOf: asOfDate },
     ];
-    expect(productMetrics(product, stocks, sales, sales, asOfDate, undefined, undefined, true)).toMatchObject(expected);
+    expect(productMetrics(product, stocks, sales, sales, asOfDate, null, null, true)).toMatchObject(expected);
   });
 });
