@@ -25,16 +25,6 @@ const normalize = (value: unknown) => {
   text = text.replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/gi, () => `UUID-${index++}`);
   return JSON.parse(text) as unknown;
 };
-const addNetTrendTerms = (value: unknown): unknown => {
-  if (Array.isArray(value)) return value.map(addNetTrendTerms);
-  if (!value || typeof value !== "object") return value;
-  const record = value as Record<string, unknown>;
-  const normalized = Object.fromEntries(Object.entries(record).map(([key, entry]) => [key, addNetTrendTerms(entry)]));
-  if (typeof record.id === "string" && typeof record.name === "string" && "department" in record && "condition" in record) {
-    normalized.netTrendTerm = record.name.includes("PS5") ? "サンプル商品A" : null;
-  }
-  return normalized;
-};
 const endpointKey = (path: string) => path.replaceAll("/", "_").replace(/^_/, "");
 
 describe("row order of list responses", () => {
@@ -76,7 +66,7 @@ describe("row order of list responses", () => {
       const actual = await invoke(path, clock);
       const fixture = Object.entries(fixtures).find(([name]) => basename(name, ".json") === endpointKey(path));
       expect(fixture).toBeDefined();
-      expect(actual).toEqual(addNetTrendTerms(JSON.parse(fixture![1])));
+      expect(actual).toEqual(JSON.parse(fixture![1]));
     }
   });
 });

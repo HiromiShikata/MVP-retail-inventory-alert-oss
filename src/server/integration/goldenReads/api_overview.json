@@ -6,7 +6,7 @@
       "name": "サンプル店舗A",
       "kind": "店舗",
       "parentId": null,
-      "unhandledAlertCount": 10,
+      "unhandledAlertCount": 11,
       "lowStockCount": 8
     },
     {
@@ -22,7 +22,7 @@
       "name": "game",
       "kind": "部署",
       "parentId": "OU-S-001",
-      "unhandledAlertCount": 1,
+      "unhandledAlertCount": 2,
       "lowStockCount": 0
     },
     {

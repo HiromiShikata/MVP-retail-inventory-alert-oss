@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import ProductsPresentation from "./index";
+import type { ProductDemandForecastView } from "../../../domain/entities";
 const product = { id: "P", name: "トレカ 拡張パック 星の守護者", jan: "J", code: "C", department: "book", condition: "new", price: 100, stock: 2, leadTimeDays: 1, safetyStock: 1, targetStock: 3, monthlySales: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], salesMonths: Array.from({ length: 12 }, (_, index) => `2026-${String(index + 1).padStart(2, "0")}`) };
 describe("product presentation", () => it("lets names wrap inside their own cell and exposes sales/stock chart series, axes and line legend samples", () => {
   render(<ProductsPresentation rows={[product]} selected={product} onSelect={vi.fn()} />);
@@ -17,6 +18,27 @@ describe("product presentation", () => it("lets names wrap inside their own cell
   expect(Number(chart.querySelector("[aria-label='axis-max']")?.getAttribute("font-size"))).toBeGreaterThanOrEqual(16);
   expect(screen.getByText("在庫数").querySelector("line")).toBeTruthy();
 }));
+it.each([
+  { status: "loading", message: "読み込み中" },
+  { status: "failed", message: "取得できませんでした" },
+])("shows $status demand forecast state", ({ status, message }) => {
+  render(<ProductsPresentation rows={[product]} selected={product} onSelect={vi.fn()} demandForecast={{ status } as never} />);
+  expect(screen.getAllByText(message)).toHaveLength(2);
+  expect(screen.queryByText("検索語が未登録です")).toBeNull();
+  expect(screen.queryByText("未算出")).toBeNull();
+});
+it("shows loaded no-term and trend values distinctly from pending states", () => {
+  const noTerm: ProductDemandForecastView = { trend: { state: "noTerm" }, forecast: { annualDaily: null, regularDaily: null, correction: { state: "noData" }, correctedDaily: null } };
+  const loaded: ProductDemandForecastView = { trend: { state: "ok", term: "fictional-search-term", fetchedAt: "2026-12-21T00:00:00Z", weeks: [{ weekStart: "2026-12-14", value: 50 }] }, forecast: { annualDaily: 1, regularDaily: 1, correction: { state: "ok", factor: 1 }, correctedDaily: 1 } };
+  const { rerender } = render(<ProductsPresentation rows={[product]} selected={product} onSelect={vi.fn()} demandForecast={{ status: "loaded", view: noTerm }} />);
+  expect(screen.getByText("検索語が未登録です")).toBeTruthy();
+  expect(screen.getAllByText("未算出")).toHaveLength(2);
+  rerender(<ProductsPresentation rows={[product]} selected={product} onSelect={vi.fn()} demandForecast={{ status: "loaded", view: loaded }} />);
+  expect(screen.queryByText("検索語が未登録です")).toBeNull();
+  expect(screen.queryByText("読み込み中")).toBeNull();
+  expect(screen.getByText("fictional-search-term")).toBeTruthy();
+  expect(screen.getAllByText("1.00")).toHaveLength(4);
+});
 it("gives the product name its own minimum-width cell and keeps JAN and store code together", () => {
   render(<ProductsPresentation rows={[product]} selected={product} onSelect={vi.fn()} />);
   const row = screen.getAllByRole("button").find(button => button.textContent?.includes(product.name));

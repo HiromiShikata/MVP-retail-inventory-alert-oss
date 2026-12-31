@@ -8,7 +8,7 @@ const password = "password-secret-value";
 const iso = now.toISOString();
 const day = (n: number) => new Date(Date.UTC(2025, 0, 6 + n)).toISOString().slice(0, 10);
 const data = () => Array.from({ length: 48 }, (_, i) => ({ date_from: day(i * 7), date_to: day(i * 7 + 6), timestamp: String(1736121600 + 604800 * i), missing_data: false, values: [i] }));
-const response = () => ({ status_code: 20000, tasks: [{ status_code: 20000, result: [{ keywords: ["漫画"], location_code: 2392, items: [{ type: "google_trends_graph", data: data() }] }] }] });
+const response = () => ({ status_code: 20000, tasks: [{ status_code: 20000, result: [{ keywords: ["fictional-search-term"], location_code: 2392, items: [{ type: "google_trends_graph", data: data() }] }] }] });
 
 function database() {
   const sql = new DatabaseSync(":memory:");
@@ -41,16 +41,16 @@ const rows = (sql: DatabaseSync, table: string) => sql.prepare(`SELECT * FROM ${
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 const postReply = (id: string) => json({ status_code: 20000, tasks: [{ status_code: 20100, id }] });
 const deps = (db: ReturnType<typeof database>["db"], fetch: typeof globalThis.fetch) => ({ db, fetch, login, password });
-const seedPending = (sql: DatabaseSync) => sql.exec(`INSERT INTO google_trends_request VALUES ('task-1','漫画','2026-12-29T00:00:00.000Z');
-  INSERT INTO google_trends_weekly VALUES ('漫画','2024-01-01',33,'old');
-  INSERT INTO google_trends_term_series VALUES ('漫画','[["2024-01-01",33,"old"]]');`);
+const seedPending = (sql: DatabaseSync) => sql.exec(`INSERT INTO google_trends_request VALUES ('task-1','fictional-search-term','2026-12-29T00:00:00.000Z');
+  INSERT INTO google_trends_weekly VALUES ('fictional-search-term','2024-01-01',33,'old');
+  INSERT INTO google_trends_term_series VALUES ('fictional-search-term','[["2024-01-01",33,"old"]]');`);
 afterEach(() => vi.restoreAllMocks());
 
 describe("daily Google Trends fetch", () => {
   it("posts each distinct resolved term across tenants once and skips pending tasks on the next run", async () => {
     const { sql, db } = database();
-    sql.exec(`INSERT INTO google_trends_category_terms VALUES('books','漫画');
-      INSERT INTO products VALUES ('a','tenant-a','books',NULL),('b','tenant-b','books',NULL),('c','tenant-b','books','ゲーム');`);
+    sql.exec(`INSERT INTO google_trends_category_terms VALUES('books','fictional-search-term');
+      INSERT INTO products VALUES ('a','tenant-a','books',NULL),('b','tenant-b','books',NULL),('c','tenant-b','books','alternate-term');`);
     const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input).includes("/task_get/")) return json({ status_code: 20000, tasks: [{ status_code: 20000, result: [] }] });
       expect(String(input)).toBe("https://api.dataforseo.com/v3/keywords_data/google_trends/explore/task_post");
@@ -63,7 +63,7 @@ describe("daily Google Trends fetch", () => {
     await runGoogleTrendsDailyPost(deps(db, fetch), now);
     expect(fetch.mock.calls.filter(([url]) => String(url).includes("task_post"))).toHaveLength(2);
     expect(rows(sql, "google_trends_request")).toEqual(expect.arrayContaining([
-      { task_id: "id-漫画", search_term: "漫画", requested_at: iso }, { task_id: "id-ゲーム", search_term: "ゲーム", requested_at: iso },
+      { task_id: "id-fictional-search-term", search_term: "fictional-search-term", requested_at: iso }, { task_id: "id-alternate-term", search_term: "alternate-term", requested_at: iso },
     ]));
     expect(rows(sql, "google_trends_request")).toHaveLength(2);
     await runGoogleTrendsDailyPost(deps(db, fetch), new Date("2026-12-31T03:00:00.000Z"));
@@ -77,9 +77,9 @@ describe("daily Google Trends fetch", () => {
     sql.exec("DELETE FROM google_trends_weekly; DELETE FROM google_trends_term_series;");
     const fetch = vi.fn(async (input: RequestInfo | URL) => { expect(String(input)).toBe("https://api.dataforseo.com/v3/keywords_data/google_trends/explore/task_get/task-1"); return json(response()); });
     await runGoogleTrendsDailyReceive(deps(db, fetch), now);
-    const expected = data().map(w => ({ search_term: "漫画", week_start: w.date_from, value: w.values[0], fetched_at: iso }));
+    const expected = data().map(w => ({ search_term: "fictional-search-term", week_start: w.date_from, value: w.values[0], fetched_at: iso }));
     expect(rows(sql, "google_trends_weekly")).toEqual(expected);
-    expect(rows(sql, "google_trends_term_series")).toEqual([{ search_term: "漫画", weeks_json: JSON.stringify(expected.map(w => [w.week_start, w.value, w.fetched_at])) }]);
+    expect(rows(sql, "google_trends_term_series")).toEqual([{ search_term: "fictional-search-term", weeks_json: JSON.stringify(expected.map(w => [w.week_start, w.value, w.fetched_at])) }]);
     expect(rows(sql, "google_trends_request")).toEqual([]);
     expect(db.batch).toHaveBeenCalledTimes(1);
   });
@@ -121,20 +121,20 @@ describe("daily Google Trends fetch", () => {
     expect(rows(sql, "google_trends_request")).toEqual([]);
     const failures = rows(sql, "google_trends_fetch_failure");
     expect(failures).toHaveLength(1);
-    expect(failures[0]).toMatchObject({ search_term: "漫画", failed_at: iso, reason: expect.any(String) });
+    expect(failures[0]).toMatchObject({ search_term: "fictional-search-term", failed_at: iso, reason: expect.any(String) });
     expect(String(failures[0].reason).length).toBeGreaterThan(0);
     expect(error).toHaveBeenCalled();
     for (const secret of [login, password]) { expect(JSON.stringify(failures)).not.toContain(secret); expect(JSON.stringify(error.mock.calls)).not.toContain(secret); }
   });
 
   it.each(["task", "http", "network"])("records a safe failure on posting %s", async kind => {
-    const { sql, db } = database(); sql.exec("INSERT INTO products VALUES('a','tenant-a','books','漫画')");
+    const { sql, db } = database(); sql.exec("INSERT INTO products VALUES('a','tenant-a','books','fictional-search-term')");
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const fetch = vi.fn(async () => { if (kind === "network") throw new Error(`${login} ${password}`); return json({ status_code: 20000, tasks: [{ status_code: 40000, status_message: `${login} ${password}` }] }, kind === "http" ? 500 : 200); });
     await runGoogleTrendsDailyPost(deps(db, fetch), now);
     expect(rows(sql, "google_trends_request")).toEqual([]);
     const failures = rows(sql, "google_trends_fetch_failure"); expect(failures).toHaveLength(1);
-    expect(failures[0]).toMatchObject({ search_term: "漫画", failed_at: iso, reason: expect.any(String) });
+    expect(failures[0]).toMatchObject({ search_term: "fictional-search-term", failed_at: iso, reason: expect.any(String) });
     expect(error).toHaveBeenCalled();
     for (const secret of [login, password]) { expect(JSON.stringify(failures)).not.toContain(secret); expect(JSON.stringify(error.mock.calls)).not.toContain(secret); }
   });
@@ -144,8 +144,8 @@ describe("daily Google Trends fetch", () => {
 describe("split daily phases", () => {
   const receive = (db: ReturnType<typeof database>["db"], fetch: typeof globalThis.fetch, time = now) => runGoogleTrendsDailyReceive(deps(db, fetch), time);
   const post = (db: ReturnType<typeof database>["db"], fetch: typeof globalThis.fetch, time = now) => runGoogleTrendsDailyPost(deps(db, fetch), time);
-  const addRequest = (sql: DatabaseSync, requestedAt: string) => sql.prepare("INSERT INTO google_trends_request VALUES (?, ?, ?)").run("task-1", "漫画", requestedAt);
-  const addProduct = (sql: DatabaseSync) => sql.exec("INSERT INTO products VALUES('a','tenant-a','books','漫画')");
+  const addRequest = (sql: DatabaseSync, requestedAt: string) => sql.prepare("INSERT INTO google_trends_request VALUES (?, ?, ?)").run("task-1", "fictional-search-term", requestedAt);
+  const addProduct = (sql: DatabaseSync) => sql.exec("INSERT INTO products VALUES('a','tenant-a','books','fictional-search-term')");
 
   it("receives a same-day request, saves its weekly values and authenticates", async () => {
     const { sql, db } = database();
@@ -157,7 +157,7 @@ describe("split daily phases", () => {
     });
     await receive(db, fetch, new Date("2026-12-30T04:00:00.000Z"));
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(rows(sql, "google_trends_weekly")).toEqual(data().map(w => ({ search_term: "漫画", week_start: w.date_from, value: w.values[0], fetched_at: "2026-12-30T04:00:00.000Z" })));
+    expect(rows(sql, "google_trends_weekly")).toEqual(data().map(w => ({ search_term: "fictional-search-term", week_start: w.date_from, value: w.values[0], fetched_at: "2026-12-30T04:00:00.000Z" })));
     expect(rows(sql, "google_trends_request")).toEqual([]);
     expect(rows(sql, "google_trends_fetch_failure")).toEqual([]);
   });
@@ -166,7 +166,7 @@ describe("split daily phases", () => {
     const { sql, db } = database(); addProduct(sql); addRequest(sql, "2026-12-29T00:00:00.000Z");
     const fetch = vi.fn(async () => json({ status_code: 20000, tasks: [{ status_code: code }] }));
     await receive(db, fetch);
-    expect(rows(sql, "google_trends_request")).toEqual([{ task_id: "task-1", search_term: "漫画", requested_at: "2026-12-29T00:00:00.000Z" }]);
+    expect(rows(sql, "google_trends_request")).toEqual([{ task_id: "task-1", search_term: "fictional-search-term", requested_at: "2026-12-29T00:00:00.000Z" }]);
     expect(rows(sql, "google_trends_fetch_failure")).toEqual([]);
     expect(rows(sql, "google_trends_weekly")).toEqual([]);
     expect(rows(sql, "google_trends_term_series")).toEqual([]);
@@ -181,7 +181,7 @@ describe("split daily phases", () => {
     if (kind === "status") body.tasks[0].status_code = 40102;
     const fetch = vi.fn(async () => json(body, kind === "http" ? 500 : 200));
     await receive(db, fetch);
-    expect(rows(sql, "google_trends_fetch_failure")).toEqual([{ search_term: "漫画", failed_at: iso, reason: "Google Trends result retrieval or save failed", resolved_at: null }]);
+    expect(rows(sql, "google_trends_fetch_failure")).toEqual([{ search_term: "fictional-search-term", failed_at: iso, reason: "Google Trends result retrieval or save failed", resolved_at: null }]);
     expect(rows(sql, "google_trends_request")).toEqual([]);
     expect(rows(sql, "google_trends_weekly")).toEqual([]);
     expect(rows(sql, "google_trends_term_series")).toEqual([]);
@@ -193,8 +193,8 @@ describe("split daily phases", () => {
   ]))("applies the three-day expiry to $code at $requestedAt", async ({ code, requestedAt, expired }) => {
     const { sql, db } = database(); addRequest(sql, requestedAt);
     await receive(db, vi.fn(async () => json({ status_code: 20000, tasks: [{ status_code: code }] })));
-    expect(rows(sql, "google_trends_request")).toEqual(expired ? [] : [{ task_id: "task-1", search_term: "漫画", requested_at: requestedAt }]);
-    expect(rows(sql, "google_trends_fetch_failure")).toEqual(expired ? [{ search_term: "漫画", failed_at: iso, reason: "Google Trends result retrieval or save failed", resolved_at: null }] : []);
+    expect(rows(sql, "google_trends_request")).toEqual(expired ? [] : [{ task_id: "task-1", search_term: "fictional-search-term", requested_at: requestedAt }]);
+    expect(rows(sql, "google_trends_fetch_failure")).toEqual(expired ? [{ search_term: "fictional-search-term", failed_at: iso, reason: "Google Trends result retrieval or save failed", resolved_at: null }] : []);
     expect(rows(sql, "google_trends_weekly")).toEqual([]);
     expect(rows(sql, "google_trends_term_series")).toEqual([]);
   });
@@ -208,19 +208,19 @@ describe("split daily phases", () => {
     });
     await post(db, fetch);
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(rows(sql, "google_trends_request")).toEqual(kind === "success" ? [{ task_id: "new-id", search_term: "漫画", requested_at: iso }] : []);
-    expect(rows(sql, "google_trends_fetch_failure")).toEqual(kind === "success" ? [] : [{ search_term: "漫画", failed_at: iso, reason: "Google Trends task posting failed", resolved_at: null }]);
+    expect(rows(sql, "google_trends_request")).toEqual(kind === "success" ? [{ task_id: "new-id", search_term: "fictional-search-term", requested_at: iso }] : []);
+    expect(rows(sql, "google_trends_fetch_failure")).toEqual(kind === "success" ? [] : [{ search_term: "fictional-search-term", failed_at: iso, reason: "Google Trends task posting failed", resolved_at: null }]);
   });
 
   it("resolves an existing failure on success and reopens it on a later failure", async () => {
     const { sql, db } = database();
-    sql.exec("INSERT INTO google_trends_fetch_failure(search_term, failed_at, reason) VALUES('漫画','old','old failure')");
+    sql.exec("INSERT INTO google_trends_fetch_failure(search_term, failed_at, reason) VALUES('fictional-search-term','old','old failure')");
     addRequest(sql, "2026-12-29T00:00:00.000Z");
     await receive(db, vi.fn(async () => json(response())));
-    expect(rows(sql, "google_trends_fetch_failure")).toEqual([{ search_term: "漫画", failed_at: "old", reason: "old failure", resolved_at: iso }]);
+    expect(rows(sql, "google_trends_fetch_failure")).toEqual([{ search_term: "fictional-search-term", failed_at: "old", reason: "old failure", resolved_at: iso }]);
     addRequest(sql, iso);
     const later = new Date("2026-12-31T04:00:00.000Z");
     await receive(db, vi.fn(async () => json({}, 500)), later);
-    expect(rows(sql, "google_trends_fetch_failure")).toEqual([{ search_term: "漫画", failed_at: later.toISOString(), reason: "Google Trends result retrieval or save failed", resolved_at: null }]);
+    expect(rows(sql, "google_trends_fetch_failure")).toEqual([{ search_term: "fictional-search-term", failed_at: later.toISOString(), reason: "Google Trends result retrieval or save failed", resolved_at: null }]);
   });
 });

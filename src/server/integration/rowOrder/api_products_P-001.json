@@ -8,7 +8,7 @@
   "price": 1200,
   "leadTimeDays": 7,
   "safetyStock": 26.99631092743181,
-  "targetStock": 156.1828892176146,
+  "targetStock": 162.51500766756422,
   "netTrendTerm": null,
   "tradeTerm": "新刊委託",
   "returnDeadline": "2026-12-25",
@@ -101,18 +101,18 @@
     168
   ],
   "weeklySales": [
-    42,
     48,
     48,
     48,
     48,
+    48,
     42,
     42,
     42,
     42,
     42,
     42,
-    48
+    42
   ],
   "weeklySalesStartDates": [
     "2026-09-28",

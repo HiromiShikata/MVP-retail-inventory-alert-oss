@@ -1,5 +1,6 @@
 import { effectiveStockOf } from "./inventoryAmounts";
 import type { Sale } from "./types";
+import { recentSalesWindowBounds } from "./salesWindow";
 export const demandPlanningDefaults = {
   serviceLevel: 0.95,
   reviewPeriodDays: 7,
@@ -231,11 +232,13 @@ const weekStartOf = (isoDate: string): string => {
 export const demandRowsOf = (
   sales: readonly Sale[],
   asOfDate: string,
+  excludeAsOfDay = false,
 ): DemandRow[] => {
   const asOf = asOfDate.slice(0, 10);
   const start = salesWindowStartDate(asOf);
-  const recentStart = addDaysToIsoDate(asOf, -27);
-  const previousStart = addDaysToIsoDate(asOf, -55);
+  const { startDate: recentStart, endDate: recentEnd, previousStartDate: previousStart, previousEndDate: previousEnd } = excludeAsOfDay
+    ? recentSalesWindowBounds(asOf)
+    : { startDate: addDaysToIsoDate(asOf, -27), endDate: asOf, previousStartDate: addDaysToIsoDate(asOf, -55), previousEndDate: addDaysToIsoDate(asOf, -28) };
   const dateParts = new Map<string, { weekStart: string; month: string }>();
   const datePartsOf = (soldOn: string) => {
     const cached = dateParts.get(soldOn);
@@ -251,8 +254,8 @@ export const demandRowsOf = (
     if (soldOn < start || soldOn > asOf) continue;
     const { weekStart, month } = datePartsOf(soldOn);
     const key = `${sale.storeId}\u0000${sale.productId}\u0000${weekStart}`;
-    const recent4 = soldOn >= recentStart ? sale.quantity : 0;
-    const previous4 = soldOn >= previousStart && soldOn < recentStart ? sale.quantity : 0;
+    const recent4 = soldOn >= recentStart && soldOn <= recentEnd ? sale.quantity : 0;
+    const previous4 = soldOn >= previousStart && soldOn <= previousEnd ? sale.quantity : 0;
     const current = rows.get(key);
     const totalsByMonth = monthTotals.get(key) ?? new Map<string, { firstSoldOn: string; quantity: number }>();
     const monthTotal = totalsByMonth.get(month);
@@ -309,8 +312,7 @@ export const demandRowsOfWeeklySales = (
 ): DemandRow[] => {
   const asOf = asOfDate.slice(0, 10);
   const start = salesWindowStartDate(asOf);
-  const recentStart = addDaysToIsoDate(asOf, -27);
-  const previousStart = addDaysToIsoDate(asOf, -55);
+  const { startDate: recentStart, endDate: recentEnd, previousStartDate: previousStart, previousEndDate: previousEnd } = recentSalesWindowBounds(asOf);
   const rows = new Map<string, DemandRow>();
   const monthTotals = new Map<string, Map<string, { firstSoldOn: string; quantity: number }>>();
   const datesByWeekStart = new Map<string, { dates: string[]; months: string[]; eligible: boolean[]; recent: boolean[]; previous: boolean[]; full: boolean; recentAll: boolean; previousAll: boolean; previousNone: boolean }>();
@@ -327,12 +329,12 @@ export const demandRowsOfWeeklySales = (
         dates,
         months: dates.map((date) => date.slice(0, 7)),
         eligible: dates.map((date) => date >= start && date <= asOf),
-        recent: dates.map((date) => date >= recentStart),
-        previous: dates.map((date) => date >= previousStart && date < recentStart),
+        recent: dates.map((date) => date >= recentStart && date <= recentEnd),
+        previous: dates.map((date) => date >= previousStart && date <= previousEnd),
         full: dates[0] >= start && dates[6] <= asOf,
-        recentAll: dates[0] >= recentStart,
-        previousAll: dates[0] >= previousStart && dates[6] < recentStart,
-        previousNone: dates[6] < previousStart || dates[0] >= recentStart,
+        recentAll: dates[0] >= recentStart && dates[6] <= recentEnd,
+        previousAll: dates[0] >= previousStart && dates[6] <= previousEnd,
+        previousNone: dates[6] < previousStart || dates[0] > previousEnd,
       };
       datesByWeekStart.set(weekStart, dateParts);
     }

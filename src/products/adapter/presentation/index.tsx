@@ -227,12 +227,7 @@ export type ProductsPresentationProps = {
 };
 const forecastView = (state: ProductsPresentationProps["demandForecast"]) => {
   if (!state || !("status" in state)) return state;
-  return state.status === "loaded"
-    ? state.view
-    : {
-        trend: { state: "noTerm" as const },
-        forecast: { annualDaily: null, regularDaily: null, correction: { state: "noData" as const }, correctedDaily: null },
-      };
+  return state.status === "loaded" ? state.view : undefined;
 };
 export function ProductsPresentation({
   rows,
@@ -266,6 +261,7 @@ export function ProductsPresentation({
     );
   };
   const view = forecastView(demandForecast);
+  const forecastStatus = demandForecast && "status" in demandForecast ? demandForecast.status === "loaded" ? "loaded" : demandForecast.status : "loaded";
   const displayDemandForecast = view ?? {
     trend: { state: "noTerm" as const },
     forecast: { annualDaily: null, regularDaily: null, correction: { state: "noData" as const }, correctedDaily: null },
@@ -500,9 +496,9 @@ export function ProductsPresentation({
               )}
               {demandForecast && (
                 <>
-                  <GoogleTrendPanel trend={displayDemandForecast.trend} />
+                  <GoogleTrendPanel trend={displayDemandForecast.trend} status={forecastStatus} />
                   {recentWeeklySales?.length === 12 && <RecentSalesBars recentWeeklySales={recentWeeklySales} />}
-                  <DemandForecastPanel trend={displayDemandForecast.trend} forecast={displayDemandForecast.forecast} />
+                  <DemandForecastPanel trend={displayDemandForecast.trend} forecast={displayDemandForecast.forecast} status={forecastStatus} />
                 </>
               )}
               {netTrendState && (

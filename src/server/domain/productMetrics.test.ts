@@ -76,7 +76,7 @@ describe("product metrics", () => {
       { storeId: "S-2", productId: "P-1", soldOn: "2026-12-21", quantity: 14 },
     ];
 
-    expect(productMetrics(product, stocks, weeklySalesSource, weeklySalesSource, undefined, undefined, undefined, true).weeklySales).toEqual([3, 3, 4, 11, 0, 7, 8, 11, 10, 13, 12, 31]);
+    expect(productMetrics(product, stocks, weeklySalesSource, weeklySalesSource, undefined, undefined, undefined, true).weeklySales).toEqual([3, 3, 4, 11, 0, 7, 8, 11, 10, 13, 12, 17]);
   });
 
   it("reports the UTC start date for each weekly bucket while preserving totals", () => {
@@ -107,6 +107,15 @@ describe("product metrics", () => {
 });
 
 describe("product metrics sales trend fields", () => {
+  it.each([false, true])("keeps the daily-sales 28-day total and twelve 7-day bars aligned when sale exists today: %s", (saleToday) => {
+    const asOf = "2026-12-21";
+    const sales: Sale[] = Array.from({ length: saleToday ? 85 : 84 }, (_, index) => ({ storeId: "S-1", productId: "P-1", soldOn: new Date(Date.parse(`${asOf}T00:00:00Z`) - (84 - index) * 86400000).toISOString().slice(0, 10), quantity: 1 }));
+    const metrics = productMetrics(product, [], sales, sales, asOf, undefined, asOf, true, sales);
+    expect(metrics.recent4WeeksSales).toBe(28);
+    expect(metrics.previous4WeeksSales).toBe(28);
+    expect(metrics.recent4WeeksSales).toBe(metrics.weeklySales?.slice(-4).reduce((sum, value) => sum + value, 0));
+    expect(metrics.weeklySales).toEqual(Array.from({ length: 12 }, () => 7));
+  });
   it.each([
     {
       name: "sums sales from both stores and returns the twelve weekly series",
@@ -117,7 +126,7 @@ describe("product metrics sales trend fields", () => {
         { storeId: "S-2", productId: "P-1", soldOn: "2026-12-21", quantity: 7 },
       ] satisfies Sale[],
       asOfDate: "2026-12-21",
-      expected: { recent4WeeksSales: 16, previous4WeeksSales: 3, recentWeeklySales: [0, 0, 0, 0, 0, 0, 3, 3, 7, 7, 4, 16] },
+      expected: { recent4WeeksSales: 4, previous4WeeksSales: 3, recentWeeklySales: [0, 0, 0, 0, 0, 0, 3, 3, 7, 7, 4, 4] },
     },
   ])("$name", ({ sales, asOfDate, expected }) => {
     const stocks: Stock[] = [

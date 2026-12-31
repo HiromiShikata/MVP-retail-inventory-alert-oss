@@ -3,11 +3,11 @@ import { buildGoogleTrendsRequestBody, validateGoogleTrendsResult } from "./goog
 
 const date = (day: number) => new Date(Date.UTC(2025, 0, 6 + day)).toISOString().slice(0, 10);
 const weeks = () => Array.from({ length: 48 }, (_, i) => ({ date_from: date(i * 7), date_to: date(i * 7 + 6), timestamp: String(1736121600 + i * 604800), missing_data: false, values: [i % 101] }));
-const result = () => ({ status_code: 20000, tasks: [{ status_code: 20000, result: [{ keywords: ["漫画"], location_code: 2392, items: [{ type: "google_trends_graph", data: weeks() }] }] }] });
+const result = () => ({ status_code: 20000, tasks: [{ status_code: 20000, result: [{ keywords: ["fictional-search-term"], location_code: 2392, items: [{ type: "google_trends_graph", data: weeks() }] }] }] });
 
 describe("DataForSEO explore pure functions", () => {
   it("builds one Japan web task for each input term", () => {
-    const cases = ["漫画", "term with spaces", "a&b"].map((term) => ({ term, expected: [{ keywords: [term], location_name: "Japan", time_range: "past_12_months", type: "web" }] }));
+    const cases = ["fictional-search-term", "term with spaces", "a&b"].map((term) => ({ term, expected: [{ keywords: [term], location_name: "Japan", time_range: "past_12_months", type: "web" }] }));
     for (const { term, expected } of cases) expect(buildGoogleTrendsRequestBody(term)).toEqual(expected);
   });
 
@@ -23,6 +23,6 @@ describe("DataForSEO explore pure functions", () => {
       { name: "missing", mutate: r => { r.tasks[0].result[0].items[0].data[0].missing_data = true; }, valid: false },
       { name: "duplicate", mutate: r => { r.tasks[0].result[0].items[0].data[1] = { ...r.tasks[0].result[0].items[0].data[0] }; }, valid: false },
     ];
-    for (const { name, mutate, valid } of cases) { const input = result(); mutate(input); expect(validateGoogleTrendsResult(input, "漫画"), name).toBe(valid); }
+    for (const { name, mutate, valid } of cases) { const input = result(); mutate(input); expect(validateGoogleTrendsResult(input, "fictional-search-term"), name).toBe(valid); }
   });
 });

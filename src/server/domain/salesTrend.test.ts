@@ -25,7 +25,7 @@ describe("sales trend constants and windows", () => {
         { soldOn: "2026-02-01", quantity: 4 },
       ],
       asOfDate: "2026-01-31",
-      expected: 5,
+      expected: 3,
     },
     {
       name: "returns zero when no sale is in the recent window",
@@ -48,7 +48,7 @@ describe("sales trend constants and windows", () => {
         { soldOn: "2026-01-05", quantity: 5 },
       ],
       asOfDate: "2026-01-31",
-      expected: 6,
+      expected: 3,
     },
     {
       name: "excludes the recent-window first day from the previous window",
@@ -57,7 +57,7 @@ describe("sales trend constants and windows", () => {
         { soldOn: "2026-01-03", quantity: 7 },
       ],
       asOfDate: "2026-01-31",
-      expected: 7,
+      expected: 0,
     },
     {
       name: "returns zero when no sale is in the previous window",
@@ -87,10 +87,20 @@ describe("sales trend constants and windows", () => {
       { soldOn: "2026-12-24", quantity: 8192 },
     ];
     const asOfDate = "2026-12-24";
-    const expected = [6, 14, 30, 60, 120, 240, 480, 960, 1920, 3840, 7680, 15360];
+    const expected = [3, 6, 14, 30, 60, 120, 240, 480, 960, 1920, 3840, 7680];
     expect(recentSalesWeeklySeries(sales, asOfDate)).toEqual(expected);
     expect(recentSalesWeeklySeries(sales, asOfDate)).toHaveLength(12);
     expect(recentSalesWeeklySeries(sales, asOfDate)[11]).toBe(recentSalesSum(sales, asOfDate));
+  });
+});
+
+describe("recentSalesWeeklySeries prior-day boundaries", () => {
+  it("aligns the four-week total and all twelve seven-day bars through the prior day", () => {
+    const asOf = "2026-12-21";
+    const sales = Array.from({ length: 85 }, (_, index) => ({ soldOn: new Date(Date.parse(`${asOf}T00:00:00Z`) - (84 - index) * 86400000).toISOString().slice(0, 10), quantity: 1 }));
+    expect(recentSalesWeeklySeries(sales, asOf)).toEqual([7, 14, 21, 28, 28, 28, 28, 28, 28, 28, 28, 28]);
+    expect(recentSalesSum(sales, asOf)).toBe(28);
+    expect(previousRecentSalesSum(sales, asOf)).toBe(28);
   });
 });
 

@@ -190,7 +190,7 @@ export class MemoryDeps implements Deps {
           (!productId || x.productId === productId),
       ),
     listDemandSales: async (asOfDate: string) =>
-      demandRowsOf(this.salesData, asOfDate),
+      demandRowsOf(this.salesData, asOfDate, true),
     listMonthlyTotals: async (storeId?: string, productId?: string) => {
       const totals = new Map<string, MonthlySale>();
       for (const sale of this.salesData) {

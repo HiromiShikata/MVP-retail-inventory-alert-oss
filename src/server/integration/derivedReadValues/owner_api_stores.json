@@ -281,7 +281,7 @@
       }
     ],
     "stockDaysMedian": 56,
-    "unhandledAlertCount": 9
+    "unhandledAlertCount": 10
   },
   {
     "id": "S-007",
@@ -326,6 +326,6 @@
       }
     ],
     "stockDaysMedian": 59,
-    "unhandledAlertCount": 6
+    "unhandledAlertCount": 7
   }
 ]

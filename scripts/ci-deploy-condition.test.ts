@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { parse } from "yaml";
 import { describe, expect, it } from "vitest";
 
 type JobResult = "success" | "failure" | "cancelled" | "skipped";
@@ -23,23 +22,29 @@ type Scenario = {
   cancelled: boolean;
 };
 
-const workflow = parse(
-  readFileSync(
-    join(import.meta.dirname, "..", ".github", "workflows", "ci.yml"),
-    "utf8",
-  ),
-) as { jobs: Record<string, { needs?: string | string[]; if?: string }> };
-
+const workflowSource = readFileSync(
+  join(import.meta.dirname, "..", ".github", "workflows", "ci.yml"),
+  "utf8",
+);
+const jobBlock = (job: string): string => {
+  const start = workflowSource.indexOf(`\n  ${job}:\n`);
+  if (start < 0) return "";
+  const bodyStart = start + job.length + 4;
+  const nextJob = workflowSource.slice(bodyStart).search(/^\x20{2}[A-Za-z0-9_-]+:/m);
+  return workflowSource.slice(bodyStart, nextJob < 0 ? undefined : bodyStart + nextJob);
+};
 const literalExpression = (job: string): string => {
-  const source = (workflow.jobs[job]?.if ?? "").trim();
+  const source = jobBlock(job).match(/^\x20{4}if:\s*(.+)$/m)?.[1]?.trim() ?? "";
   return source.startsWith("${{") && source.endsWith("}}")
     ? source.slice(3, -2).trim()
     : source;
 };
-
 const upstreamJobs = (job: string): string[] => {
-  const needs = workflow.jobs[job]?.needs ?? [];
-  return Array.isArray(needs) ? needs : [needs];
+  const source = jobBlock(job).match(/^\x20{4}needs:\s*(.+)$/m)?.[1]?.trim() ?? "";
+  if (!source) return [];
+  return source.startsWith("[") && source.endsWith("]")
+    ? source.slice(1, -1).split(",").map((item) => item.trim()).filter(Boolean)
+    : [source];
 };
 
 const transitiveUpstreamJobs = (

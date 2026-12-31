@@ -92,9 +92,7 @@ export const productMetrics = (
   const salesAsOfDate = weeklySalesAsOfDate ?? productStocks.at(-1)?.asOf ?? new Date().toISOString().slice(0, 10);
   const weeklySales = productWeeklySales.length
     ? (() => {
-        const asOfTimestamp = Date.parse(
-          `${salesAsOfDate}T00:00:00Z`,
-        );
+        const asOfTimestamp = Date.parse(`${salesAsOfDate}T00:00:00Z`) - (demandForecastEnabled ? 86400000 : 0);
         const totals = Array.from({ length: 12 }, () => 0);
         if (weeklySalesBucketCache?.asOfTimestamp !== asOfTimestamp) weeklySalesBucketCache = { asOfTimestamp, indexes: new Map() };
         const bucketIndexes = weeklySalesBucketCache.indexes;
@@ -102,9 +100,8 @@ export const productMetrics = (
           { length: 12 },
           (_, index) => {
             const start = new Date(asOfTimestamp);
-            start.setUTCDate(
-              start.getUTCDate() - (index === 11 ? 7 : (12 - index) * 7),
-            );
+            const startOffset = demandForecastEnabled ? (12 - index) * 7 - 1 : index === 11 ? 7 : (12 - index) * 7;
+            start.setUTCDate(start.getUTCDate() - startOffset);
             return start.toISOString().slice(0, 10);
           },
         );
@@ -112,7 +109,7 @@ export const productMetrics = (
           let bucketIndex = bucketIndexes.get(sale.soldOn);
           if (bucketIndex === undefined) {
             const daysBeforeAsOf = (asOfTimestamp - Date.parse(`${sale.soldOn}T00:00:00Z`)) / 86400000;
-            bucketIndex = daysBeforeAsOf < 0 || daysBeforeAsOf > 84 ? null : Math.max(0, Math.min(11, 12 - Math.ceil(daysBeforeAsOf / 7)));
+            bucketIndex = daysBeforeAsOf < 0 || daysBeforeAsOf > 84 ? null : demandForecastEnabled ? 11 - Math.floor(daysBeforeAsOf / 7) : Math.max(0, Math.min(11, 12 - Math.ceil(daysBeforeAsOf / 7)));
             bucketIndexes.set(sale.soldOn, bucketIndex);
           }
           if (bucketIndex !== null) totals[bucketIndex] += sale.quantity;

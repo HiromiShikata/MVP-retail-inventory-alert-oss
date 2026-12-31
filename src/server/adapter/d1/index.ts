@@ -14,6 +14,7 @@ import type {
 import type { OrgUnit } from "../../domain/orgTree";
 import type { PurchaseCost } from "../../domain/purchaseCost";
 import { productMetrics } from "../../domain/productMetrics";
+import { recentSalesWindowBounds } from "../../domain/salesWindow";
 
 import type { GoogleTrendsRepository, NetTrendRepository } from "../../usecases/ports";
 import { D1GoogleTrendsRepository } from "./googleTrends";
@@ -254,8 +255,9 @@ export class D1Deps implements Deps {
         inScope(x.storeId, visibleStoreIds),
       );
       const asOfDate = new Date().toISOString().slice(0, 10);
-      const recentStart = new Date(Date.parse(`${asOfDate}T00:00:00Z`) - 83 * 86400000).toISOString().slice(0, 10);
-      const forecastStart = this.demandForecastEnabled ? new Date(Date.parse(`${asOfDate}T00:00:00Z`) - 104 * 86400000).toISOString().slice(0, 10) : recentStart;
+      const weeklyStart = new Date(Date.parse(`${asOfDate}T00:00:00Z`) - (this.demandForecastEnabled ? 84 : 83) * 86400000).toISOString().slice(0, 10);
+      const forecastStart = this.demandForecastEnabled ? new Date(Date.parse(`${asOfDate}T00:00:00Z`) - 105 * 86400000).toISOString().slice(0, 10) : weeklyStart;
+      const forecastEnd = this.demandForecastEnabled ? recentSalesWindowBounds(asOfDate).endDate : asOfDate;
       const summaryRows = await this.readSalesSummaryRows(undefined, forecastStart.slice(0, 4), asOfDate.slice(0, 4), true, forecastStart.slice(0, 7), asOfDate.slice(0, 7));
       const sales = this.monthlySalesFromRows(summaryRows, storeId).filter((x) =>
         inScope(x.storeId, visibleStoreIds),
@@ -265,8 +267,8 @@ export class D1Deps implements Deps {
             stocks.some((stock) => stock.productId === product.id),
           )
         : base;
-      const forecastSales = this.recentSalesFromRows(summaryRows, forecastStart, asOfDate).filter((x) => (!storeId || x.storeId === storeId) && inScope(x.storeId, visibleStoreIds));
-      const weeklySales = forecastSales.filter((sale) => sale.soldOn >= recentStart);
+      const forecastSales = this.recentSalesFromRows(summaryRows, forecastStart, forecastEnd).filter((x) => (!storeId || x.storeId === storeId) && inScope(x.storeId, visibleStoreIds));
+      const weeklySales = forecastSales.filter((sale) => sale.soldOn >= weeklyStart);
       const salesByProduct = groupBy(sales, (sale) => sale.productId);
       const stocksByProduct = groupBy(stocks, (stock) => stock.productId);
       const recentSalesByProduct = groupBy(weeklySales, (sale) => sale.productId);
@@ -298,8 +300,9 @@ export class D1Deps implements Deps {
       );
       if (!rows[0]) return undefined;
       const latestDate = new Date().toISOString().slice(0, 10);
-      const recentStart = new Date(Date.parse(`${latestDate}T00:00:00Z`) - 83 * 86400000).toISOString().slice(0, 10);
-      const forecastStart = this.demandForecastEnabled ? new Date(Date.parse(`${latestDate}T00:00:00Z`) - 104 * 86400000).toISOString().slice(0, 10) : recentStart;
+      const weeklyStart = new Date(Date.parse(`${latestDate}T00:00:00Z`) - (this.demandForecastEnabled ? 84 : 83) * 86400000).toISOString().slice(0, 10);
+      const forecastStart = this.demandForecastEnabled ? new Date(Date.parse(`${latestDate}T00:00:00Z`) - 105 * 86400000).toISOString().slice(0, 10) : weeklyStart;
+      const forecastEnd = this.demandForecastEnabled ? recentSalesWindowBounds(latestDate).endDate : latestDate;
       const [history, stocks, summaryRows] = await Promise.all([
         this.all<{ price: number; changedAt: string }>(
           "SELECT price,changed_at changedAt FROM product_price_history WHERE product_id=? ORDER BY changed_at",
@@ -309,8 +312,8 @@ export class D1Deps implements Deps {
         this.readSalesSummaryRows(id, forecastStart.slice(0, 4), latestDate.slice(0, 4), true, forecastStart.slice(0, 7), latestDate.slice(0, 7)),
       ]);
       const sales = this.monthlySalesFromRows(summaryRows, undefined, id);
-      const forecastSales = this.recentSalesFromRows(summaryRows, forecastStart, latestDate).filter((x) => inScope(x.storeId, visibleStoreIds));
-      const weeklySales = forecastSales.filter((sale) => sale.soldOn >= recentStart);
+      const forecastSales = this.recentSalesFromRows(summaryRows, forecastStart, forecastEnd).filter((x) => inScope(x.storeId, visibleStoreIds));
+      const weeklySales = forecastSales.filter((sale) => sale.soldOn >= weeklyStart);
       const scopedStocks = stocks.filter((x) =>
         inScope(x.storeId, visibleStoreIds),
       );
@@ -542,8 +545,7 @@ export class D1Deps implements Deps {
     listDemandSales: async (asOf: string): Promise<DemandRow[]> => {
       const windowStart = new Date(Date.parse(`${asOf}T00:00:00Z`) - 364 * 86400000).toISOString().slice(0, 10);
       const windowEnd = asOf;
-      const recentStart = new Date(Date.parse(`${asOf}T00:00:00Z`) - 27 * 86400000).toISOString().slice(0, 10);
-      const previousStart = new Date(Date.parse(`${asOf}T00:00:00Z`) - 55 * 86400000).toISOString().slice(0, 10);
+      const { startDate: recentStart, previousStartDate: previousStart } = recentSalesWindowBounds(asOf);
       const weeklyAggregateRows = await this.all<{
         productId: string;
         year: string;

@@ -8,7 +8,7 @@
   "price": 1200,
   "leadTimeDays": 7,
   "safetyStock": 3.2018133002680194,
-  "targetStock": 5.301781349174808,
+  "targetStock": 5.2702474653436395,
   "netTrendTerm": null,
   "tradeTerm": null,
   "returnDeadline": null,
@@ -60,7 +60,7 @@
     6,
     6,
     6,
-    3,
+    5,
     0,
     0,
     0,
@@ -71,7 +71,7 @@
     5
   ],
   "weeklySales": [
-    3,
+    5,
     0,
     0,
     0,

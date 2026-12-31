@@ -146,7 +146,7 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
         sales: {
           ...deps.sales,
           list: async () => read!.sales,
-          listDemandSales: async () => demandRowsOf(read!.sales, asOf),
+          listDemandSales: async () => demandRowsOf(read!.sales, asOf, demandForecastEnabled),
           listMonthlyTotals: async () => read!.monthlySales(),
         },
         orderHistory: {

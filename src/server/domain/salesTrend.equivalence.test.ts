@@ -21,7 +21,8 @@ const sales = [
 describe("recent weekly sales exact pre-optimization values", () => {
   it.each(["2026-12-23", "2026-12-30", "2026-12-23"])("preserves original-order floating additions at %s", (asOf) => {
     const expected = Array.from({ length: 12 }, (_, index) => {
-      const start = new Date(Date.parse(`${asOf}T00:00:00Z`) + (-104 + index * 7) * 86400000).toISOString().slice(0, 10);
+      const lastDay = new Date(Date.parse(`${asOf}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
+      const start = new Date(Date.parse(`${lastDay}T00:00:00Z`) + (-104 + index * 7) * 86400000).toISOString().slice(0, 10);
       const end = new Date(Date.parse(`${start}T00:00:00Z`) + 27 * 86400000).toISOString().slice(0, 10);
       return sales.filter((sale) => sale.soldOn.slice(0, 10) >= start && sale.soldOn.slice(0, 10) <= end).reduce((total, sale) => total + sale.quantity, 0);
     });

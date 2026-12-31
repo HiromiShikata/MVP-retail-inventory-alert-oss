@@ -286,7 +286,7 @@
       "name": "サンプル店舗F",
       "kind": "店舗",
       "parentId": "OU-T-SAMPLE",
-      "unhandledAlertCount": 9,
+      "unhandledAlertCount": 10,
       "lowStockCount": 7
     },
     {
@@ -302,7 +302,7 @@
       "name": "game",
       "kind": "部署",
       "parentId": "OU-S-006",
-      "unhandledAlertCount": 1,
+      "unhandledAlertCount": 2,
       "lowStockCount": 0
     },
     {
@@ -350,7 +350,7 @@
       "name": "サンプル店舗G",
       "kind": "店舗",
       "parentId": "OU-T-SAMPLE",
-      "unhandledAlertCount": 6,
+      "unhandledAlertCount": 7,
       "lowStockCount": 4
     },
     {
@@ -366,7 +366,7 @@
       "name": "game",
       "kind": "部署",
       "parentId": "OU-S-007",
-      "unhandledAlertCount": 1,
+      "unhandledAlertCount": 2,
       "lowStockCount": 0
     },
     {
@@ -406,7 +406,7 @@
       "name": "株式会社サンプル",
       "kind": "会社",
       "parentId": null,
-      "unhandledAlertCount": 70,
+      "unhandledAlertCount": 72,
       "lowStockCount": 54
     }
   ]

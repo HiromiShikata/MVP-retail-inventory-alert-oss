@@ -147,7 +147,7 @@ describe("D1 product sales window", () => {
     vi.setSystemTime(new Date(`${asOf}T12:00:00Z`));
     const deps = new D1Deps(database, "T", true);
     const result = read === "detail" ? await deps.products.get("P") : (await deps.products.list())[0];
-    expect(result?.weeklySales).toEqual([0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2]);
+    expect(result?.weeklySales).toEqual(Array(12).fill(1));
     expect(result?.recent4WeeksSales).toBe(4);
     expect(result?.previous4WeeksSales).toBe(4);
   });

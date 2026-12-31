@@ -29,16 +29,6 @@ const normalize = (value: unknown) => {
   text = text.replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/gi, () => `UUID-${index++}`);
   return JSON.parse(text) as unknown;
 };
-const addNetTrendTerms = (value: unknown): unknown => {
-  if (Array.isArray(value)) return value.map(addNetTrendTerms);
-  if (!value || typeof value !== "object") return value;
-  const record = value as Record<string, unknown>;
-  const normalized = Object.fromEntries(Object.entries(record).map(([key, entry]) => [key, addNetTrendTerms(entry)]));
-  if (typeof record.id === "string" && typeof record.name === "string" && "department" in record && "condition" in record) {
-    normalized.netTrendTerm = record.name.includes("PS5") ? "サンプル商品A" : null;
-  }
-  return normalized;
-};
 const endpointKey = (path: string) => path.replaceAll("/", "_").replace(/^_/, "").replaceAll("?", "_").replaceAll("=", "-");
 
 describe("demandForecastEnabled=false golden D1 response bodies", () => {
@@ -109,7 +99,7 @@ describe("demandForecastEnabled=false golden D1 response bodies", () => {
       const actual = normalize(await invoke(path, typeof entry === "string" ? undefined : entry.clock));
       const file = Object.entries(golden).find(([name]) => basename(name, ".json") === fixture);
       expect(file).toBeDefined();
-      expect(actual).toEqual(addNetTrendTerms(JSON.parse(file![1])));
+      expect(actual).toEqual(JSON.parse(file![1]));
     }
   });
 });

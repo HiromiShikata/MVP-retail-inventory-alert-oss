@@ -9,7 +9,7 @@
     "price": 1200,
     "leadTimeDays": 7,
     "safetyStock": 26.99631092743181,
-    "targetStock": 156.1828892176146,
+    "targetStock": 162.51500766756422,
     "netTrendTerm": null,
     "tradeTerm": "新刊委託",
     "returnDeadline": "2026-12-25",
@@ -101,18 +101,18 @@
       168
     ],
     "weeklySales": [
-      42,
       48,
       48,
       48,
       48,
+      48,
       42,
       42,
       42,
       42,
       42,
       42,
-      48
+      42
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -140,7 +140,7 @@
     "price": 1900,
     "leadTimeDays": 7,
     "safetyStock": 26.09167490572653,
-    "targetStock": 127.4789260063454,
+    "targetStock": 132.44845218918022,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -211,17 +211,17 @@
       }
     ],
     "recent4WeeksSales": 132,
-    "previous4WeeksSales": 126,
+    "previous4WeeksSales": 132,
     "recentWeeklySales": [
       138,
       138,
       138,
-      156,
       150,
       150,
       150,
+      150,
+      132,
       126,
-      120,
       120,
       120,
       132
@@ -258,7 +258,7 @@
   },
   {
     "id": "P-003",
-    "name": "サンプル商品B",
+    "name": "中古 PS5 ソフト・冒険の島",
     "code": "U-003",
     "jan": "4900000000100",
     "department": "game",
@@ -266,8 +266,8 @@
     "price": 4400,
     "leadTimeDays": 7,
     "safetyStock": 32.06408585751772,
-    "targetStock": 176.44592271126922,
-    "netTrendTerm": "サンプル商品A",
+    "targetStock": 197.68023829478224,
+    "netTrendTerm": "PlayStation 5",
     "tradeTerm": "中古買取",
     "returnDeadline": null,
     "marketPrice": 3500,
@@ -358,7 +358,7 @@
       203
     ],
     "weeklySales": [
-      56,
+      63,
       63,
       56,
       56,
@@ -369,7 +369,7 @@
       49,
       56,
       49,
-      56
+      49
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -397,7 +397,7 @@
     "price": 9400,
     "leadTimeDays": 7,
     "safetyStock": 33.02630052796687,
-    "targetStock": 226.3571243655093,
+    "targetStock": 243.17818711369077,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -475,11 +475,11 @@
     "recent4WeeksSales": 266,
     "previous4WeeksSales": 273,
     "recentWeeklySales": [
+      287,
       294,
       294,
       294,
-      294,
-      280,
+      287,
       280,
       280,
       273,
@@ -489,7 +489,7 @@
       266
     ],
     "weeklySales": [
-      70,
+      77,
       77,
       70,
       70,
@@ -500,7 +500,7 @@
       63,
       70,
       70,
-      70
+      63
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -528,7 +528,7 @@
     "price": 800,
     "leadTimeDays": 7,
     "safetyStock": 28.884250731641018,
-    "targetStock": 258.6849458546904,
+    "targetStock": 230.35526501867076,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -602,20 +602,20 @@
     "previous4WeeksSales": 258,
     "recentWeeklySales": [
       270,
-      276,
+      270,
       282,
       282,
       276,
-      264,
+      270,
       258,
       258,
-      252,
+      258,
       258,
       258,
       258
     ],
     "weeklySales": [
-      60,
+      66,
       84,
       72,
       60,
@@ -626,7 +626,7 @@
       60,
       78,
       60,
-      66
+      60
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -654,7 +654,7 @@
     "price": 1600,
     "leadTimeDays": 7,
     "safetyStock": 30.666599964607666,
-    "targetStock": 302.97896586438264,
+    "targetStock": 276.01926582159865,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -725,7 +725,7 @@
       }
     ],
     "recent4WeeksSales": 312,
-    "previous4WeeksSales": 324,
+    "previous4WeeksSales": 318,
     "recentWeeklySales": [
       330,
       330,
@@ -734,14 +734,14 @@
       330,
       324,
       318,
-      324,
-      312,
+      318,
+      318,
       312,
       312,
       312
     ],
     "weeklySales": [
-      66,
+      72,
       90,
       90,
       84,
@@ -752,7 +752,7 @@
       66,
       78,
       84,
-      96
+      84
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -780,7 +780,7 @@
     "price": 3600,
     "leadTimeDays": 7,
     "safetyStock": 38.41513949066814,
-    "targetStock": 341.11802006857516,
+    "targetStock": 367.4551764887791,
     "netTrendTerm": null,
     "tradeTerm": "中古買取",
     "returnDeadline": null,
@@ -872,7 +872,7 @@
       420
     ],
     "weeklySales": [
-      105,
+      119,
       112,
       112,
       112,
@@ -883,7 +883,7 @@
       105,
       105,
       105,
-      119
+      105
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -911,7 +911,7 @@
     "price": 4500,
     "leadTimeDays": 7,
     "safetyStock": 8.259453072029961,
-    "targetStock": 32.90444211747851,
+    "targetStock": 32.832084545413196,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -965,14 +965,14 @@
     "previous4WeeksSales": 28,
     "recentWeeklySales": [
       32,
-      36,
+      34,
       38,
       38,
       36,
-      30,
+      32,
       28,
       28,
-      26,
+      28,
       30,
       30,
       30
@@ -1017,7 +1017,7 @@
     "price": 900,
     "leadTimeDays": 7,
     "safetyStock": 25.547684821224205,
-    "targetStock": 128.4883265551308,
+    "targetStock": 121.80640502635454,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -1092,15 +1092,15 @@
     "recentWeeklySales": [
       126,
       126,
-      132,
+      126,
       144,
       138,
       138,
-      126,
+      132,
+      114,
       114,
       108,
-      108,
-      120,
+      114,
       120
     ],
     "weeklySales": [
@@ -1143,7 +1143,7 @@
     "price": 2300,
     "leadTimeDays": 7,
     "safetyStock": 4.427472318415968,
-    "targetStock": 26.612063875397382,
+    "targetStock": 26.23284008809855,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -1199,13 +1199,13 @@
       30,
       29,
       28,
-      27,
+      28,
       27,
       27,
       27
     ],
     "weeklySales": [
-      7,
+      8,
       8,
       8,
       8,
@@ -1216,7 +1216,7 @@
       7,
       6,
       7,
-      8
+      7
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -1244,7 +1244,7 @@
     "price": 700,
     "leadTimeDays": 7,
     "safetyStock": 9.161167387862205,
-    "targetStock": 57.80789437927446,
+    "targetStock": 56.480068084223504,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -1311,7 +1311,7 @@
       58
     ],
     "weeklySales": [
-      16,
+      18,
       18,
       16,
       16,
@@ -1322,7 +1322,7 @@
       14,
       16,
       14,
-      16
+      14
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -1350,7 +1350,7 @@
     "price": 8400,
     "leadTimeDays": 7,
     "safetyStock": 34.15545226081826,
-    "targetStock": 310.826441585783,
+    "targetStock": 284.9835469785061,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -1430,19 +1430,19 @@
     "recentWeeklySales": [
       336,
       336,
-      350,
+      343,
       350,
       343,
       343,
+      329,
       322,
       322,
-      315,
       315,
       322,
       322
     ],
     "weeklySales": [
-      70,
+      77,
       98,
       98,
       77,
@@ -1453,7 +1453,7 @@
       70,
       91,
       91,
-      77
+      70
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -1481,7 +1481,7 @@
     "price": 1200,
     "leadTimeDays": 7,
     "safetyStock": 30.513710756852493,
-    "targetStock": 259.2778479238472,
+    "targetStock": 270.4907899555507,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -1552,23 +1552,23 @@
       }
     ],
     "recent4WeeksSales": 306,
-    "previous4WeeksSales": 312,
+    "previous4WeeksSales": 318,
     "recentWeeklySales": [
       318,
       318,
       318,
+      318,
       324,
       324,
       324,
-      324,
-      312,
-      300,
+      318,
+      306,
       300,
       300,
       306
     ],
     "weeklySales": [
-      60,
+      66,
       84,
       84,
       84,
@@ -1579,7 +1579,7 @@
       60,
       78,
       84,
-      90
+      84
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -1607,7 +1607,7 @@
     "price": 1900,
     "leadTimeDays": 7,
     "safetyStock": 31.593877114402197,
-    "targetStock": 293.6547045331714,
+    "targetStock": 306.49969371293014,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -1688,13 +1688,13 @@
       360,
       360,
       360,
-      354,
+      360,
       354,
       354,
       354
     ],
     "weeklySales": [
-      84,
+      96,
       96,
       90,
       90,
@@ -1705,7 +1705,7 @@
       90,
       84,
       90,
-      102
+      90
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -1733,8 +1733,8 @@
     "price": 4440,
     "leadTimeDays": 7,
     "safetyStock": 28.869860369122232,
-    "targetStock": 90.09158064617344,
-    "netTrendTerm": "サンプル商品A",
+    "targetStock": 99.09549247647709,
+    "netTrendTerm": "PlayStation 5",
     "tradeTerm": null,
     "returnDeadline": null,
     "marketPrice": null,
@@ -1811,11 +1811,11 @@
     "recent4WeeksSales": 77,
     "previous4WeeksSales": 84,
     "recentWeeklySales": [
-      98,
+      91,
       112,
       112,
       112,
-      98,
+      105,
       84,
       84,
       84,
@@ -1864,7 +1864,7 @@
     "price": 9400,
     "leadTimeDays": 7,
     "safetyStock": 30.440287390014287,
-    "targetStock": 143.43029986740285,
+    "targetStock": 153.26117966232403,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -1940,17 +1940,17 @@
       }
     ],
     "recent4WeeksSales": 154,
-    "previous4WeeksSales": 147,
+    "previous4WeeksSales": 154,
     "recentWeeklySales": [
       161,
       161,
       161,
-      182,
       175,
       175,
       175,
+      175,
+      154,
       147,
-      140,
       140,
       140,
       154
@@ -1995,7 +1995,7 @@
     "price": 800,
     "leadTimeDays": 7,
     "safetyStock": 26.28641084143247,
-    "targetStock": 171.74214042301432,
+    "targetStock": 153.81045230253187,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -2076,13 +2076,13 @@
       174,
       168,
       168,
-      156,
+      162,
       156,
       156,
       156
     ],
     "weeklySales": [
-      42,
+      48,
       48,
       48,
       42,
@@ -2093,7 +2093,7 @@
       36,
       36,
       42,
-      48
+      42
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -2121,7 +2121,7 @@
     "price": 1600,
     "leadTimeDays": 7,
     "safetyStock": 27.84449485308439,
-    "targetStock": 209.08538745006982,
+    "targetStock": 191.14202272714894,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -2208,7 +2208,7 @@
       204
     ],
     "weeklySales": [
-      54,
+      60,
       60,
       60,
       54,
@@ -2219,7 +2219,7 @@
       48,
       54,
       54,
-      54
+      48
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -2247,7 +2247,7 @@
     "price": 6900,
     "leadTimeDays": 7,
     "safetyStock": 33.698292520247854,
-    "targetStock": 249.93388021050146,
+    "targetStock": 268.7478091884492,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -2326,20 +2326,20 @@
     "previous4WeeksSales": 301,
     "recentWeeklySales": [
       315,
-      322,
+      315,
       329,
       329,
       322,
-      308,
+      315,
       301,
       301,
-      294,
+      301,
       301,
       301,
       301
     ],
     "weeklySales": [
-      70,
+      77,
       98,
       84,
       70,
@@ -2350,7 +2350,7 @@
       70,
       91,
       70,
-      77
+      70
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -2378,7 +2378,7 @@
     "price": 4500,
     "leadTimeDays": 7,
     "safetyStock": 10.222199988202556,
-    "targetStock": 92.24724709351383,
+    "targetStock": 92.00642194053289,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -2429,7 +2429,7 @@
       }
     ],
     "recent4WeeksSales": 104,
-    "previous4WeeksSales": 108,
+    "previous4WeeksSales": 106,
     "recentWeeklySales": [
       110,
       110,
@@ -2438,14 +2438,14 @@
       110,
       108,
       106,
-      108,
-      104,
+      106,
+      106,
       104,
       104,
       104
     ],
     "weeklySales": [
-      22,
+      24,
       30,
       30,
       28,
@@ -2456,7 +2456,7 @@
       22,
       26,
       28,
-      32
+      28
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -2484,7 +2484,7 @@
     "price": 900,
     "leadTimeDays": 7,
     "safetyStock": 26.99631092743181,
-    "targetStock": 170.4482072701881,
+    "targetStock": 161.13668270252342,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -2571,18 +2571,18 @@
       168
     ],
     "weeklySales": [
-      42,
       48,
       48,
       48,
       48,
+      48,
       42,
       42,
       42,
       42,
       42,
       42,
-      48
+      42
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -2610,7 +2610,7 @@
     "price": 2300,
     "leadTimeDays": 7,
     "safetyStock": 4.069586165926564,
-    "targetStock": 13.715343200250224,
+    "targetStock": 13.55045846462076,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -2658,11 +2658,11 @@
     "recent4WeeksSales": 11,
     "previous4WeeksSales": 11,
     "recentWeeklySales": [
-      14,
-      15,
-      15,
-      15,
       13,
+      15,
+      15,
+      15,
+      14,
       12,
       12,
       11,
@@ -2711,7 +2711,7 @@
     "price": 700,
     "leadTimeDays": 7,
     "safetyStock": 8.515894940408069,
-    "targetStock": 41.502514194377056,
+    "targetStock": 40.60213500878485,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -2766,15 +2766,15 @@
     "recentWeeklySales": [
       42,
       42,
-      44,
+      42,
       48,
       46,
       46,
-      42,
+      44,
+      38,
       38,
       36,
-      36,
-      40,
+      38,
       40
     ],
     "weeklySales": [
@@ -2817,7 +2817,7 @@
     "price": 8400,
     "leadTimeDays": 7,
     "safetyStock": 30.99230622891178,
-    "targetStock": 199.35617615967305,
+    "targetStock": 183.62988061668986,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -2903,13 +2903,13 @@
       210,
       203,
       196,
-      189,
+      196,
       189,
       189,
       189
     ],
     "weeklySales": [
-      49,
+      56,
       56,
       56,
       56,
@@ -2920,7 +2920,7 @@
       49,
       42,
       49,
-      56
+      49
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -2948,7 +2948,7 @@
     "price": 1200,
     "leadTimeDays": 7,
     "safetyStock": 27.92616600772154,
-    "targetStock": 176.50977095489682,
+    "targetStock": 183.79264041934442,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -3035,18 +3035,18 @@
       192
     ],
     "weeklySales": [
+      60,
       54,
       54,
       54,
       54,
-      54,
       48,
       48,
       48,
       48,
       48,
       48,
-      54
+      48
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -3074,7 +3074,7 @@
     "price": 1900,
     "leadTimeDays": 7,
     "safetyStock": 28.815004391856615,
-    "targetStock": 218.5040308398912,
+    "targetStock": 227.80169473053598,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -3148,20 +3148,20 @@
     "previous4WeeksSales": 252,
     "recentWeeklySales": [
       264,
-      276,
+      270,
       276,
       276,
       270,
+      258,
       252,
       252,
       252,
-      246,
       252,
       252,
       252
     ],
     "weeklySales": [
-      60,
+      66,
       84,
       66,
       60,
@@ -3172,7 +3172,7 @@
       60,
       72,
       60,
-      66
+      60
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -3200,8 +3200,8 @@
     "price": 4440,
     "leadTimeDays": 7,
     "safetyStock": 35.59932921632791,
-    "targetStock": 277.19364593752823,
-    "netTrendTerm": "サンプル商品A",
+    "targetStock": 312.72505401649306,
+    "netTrendTerm": "PlayStation 5",
     "tradeTerm": null,
     "returnDeadline": null,
     "marketPrice": null,
@@ -3276,23 +3276,23 @@
       }
     ],
     "recent4WeeksSales": 357,
-    "previous4WeeksSales": 364,
+    "previous4WeeksSales": 371,
     "recentWeeklySales": [
       371,
       371,
       371,
+      371,
       378,
       378,
       378,
-      378,
-      364,
-      350,
+      371,
+      357,
       350,
       350,
       357
     ],
     "weeklySales": [
-      70,
+      77,
       98,
       98,
       98,
@@ -3303,7 +3303,7 @@
       70,
       91,
       98,
-      105
+      98
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -3331,7 +3331,7 @@
     "price": 9400,
     "leadTimeDays": 7,
     "safetyStock": 36.8595233001359,
-    "targetStock": 328.91060308033093,
+    "targetStock": 354.32098224876046,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -3417,13 +3417,13 @@
       420,
       420,
       420,
-      413,
+      420,
       413,
       413,
       413
     ],
     "weeklySales": [
-      98,
+      112,
       112,
       105,
       105,
@@ -3434,7 +3434,7 @@
       105,
       98,
       105,
-      119
+      105
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -3462,7 +3462,7 @@
     "price": 800,
     "leadTimeDays": 7,
     "safetyStock": 24.493885061607532,
-    "targetStock": 73.95175791005208,
+    "targetStock": 67.85462338278434,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -3588,7 +3588,7 @@
     "price": 1600,
     "leadTimeDays": 7,
     "safetyStock": 25.135541473706393,
-    "targetStock": 121.96424930545176,
+    "targetStock": 112.3779313648445,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -3663,13 +3663,13 @@
     "recentWeeklySales": [
       114,
       114,
-      132,
+      126,
       132,
       126,
       126,
+      108,
       102,
       102,
-      96,
       96,
       108,
       108
@@ -3714,7 +3714,7 @@
     "price": 6900,
     "leadTimeDays": 7,
     "safetyStock": 32.06408585751772,
-    "targetStock": 184.42392288633965,
+    "targetStock": 197.68023829478224,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -3806,7 +3806,7 @@
       203
     ],
     "weeklySales": [
-      56,
+      63,
       63,
       56,
       56,
@@ -3817,7 +3817,7 @@
       49,
       56,
       49,
-      56
+      49
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -3845,7 +3845,7 @@
     "price": 4500,
     "leadTimeDays": 7,
     "safetyStock": 9.281498284361465,
-    "targetStock": 63.87429176090875,
+    "targetStock": 63.71400757571631,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -3912,7 +3912,7 @@
       68
     ],
     "weeklySales": [
-      18,
+      20,
       20,
       20,
       18,
@@ -3923,7 +3923,7 @@
       16,
       18,
       18,
-      18
+      16
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -3951,7 +3951,7 @@
     "price": 900,
     "leadTimeDays": 7,
     "safetyStock": 28.347256354755547,
-    "targetStock": 225.80251624030205,
+    "targetStock": 212.9856100138008,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -4024,11 +4024,11 @@
     "recent4WeeksSales": 234,
     "previous4WeeksSales": 240,
     "recentWeeklySales": [
-      252,
-      258,
-      258,
-      258,
       246,
+      258,
+      258,
+      258,
+      252,
       240,
       240,
       240,
@@ -4038,7 +4038,7 @@
       234
     ],
     "weeklySales": [
-      60,
+      66,
       72,
       60,
       60,
@@ -4049,7 +4049,7 @@
       54,
       60,
       60,
-      66
+      60
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -4077,7 +4077,7 @@
     "price": 2300,
     "leadTimeDays": 7,
     "safetyStock": 4.989116141737224,
-    "targetStock": 43.738160506655724,
+    "targetStock": 43.07578367990497,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -4133,13 +4133,13 @@
       52,
       52,
       49,
-      48,
+      49,
       48,
       48,
       49
     ],
     "weeklySales": [
-      10,
+      11,
       14,
       14,
       14,
@@ -4150,7 +4150,7 @@
       10,
       13,
       14,
-      13
+      12
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -4178,7 +4178,7 @@
     "price": 700,
     "leadTimeDays": 7,
     "safetyStock": 10.468400524029807,
-    "targetStock": 102.58325400190739,
+    "targetStock": 100.06895279035243,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -4239,13 +4239,13 @@
       120,
       120,
       120,
-      116,
+      118,
       116,
       116,
       116
     ],
     "weeklySales": [
-      28,
+      32,
       30,
       30,
       30,
@@ -4256,7 +4256,7 @@
       28,
       28,
       30,
-      34
+      30
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -4284,7 +4284,7 @@
     "price": 8400,
     "leadTimeDays": 7,
     "safetyStock": 39.04269564165694,
-    "targetStock": 429.44666781539695,
+    "targetStock": 392.98036272224545,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -4376,7 +4376,7 @@
       455
     ],
     "weeklySales": [
-      112,
+      126,
       119,
       119,
       119,
@@ -4387,7 +4387,7 @@
       112,
       119,
       112,
-      126
+      112
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -4415,7 +4415,7 @@
     "price": 1200,
     "leadTimeDays": 7,
     "safetyStock": 24.86180274520601,
-    "targetStock": 100.19898003318471,
+    "targetStock": 103.8916541219804,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -4489,15 +4489,15 @@
     "previous4WeeksSales": 90,
     "recentWeeklySales": [
       102,
-      108,
+      102,
       120,
       120,
       114,
-      102,
+      108,
       90,
       90,
-      84,
-      96,
+      90,
+      90,
       96,
       96
     ],
@@ -4541,7 +4541,7 @@
     "price": 1900,
     "leadTimeDays": 7,
     "safetyStock": 26.40459734602685,
-    "targetStock": 139.6612012595286,
+    "targetStock": 145.21250729078233,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -4611,8 +4611,8 @@
         "targetStock": 63
       }
     ],
-    "recent4WeeksSales": 144,
-    "previous4WeeksSales": 162,
+    "recent4WeeksSales": 138,
+    "previous4WeeksSales": 168,
     "recentWeeklySales": [
       156,
       156,
@@ -4621,14 +4621,14 @@
       168,
       168,
       168,
-      162,
+      168,
+      144,
       138,
       138,
-      138,
-      144
+      138
     ],
     "weeklySales": [
-      24,
+      30,
       42,
       42,
       42,
@@ -4639,7 +4639,7 @@
       18,
       36,
       42,
-      48
+      42
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -4667,8 +4667,8 @@
     "price": 4440,
     "leadTimeDays": 7,
     "safetyStock": 32.58052700900846,
-    "targetStock": 189.4974063666382,
-    "netTrendTerm": "サンプル商品A",
+    "targetStock": 212.57525749575947,
+    "netTrendTerm": "PlayStation 5",
     "tradeTerm": null,
     "returnDeadline": null,
     "marketPrice": null,
@@ -4759,18 +4759,18 @@
       224
     ],
     "weeklySales": [
+      70,
       63,
       63,
       63,
       63,
-      63,
       56,
       56,
       56,
       56,
       56,
       56,
-      63
+      56
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -4798,7 +4798,7 @@
     "price": 9400,
     "leadTimeDays": 7,
     "safetyStock": 33.617505123832714,
-    "targetStock": 245.0145519173845,
+    "targetStock": 263.40749577553856,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -4877,20 +4877,20 @@
     "previous4WeeksSales": 294,
     "recentWeeklySales": [
       308,
-      322,
+      315,
       322,
       322,
       315,
+      301,
       294,
       294,
       294,
-      287,
       294,
       294,
       294
     ],
     "weeklySales": [
-      70,
+      77,
       98,
       77,
       70,
@@ -4901,7 +4901,7 @@
       70,
       84,
       70,
-      77
+      70
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -4929,7 +4929,7 @@
     "price": 800,
     "leadTimeDays": 7,
     "safetyStock": 26.99631092743181,
-    "targetStock": 179.99872066397134,
+    "targetStock": 161.13668270252342,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -5016,18 +5016,18 @@
       168
     ],
     "weeklySales": [
-      42,
       48,
       48,
       48,
       48,
+      48,
       42,
       42,
       42,
       42,
       42,
       42,
-      48
+      42
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -5055,7 +5055,7 @@
     "price": 1600,
     "leadTimeDays": 7,
     "safetyStock": 30.955946089419864,
-    "targetStock": 314.2833251443472,
+    "targetStock": 286.23310741739925,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -5136,13 +5136,13 @@
       342,
       336,
       330,
-      330,
+      336,
       330,
       330,
       330
     ],
     "weeklySales": [
-      66,
+      78,
       90,
       90,
       90,
@@ -5153,7 +5153,7 @@
       84,
       78,
       84,
-      96
+      84
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -5181,7 +5181,7 @@
     "price": 6900,
     "leadTimeDays": 7,
     "safetyStock": 38.429849971856456,
-    "targetStock": 355.6483532398689,
+    "targetStock": 383.2484650194539,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -5273,10 +5273,10 @@
       448
     ],
     "weeklySales": [
-      105,
       119,
       119,
       119,
+      119,
       112,
       112,
       112,
@@ -5284,7 +5284,7 @@
       112,
       112,
       112,
-      126
+      112
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -5312,7 +5312,7 @@
     "price": 4500,
     "leadTimeDays": 7,
     "safetyStock": 8.378513824568797,
-    "targetStock": 37.54494295385976,
+    "targetStock": 37.45931045494817,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -5367,13 +5367,13 @@
     "recentWeeklySales": [
       38,
       38,
-      44,
+      42,
       44,
       42,
       42,
+      36,
       34,
       34,
-      32,
       32,
       36,
       36
@@ -5418,7 +5418,7 @@
     "price": 900,
     "leadTimeDays": 7,
     "safetyStock": 26.7594720456317,
-    "targetStock": 148.98453448717558,
+    "targetStock": 141.05085287874655,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -5488,21 +5488,21 @@
         "targetStock": 61
       }
     ],
-    "recent4WeeksSales": 144,
-    "previous4WeeksSales": 150,
+    "recent4WeeksSales": 138,
+    "previous4WeeksSales": 156,
     "recentWeeklySales": [
       150,
       150,
       150,
-      156,
-      162,
-      162,
-      162,
       150,
+      162,
+      162,
+      162,
+      156,
+      138,
       132,
       132,
-      132,
-      144
+      138
     ],
     "weeklySales": [
       24,
@@ -5516,7 +5516,7 @@
       18,
       36,
       42,
-      48
+      42
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -5544,7 +5544,7 @@
     "price": 2300,
     "leadTimeDays": 7,
     "safetyStock": 4.57098279825652,
-    "targetStock": 29.406329853026612,
+    "targetStock": 28.981794005936525,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -5606,7 +5606,7 @@
       30
     ],
     "weeklySales": [
-      8,
+      9,
       9,
       9,
       8,
@@ -5617,7 +5617,7 @@
       7,
       8,
       8,
-      8
+      7
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -5645,7 +5645,7 @@
     "price": 700,
     "leadTimeDays": 7,
     "safetyStock": 9.449085451585182,
-    "targetStock": 72.72226276841786,
+    "targetStock": 70.99520333793359,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -5698,11 +5698,11 @@
     "recent4WeeksSales": 78,
     "previous4WeeksSales": 80,
     "recentWeeklySales": [
-      84,
-      86,
-      86,
-      86,
       82,
+      86,
+      86,
+      86,
+      84,
       80,
       80,
       80,
@@ -5712,7 +5712,7 @@
       78
     ],
     "weeklySales": [
-      20,
+      22,
       24,
       20,
       20,
@@ -5723,7 +5723,7 @@
       18,
       20,
       20,
-      22
+      20
     ],
     "weeklySalesStartDates": [
       "2026-09-28",
@@ -5751,7 +5751,7 @@
     "price": 8400,
     "leadTimeDays": 7,
     "safetyStock": 34.92381299216056,
-    "targetStock": 328.99905204443763,
+    "targetStock": 301.53048575933485,
     "netTrendTerm": null,
     "tradeTerm": null,
     "returnDeadline": null,
@@ -5837,13 +5837,13 @@
       364,
       364,
       343,
-      336,
+      343,
       336,
       336,
       343
     ],
     "weeklySales": [
-      70,
+      77,
       98,
       98,
       98,
@@ -5854,7 +5854,7 @@
       70,
       91,
       98,
-      91
+      84
     ],
     "weeklySalesStartDates": [
       "2026-09-28",

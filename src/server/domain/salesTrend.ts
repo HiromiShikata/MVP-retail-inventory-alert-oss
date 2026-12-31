@@ -1,4 +1,5 @@
-export const RECENT_SALES_WINDOW_DAYS = 28;
+export { RECENT_SALES_WINDOW_DAYS, recentSalesWindowBounds } from "./salesWindow";
+import { recentSalesWindowBounds } from "./salesWindow";
 const DAY_MILLISECONDS = 86400000;
 
 type Sale = { soldOn: string; quantity: number; amount?: number | null };
@@ -12,15 +13,13 @@ const addDays = (isoDate: string, days: number): string => new Date(dateAtUtcMid
 const sum = (sales: readonly Sale[]): number => sales.reduce((total, sale) => total + sale.quantity, 0);
 
 export const recentSalesSum = (sales: readonly Sale[], asOfDate: string): number => {
-  const startDate = addDays(asOfDate, -(RECENT_SALES_WINDOW_DAYS - 1));
-  const endDate = asOfDate.slice(0, 10);
+  const { startDate, endDate } = recentSalesWindowBounds(asOfDate);
   return sum(sales.filter((sale) => sale.soldOn.slice(0, 10) >= startDate && sale.soldOn.slice(0, 10) <= endDate));
 };
 
 export const previousRecentSalesSum = (sales: readonly Sale[], asOfDate: string): number => {
-  const recentStart = addDays(asOfDate, -(RECENT_SALES_WINDOW_DAYS - 1));
-  const previousStart = addDays(recentStart, -RECENT_SALES_WINDOW_DAYS);
-  const previousSales = sales.filter((sale) => sale.soldOn.slice(0, 10) >= previousStart && sale.soldOn.slice(0, 10) < recentStart);
+  const { previousStartDate, previousEndDate } = recentSalesWindowBounds(asOfDate);
+  const previousSales = sales.filter((sale) => sale.soldOn.slice(0, 10) >= previousStartDate && sale.soldOn.slice(0, 10) <= previousEndDate);
   return sum(previousSales);
 };
 
@@ -31,7 +30,8 @@ export const recentSalesWeeklySeries = (sales: readonly Sale[], asOfDate: string
   const asOf = asOfDate.slice(0, 10);
   if (recentSalesWeekBoundsCache?.asOf !== asOf) {
     recentSalesWeekBoundsCache = { asOf, weeks: Array.from({ length: 12 }, (_, index) => {
-      const startDate = addDays(asOf, -104 + index * 7);
+      const endDate = addDays(asOf, -1);
+      const startDate = addDays(endDate, -104 + index * 7);
       return { startDate, endDate: addDays(startDate, 27) };
     }) };
   }
