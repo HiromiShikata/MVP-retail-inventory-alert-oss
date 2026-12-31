@@ -8,7 +8,7 @@ import {
   trendCorrection,
   weekStartOf,
 } from "./salesTrend";
-import { regularDemandForecast } from "./demandPlanning";
+import { regularDemandDaysByMonth, regularDemandForecast } from "./demandPlanning";
 
 describe("sales trend constants and windows", () => {
   it("uses a 28-day recent-sales window", () => {
@@ -215,5 +215,18 @@ describe("regularDemandForecast", () => {
     },
   ])("$name", ({ sales, weekStates, asOfDate, expected }) => {
     expect(regularDemandForecast(sales, new Set(weekStates.filter((week) => week.state === "sale").map((week) => week.weekStart)), asOfDate)?.dailyDemand ?? null).toBe(expected);
+  });
+});
+
+describe("regularDemandDaysByMonth", () => {
+  it.each([
+    { name: "drops an excluded stockout day from the days used for the trend", stockoutDays: ["2026-12-20"], expectedDayCount: 23, expectedHasStockoutDay: false },
+    { name: "keeps every elapsed day when no stockout day is excluded", stockoutDays: [], expectedDayCount: 24, expectedHasStockoutDay: true },
+  ])("$name", ({ stockoutDays, expectedDayCount, expectedHasStockoutDay }) => {
+    const sales = [{ soldOn: "2026-12-01", quantity: 3 }, { soldOn: "2026-12-20", quantity: 7 }];
+    const days = regularDemandDaysByMonth(sales, new Set(), "2026-12-24", stockoutDays).flat();
+
+    expect(days).toHaveLength(expectedDayCount);
+    expect(days.includes("2026-12-20")).toBe(expectedHasStockoutDay);
   });
 });

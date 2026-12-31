@@ -362,7 +362,7 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
         const costByProduct = new Map(
           (await deps.purchaseCosts.list()).filter((cost) => cost.arrivedOn <= asOf).map((cost) => [cost.productId, cost.unitCost]),
         );
-        const products = productsAsOf(productRows, read!.stocks, read!.sales, asOf, read!.allSales, read!.latestIngestedSoldOn, demandForecastEnabled ? read!.googleTrendRows : [], demandForecastEnabled ? read!.categoryTerms : [], demandForecastEnabled).map((product) => ({
+        const products = productsAsOf(productRows, read!.stocks, read!.sales, asOf, read!.allSales, read!.latestIngestedSoldOn, demandForecastEnabled ? read!.googleTrendRows : [], demandForecastEnabled ? read!.categoryTerms : [], demandForecastEnabled, demandForecastEnabled ? read!.stockoutDays : []).map((product) => ({
           ...product,
           ...plans.get(product.id),
           unitCost: costByProduct.get(product.id) ?? null,

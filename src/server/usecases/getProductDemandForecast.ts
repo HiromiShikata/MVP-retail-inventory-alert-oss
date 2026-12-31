@@ -5,6 +5,7 @@ import type { Product, Sale } from "../domain/types";
 import { NotFoundError } from "../domain/errors";
 import type { Deps, GoogleTrendRow } from "./ports";
 import { googleTrendsSearchTermOf } from "../domain/googleTrendsTerm";
+import { allStoreStockoutDays } from "./allStoreStockoutDays";
 
 const productWeekStates = (sales: readonly Sale[], product: Product, asOfDate: string) => {
   const grouped = new Map<string, { quantity: number; amount: number | null }>();
@@ -46,15 +47,7 @@ export const getProductDemandForecast = async (deps: Pick<Deps, "products" | "sa
   const term = googleTrendsSearchTermOf({ netTrendTerm: product.netTrendTerm, category: product.department }, categoryTerms);
   const trendRows = term === null ? [] : await deps.googleTrends.listByTerm(term);
   const windowedSales = salesWithinWindow(sales, asOfDate);
-  const stores = new Set(windowedSales.map((sale) => sale.storeId));
-  const stockoutStoresByDay = new Map<string, Set<string>>();
-  for (const row of stockouts) {
-    if (row.productId !== productId || !stores.has(row.storeId)) continue;
-    const dates = stockoutStoresByDay.get(row.date) ?? new Set<string>();
-    dates.add(row.storeId);
-    stockoutStoresByDay.set(row.date, dates);
-  }
-  const excludedDays = [...stockoutStoresByDay].filter(([, ids]) => ids.size === stores.size).map(([date]) => date);
+  const excludedDays = allStoreStockoutDays(windowedSales, stockouts).get(productId) ?? [];
   const annualDaily = forecastDailyDemand(monthlyDailyRates(windowedSales, asOfDate, excludedDays)).dailyDemand;
   const weekStates = productWeekStates(windowedSales, product, asOfDate);
   const saleWeeks = new Set(weekStates.filter((week) => week.state === "sale").map((week) => week.weekStart));
