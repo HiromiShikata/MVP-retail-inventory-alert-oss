@@ -908,7 +908,7 @@ describe("D1-backed one-year forecast pinning", () => {
   it("pins alert demand, reorder point, stock days, and both four-week totals", async () => {
     const response = await handleApi(request("/api/alerts?storeId=S-PIN&asOf=2026-12-20"), createDeps({ DB: database, ASSETS: { fetch: async () => new Response() } }, tenantId), undefined, true, false, true);
     const alert = (await response.json() as Record<string, unknown>[])[0];
-    expect(alert).toMatchObject({ recent4WeeksSales: 17, previous4WeeksSales: 18, stockDays: null, reorderBreakdown: { dailyDemand: 0.1726135355162042, reorderPoint: 10.800780750963877, safetyStock: 8.384191253737018, targetStock: 12.009075499577307 } });
+    expect(alert).toMatchObject({ recent4WeeksSales: 19, previous4WeeksSales: 7, stockDays: null, reorderBreakdown: { dailyDemand: 0.1726135355162042, reorderPoint: 10.800780750963877, safetyStock: 8.384191253737018, targetStock: 12.009075499577307 } });
   });
 
   it("matches product target stock to the alert target for trend-corrected sale weeks", async () => {

@@ -1,6 +1,7 @@
 /** @vitest-environment node */
 import { describe, expect, it } from "vitest";
 import type { Alert, Product, Sale, Stock } from "../../domain/types";
+import { demandRowsOf } from "../../domain/demandPlanning";
 import { MemoryDeps } from "./index";
 
 const product: Product = {
@@ -58,6 +59,21 @@ const sale = (storeId: string, productId: string, quantity: number): Sale => ({
 });
 
 describe("MemoryDeps", () => {
+  it("lists demand sales with as-of-day sales excluded from the recent four-week window", async () => {
+    const deps = new MemoryDeps();
+    const asOfDate = "2026-12-28";
+    const sales: Sale[] = [
+      { storeId: "S-1", productId: "P-1", soldOn: "2026-12-27", quantity: 2 },
+      { storeId: "S-1", productId: "P-1", soldOn: asOfDate, quantity: 9 },
+    ];
+    deps.salesData.push(...sales);
+
+    const demandRows = await deps.sales.listDemandSales(asOfDate);
+
+    expect(demandRows).toEqual(demandRowsOf(sales, asOfDate, true));
+    expect(demandRows.reduce((total, row) => total + row.recent4, 0)).toBe(2);
+  });
+
   it("returns base products without metric fields", async () => {
     const deps = new MemoryDeps();
     deps.productsData.push(product);

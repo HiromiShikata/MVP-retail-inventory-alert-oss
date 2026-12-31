@@ -35,6 +35,22 @@ describe("demand forecast feature flag at the HTTP boundary", () => {
     }
   });
 
+  it("excludes as-of-day sales from the recent four-week alert window when enabled", async () => {
+    const deps = new MemoryDeps();
+    deps.productsData.push({ id: "P-1", name: "Product", code: "C-1", jan: "J-1", department: "books", condition: "new", price: 100, leadTimeDays: 7, safetyStock: 0, targetStock: 0 });
+    deps.salesData.push(
+      { storeId: "S-1", productId: "P-1", soldOn: "2026-12-27", quantity: 2 },
+      { storeId: "S-1", productId: "P-1", soldOn: "2026-12-28", quantity: 9 },
+    );
+    deps.alertsData.push({ id: "A-1", kind: "return-deadline", productId: "P-1", storeId: "S-1", status: "open" as never, createdAt: "2026-12-27T00:00:00Z" });
+
+    const response = await handleApi(request("/api/alerts?asOf=2026-12-28"), deps, undefined, true, false, true);
+    const alerts = await response.json() as Array<{ recent4WeeksSales?: number }>;
+
+    expect(response.status).toBe(200);
+    expect(alerts[0]?.recent4WeeksSales).toBe(2);
+  });
+
   it("keeps the origin behavior when disabled and serves the feature when enabled", async () => {
     const deps = scopeDeps(new MemoryDeps("A"), access());
 
