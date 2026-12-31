@@ -95,7 +95,8 @@ describe("demandForecastEnabled=false derived read values", () => {
     await database.prepare(buildUserUpsertSql("derived-owner", "Derived owner", await hashPassword("derived-owner-password"), "owner", tenantId, ["OU-T-SAMPLE"])).run();
     await database.prepare(buildUserUpsertSql("derived-store-user", "Derived store user", await hashPassword("derived-store-user-password"), "scoped-admin", tenantId, ["OU-S-001"])).run();
     for (const [role, userId, password] of [["owner", "derived-owner", "derived-owner-password"], ["store-user", "derived-store-user", "derived-store-user-password"]] as const) {
-      const login = await worker.fetch(request("/api/auth/login", { method: "POST", body: JSON.stringify({ userId, password }), headers: { "content-type": "application/json" } }), { DB: database, ASSETS: { fetch: async () => new Response() } });
+      const allowLogin = { limit: async () => ({ success: true }) };
+      const login = await worker.fetch(request("/api/auth/login", { method: "POST", body: JSON.stringify({ userId, password }), headers: { "content-type": "application/json" } }), { DB: database, ASSETS: { fetch: async () => new Response() }, LOGIN_IP_USER_LIMITER: allowLogin, LOGIN_IP_LIMITER: allowLogin });
       expect(login.status).toBe(200);
       cookies.set(role, login.headers.get("set-cookie")!.split(";")[0]);
     }

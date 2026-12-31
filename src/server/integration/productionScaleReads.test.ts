@@ -29,7 +29,8 @@ const applySalesReadModelBackfills = async (database: D1Database) => {
 
 describe("production-scale derived reads", () => {
   const database = env.DB;
-  const workerEnv = { DB: database, ASSETS: { fetch: async () => new Response() }, DEMAND_FORECAST_ENABLED: "true" };
+  const allowLogin = { limit: async () => ({ success: true }) };
+  const workerEnv = { DB: database, ASSETS: { fetch: async () => new Response() }, DEMAND_FORECAST_ENABLED: "true", LOGIN_IP_USER_LIMITER: allowLogin, LOGIN_IP_LIMITER: allowLogin };
   let cookie = "";
   beforeAll(async () => {
     await applyMigrations(database);

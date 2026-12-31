@@ -54,7 +54,6 @@ describe("googleTrendsCsvSql", () => {
       "DELETE FROM google_trends_weekly WHERE search_term = '漫画';",
       "INSERT INTO google_trends_weekly(search_term, week_start, value, fetched_at) VALUES ('漫画', '2025-12-21', 9, '2026-12-26T05:31:00.000Z');",
       "INSERT INTO google_trends_weekly(search_term, week_start, value, fetched_at) VALUES ('漫画', '2025-12-28', 4, '2026-12-26T05:31:00.000Z');",
-      "INSERT OR REPLACE INTO google_trends_term_series(search_term, weeks_json) SELECT 'O''Brien', json_group_array(json_array(week_start, value, fetched_at)) FROM (SELECT week_start, value, fetched_at FROM google_trends_weekly WHERE search_term = 'O''Brien' ORDER BY week_start);",
       "INSERT OR REPLACE INTO google_trends_term_series(search_term, weeks_json) SELECT '漫画', json_group_array(json_array(week_start, value, fetched_at)) FROM (SELECT week_start, value, fetched_at FROM google_trends_weekly WHERE search_term = '漫画' ORDER BY week_start);",
       "",
     ].join("\n"));

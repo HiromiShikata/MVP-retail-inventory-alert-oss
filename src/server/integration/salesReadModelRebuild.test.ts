@@ -69,7 +69,8 @@ describe("sales read model rebuild", () => {
     await rebuildSalesProductYear("P-REBUILD-B", "2028");
     await database.prepare("DELETE FROM sales_product_year WHERE product_id=? AND tenant_id=? AND year=?").bind("P-REBUILD-D", tenantId, "2028").run();
     await database.prepare(buildUserUpsertSql("sales-read-model-user", "Sales read model", await hashPassword("sales-read-model-password"), "owner", tenantId, ["OU-T-SAMPLE"])).run();
-    const login = await worker.fetch(request("/api/auth/login", { method: "POST", body: JSON.stringify({ userId: "sales-read-model-user", password: "sales-read-model-password" }), headers: { "content-type": "application/json" } }), { DB: database, ASSETS: { fetch: async () => new Response() }, DEMAND_FORECAST_ENABLED: "true" });
+    const allowLogin = { limit: async () => ({ success: true }) };
+    const login = await worker.fetch(request("/api/auth/login", { method: "POST", body: JSON.stringify({ userId: "sales-read-model-user", password: "sales-read-model-password" }), headers: { "content-type": "application/json" } }), { DB: database, ASSETS: { fetch: async () => new Response() }, DEMAND_FORECAST_ENABLED: "true", LOGIN_IP_USER_LIMITER: allowLogin, LOGIN_IP_LIMITER: allowLogin });
     cookie = login.headers.get("set-cookie")!.split(";")[0];
   });
 

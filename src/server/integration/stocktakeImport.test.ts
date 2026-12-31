@@ -52,7 +52,8 @@ describe("D1 imports through the router", () => {
     ]);
     await database.prepare("INSERT INTO sales_daily_weekday(store_id,product_id,sold_on,quantity,tenant_id) VALUES(?,?,?,?,?)").bind("S-STOCKTAKE", "P-STOCKTAKE", "2026-12-24", 4, tenantId).run();
     await database.prepare(buildUserUpsertSql("stocktake-owner", "Test owner", await hashPassword("stocktake-password"), "owner", tenantId)).run();
-    const login = await worker.fetch(request("/api/auth/login", { method: "POST", body: JSON.stringify({ userId: "stocktake-owner", password: "stocktake-password" }), headers: { "content-type": "application/json" } }), { ...env, DB: database, ASSETS: { fetch: async () => new Response() } });
+    const allowLogin = { limit: async () => ({ success: true }) };
+    const login = await worker.fetch(request("/api/auth/login", { method: "POST", body: JSON.stringify({ userId: "stocktake-owner", password: "stocktake-password" }), headers: { "content-type": "application/json" } }), { ...env, DB: database, ASSETS: { fetch: async () => new Response() }, LOGIN_IP_USER_LIMITER: allowLogin, LOGIN_IP_LIMITER: allowLogin });
     expect(login.status).toBe(200);
     cookie = login.headers.get("set-cookie")!.split(";")[0];
   });

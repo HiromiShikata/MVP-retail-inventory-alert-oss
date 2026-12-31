@@ -222,7 +222,8 @@ describe("D1 backend integration", () => {
   it("logs in through the worker, accesses alerts, and rejects the cookie after logout", async () => {
     const passwordHash = await hashPassword("integration-secret");
     await database.prepare(buildUserUpsertSql("integration-staff", "統合担当者", passwordHash, "owner", "T-SAMPLE", ["OU-T-SAMPLE"])).run();
-    const environment = { DB: database, ASSETS: { fetch: async () => new Response() } };
+    const allowLogin = { limit: async () => ({ success: true }) };
+    const environment = { DB: database, ASSETS: { fetch: async () => new Response() }, LOGIN_IP_USER_LIMITER: allowLogin, LOGIN_IP_LIMITER: allowLogin };
     const login = await worker.fetch(request("/api/auth/login", { method: "POST", body: JSON.stringify({ userId: "integration-staff", password: "integration-secret" }), headers: { "content-type": "application/json" } }), environment);
     expect(login.status).toBe(200);
     const cookie = login.headers.get("set-cookie")!.split(";")[0];

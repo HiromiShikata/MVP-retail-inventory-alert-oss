@@ -122,7 +122,8 @@ describe("production-scale sales transfer", () => {
     const stores = (await database.prepare("SELECT id FROM stores WHERE tenant_id=? ORDER BY id").bind(tenantId).all<{ id: string }>()).results;
     expect(stores).toHaveLength(7);
     await database.prepare(buildUserUpsertSql("production-scale-sales-user", "Production scale sales", await hashPassword("production-scale-sales-password"), "scoped-admin", tenantId, stores.map((store: { id: string }) => store.id))).run();
-    const login = await worker.fetch(request("/api/auth/login", { method: "POST", body: JSON.stringify({ userId: "production-scale-sales-user", password: "production-scale-sales-password" }), headers: { "content-type": "application/json" } }), { ...env, DB: database, ASSETS: { fetch: async () => new Response() } });
+    const allowLogin = { limit: async () => ({ success: true }) };
+    const login = await worker.fetch(request("/api/auth/login", { method: "POST", body: JSON.stringify({ userId: "production-scale-sales-user", password: "production-scale-sales-password" }), headers: { "content-type": "application/json" } }), { ...env, DB: database, ASSETS: { fetch: async () => new Response() }, LOGIN_IP_USER_LIMITER: allowLogin, LOGIN_IP_LIMITER: allowLogin });
     cookie = login.headers.get("set-cookie")!.split(";")[0];
   });
 

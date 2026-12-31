@@ -47,7 +47,8 @@ describe("demandForecastEnabled=false golden D1 response bodies", () => {
   beforeAll(async () => {
     await applyMigrations(database);
     await database.prepare(buildUserUpsertSql("golden-reads-user", "Golden reads", await hashPassword("golden-reads-password"), "scoped-admin", tenantId, ["OU-S-001"])).run();
-    const login = await worker.fetch(request("/api/auth/login", { method: "POST", body: JSON.stringify({ userId: "golden-reads-user", password: "golden-reads-password" }), headers: { "content-type": "application/json" } }), { DB: database, ASSETS: { fetch: async () => new Response() } });
+    const allowLogin = { limit: async () => ({ success: true }) };
+    const login = await worker.fetch(request("/api/auth/login", { method: "POST", body: JSON.stringify({ userId: "golden-reads-user", password: "golden-reads-password" }), headers: { "content-type": "application/json" } }), { DB: database, ASSETS: { fetch: async () => new Response() }, LOGIN_IP_USER_LIMITER: allowLogin, LOGIN_IP_LIMITER: allowLogin });
     cookie = login.headers.get("set-cookie")!.split(";")[0];
   });
 

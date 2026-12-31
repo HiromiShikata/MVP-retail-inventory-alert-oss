@@ -25,7 +25,8 @@ const migration0032Files = import.meta.glob("../../../migrations/0032_sales_prod
 const migration0032 = migration0032Files["../../../migrations/0032_sales_product_year_weeks.sql"] ?? "";
 const fixtures = import.meta.glob("./derivedReadValues/*.json", { query: "?raw", import: "default", eager: true }) as FixtureMap;
 const database = env.DB;
-const workerEnv = { DB: database, ASSETS: { fetch: async () => new Response() }, DEMAND_FORECAST_ENABLED: "true" };
+const allowLogin = { limit: async () => ({ success: true }) };
+const workerEnv = { DB: database, ASSETS: { fetch: async () => new Response() }, DEMAND_FORECAST_ENABLED: "true", LOGIN_IP_USER_LIMITER: allowLogin, LOGIN_IP_LIMITER: allowLogin };
 const tenantId = "T-SAMPLE";
 const productIds = ["P-DERIVED-A", "P-DERIVED-B", "P-DERIVED-NONE", "P-DERIVED-OLD"];
 const roles = ["owner", "store-user"] as const;

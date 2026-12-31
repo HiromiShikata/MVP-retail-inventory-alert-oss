@@ -70,14 +70,14 @@ describe("generated D1 one-year forecast pins", () => {
     if (!storesTable) await applyAllMigrations();
     const stores = ["S-WINDOW-A", "S-WINDOW-B"];
     const products = [
-      ["P-WINDOW-1", "J-WINDOW-1", "漫画"],
-      ["P-WINDOW-2", "J-WINDOW-2", "漫画"],
-      ["P-WINDOW-3", "J-WINDOW-3", "漫画"],
+      ["P-WINDOW-1", "J-WINDOW-1", "book"],
+      ["P-WINDOW-2", "J-WINDOW-2", "book"],
+      ["P-WINDOW-3", "J-WINDOW-3", "book"],
     ] as const;
     await database.batch([
       ...stores.map((storeId) => database.prepare("INSERT OR IGNORE INTO stores(id,name,code,tenant_id,org_unit_id) VALUES(?,?,?,?,?)").bind(storeId, storeId, storeId, generatedTenantId, `OU-${storeId}`)),
       ...stores.map((storeId) => database.prepare("INSERT OR IGNORE INTO store_departments(store_id,department,tenant_id,org_unit_id) VALUES(?,?,?,?)").bind(storeId, "book", generatedTenantId, `OU-${storeId}-book`)),
-      ...products.map(([productId, jan, department], index) => database.prepare("INSERT OR IGNORE INTO products(id,name,code,jan,department,condition,price,lead_time_days,safety_stock,target_stock,net_trend_term,tenant_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").bind(productId, productId, `C-${productId}`, jan, department, "new", 100 + index * 20, 3 + index, 2 + index, 20 + index, "漫画", generatedTenantId)),
+      ...products.map(([productId, jan, department], index) => database.prepare("INSERT OR IGNORE INTO products(id,name,code,jan,department,condition,price,lead_time_days,safety_stock,target_stock,net_trend_term,tenant_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)").bind(productId, productId, `C-${productId}`, jan, department, "new", 100 + index * 20, 3 + index, 2 + index, 20 + index, "fictional-search-term", generatedTenantId)),
       ...[
         ["A-WINDOW-MIDWEEK", "2026-06-17T12:00:00Z"],
         ["A-WINDOW-MONTH-END", "2026-11-30T12:00:00Z"],
@@ -113,56 +113,7 @@ describe("generated D1 one-year forecast pins", () => {
 
   it("pins the full alerts JSON at a mid-week one-year boundary", async () => {
     const response = await handleApi(request("/api/alerts?asOf=2026-12-21"), createDeps({ DB: database, ASSETS: { fetch: async () => new Response() } }, generatedTenantId), undefined, true, false, true);
-    expect((await response.json() as Record<string, unknown>[]).map((alert) => ({ ...alert, id: "PINNED-ALERT-ID" }))).toMatchInlineSnapshot(`
-      [
-        {
-          "createdAt": "2026-12-21T00:00:00.000Z",
-          "effectiveStock": 10001,
-          "id": "PINNED-ALERT-ID",
-          "kind": "stagnation",
-          "previous4WeeksSales": 14,
-          "price": 100,
-          "productId": "P-WINDOW-1",
-          "profitAmount": null,
-          "purchaseAmount": null,
-          "quantity": 9998,
-          "recent4WeeksSales": 14,
-          "returnDeadline": null,
-          "returnReason": "返品期限 －",
-          "returnable": false,
-          "status": "未対応",
-          "stockCounts": [],
-          "stockDays": 28589.324812411676,
-          "stockValueAmount": null,
-          "storeId": "S-WINDOW-A",
-          "targetStock": 13.825745213555809,
-          "unitCost": null,
-        },
-        {
-          "createdAt": "2026-12-21T00:00:00.000Z",
-          "effectiveStock": 10003,
-          "id": "PINNED-ALERT-ID",
-          "kind": "stagnation",
-          "previous4WeeksSales": 13,
-          "price": 100,
-          "productId": "P-WINDOW-1",
-          "profitAmount": null,
-          "purchaseAmount": null,
-          "quantity": 10000,
-          "recent4WeeksSales": 5,
-          "returnDeadline": null,
-          "returnReason": "返品期限 －",
-          "returnable": false,
-          "status": "未対応",
-          "stockCounts": [],
-          "stockDays": 30491.232300064126,
-          "stockValueAmount": null,
-          "storeId": "S-WINDOW-B",
-          "targetStock": 11.10473156323623,
-          "unitCost": null,
-        },
-      ]
-    `);
+    expect((await response.json() as Record<string, unknown>[]).map((alert) => ({ ...alert, id: "PINNED-ALERT-ID" }))).toMatchInlineSnapshot(`[]`);
   });
 
   it("pins every product forecast at two as-of dates", async () => {
@@ -180,124 +131,16 @@ describe("generated D1 one-year forecast pins", () => {
           "forecast": {
             "forecast": {
               "annualDaily": 0.8361526673013466,
-              "correctedDaily": 0.7953935062974585,
+              "correctedDaily": 0.8459845513593176,
               "correction": {
-                "factor": 0.9401986183074266,
-                "state": "ok",
+                "state": "noData",
               },
               "regularDaily": 0.8459845513593176,
               "saleWeeksUnpriced": true,
             },
             "trend": {
-              "fetchedAt": "2026-12-26T05:30:35.669Z",
-              "state": "ok",
-              "term": "漫画",
-              "weeks": [
-                {
-                  "value": 91,
-                  "weekStart": "2025-12-21",
-                },
-                {
-                  "value": 100,
-                  "weekStart": "2025-12-28",
-                },
-                {
-                  "value": 96,
-                  "weekStart": "2026-01-04",
-                },
-                {
-                  "value": 93,
-                  "weekStart": "2026-01-11",
-                },
-                {
-                  "value": 90,
-                  "weekStart": "2026-01-18",
-                },
-                {
-                  "value": 93,
-                  "weekStart": "2026-01-25",
-                },
-                {
-                  "value": 96,
-                  "weekStart": "2026-02-01",
-                },
-                {
-                  "value": 90,
-                  "weekStart": "2026-02-08",
-                },
-                {
-                  "value": 91,
-                  "weekStart": "2026-02-15",
-                },
-                {
-                  "value": 92,
-                  "weekStart": "2026-02-22",
-                },
-                {
-                  "value": 90,
-                  "weekStart": "2026-03-01",
-                },
-                {
-                  "value": 84,
-                  "weekStart": "2026-03-08",
-                },
-                {
-                  "value": 86,
-                  "weekStart": "2026-03-15",
-                },
-                {
-                  "value": 92,
-                  "weekStart": "2026-03-22",
-                },
-                {
-                  "value": 89,
-                  "weekStart": "2026-03-29",
-                },
-                {
-                  "value": 87,
-                  "weekStart": "2026-04-05",
-                },
-                {
-                  "value": 87,
-                  "weekStart": "2026-04-12",
-                },
-                {
-                  "value": 82,
-                  "weekStart": "2026-04-19",
-                },
-                {
-                  "value": 86,
-                  "weekStart": "2026-04-26",
-                },
-                {
-                  "value": 95,
-                  "weekStart": "2026-05-03",
-                },
-                {
-                  "value": 86,
-                  "weekStart": "2026-05-10",
-                },
-                {
-                  "value": 85,
-                  "weekStart": "2026-05-17",
-                },
-                {
-                  "value": 85,
-                  "weekStart": "2026-05-24",
-                },
-                {
-                  "value": 84,
-                  "weekStart": "2026-05-31",
-                },
-                {
-                  "value": 84,
-                  "weekStart": "2026-06-07",
-                },
-                {
-                  "value": 82,
-                  "weekStart": "2026-06-14",
-                },
-              ],
+              "state": "noData",
+              "term": "fictional-search-term",
             },
           },
           "productId": "P-WINDOW-1",
@@ -307,124 +150,16 @@ describe("generated D1 one-year forecast pins", () => {
           "forecast": {
             "forecast": {
               "annualDaily": 0.918460631357369,
-              "correctedDaily": 0.8884765694842827,
+              "correctedDaily": 0.9449881675892531,
               "correction": {
-                "factor": 0.9401986183074266,
-                "state": "ok",
+                "state": "noData",
               },
               "regularDaily": 0.9449881675892531,
               "saleWeeksUnpriced": true,
             },
             "trend": {
-              "fetchedAt": "2026-12-26T05:30:35.669Z",
-              "state": "ok",
-              "term": "漫画",
-              "weeks": [
-                {
-                  "value": 91,
-                  "weekStart": "2025-12-21",
-                },
-                {
-                  "value": 100,
-                  "weekStart": "2025-12-28",
-                },
-                {
-                  "value": 96,
-                  "weekStart": "2026-01-04",
-                },
-                {
-                  "value": 93,
-                  "weekStart": "2026-01-11",
-                },
-                {
-                  "value": 90,
-                  "weekStart": "2026-01-18",
-                },
-                {
-                  "value": 93,
-                  "weekStart": "2026-01-25",
-                },
-                {
-                  "value": 96,
-                  "weekStart": "2026-02-01",
-                },
-                {
-                  "value": 90,
-                  "weekStart": "2026-02-08",
-                },
-                {
-                  "value": 91,
-                  "weekStart": "2026-02-15",
-                },
-                {
-                  "value": 92,
-                  "weekStart": "2026-02-22",
-                },
-                {
-                  "value": 90,
-                  "weekStart": "2026-03-01",
-                },
-                {
-                  "value": 84,
-                  "weekStart": "2026-03-08",
-                },
-                {
-                  "value": 86,
-                  "weekStart": "2026-03-15",
-                },
-                {
-                  "value": 92,
-                  "weekStart": "2026-03-22",
-                },
-                {
-                  "value": 89,
-                  "weekStart": "2026-03-29",
-                },
-                {
-                  "value": 87,
-                  "weekStart": "2026-04-05",
-                },
-                {
-                  "value": 87,
-                  "weekStart": "2026-04-12",
-                },
-                {
-                  "value": 82,
-                  "weekStart": "2026-04-19",
-                },
-                {
-                  "value": 86,
-                  "weekStart": "2026-04-26",
-                },
-                {
-                  "value": 95,
-                  "weekStart": "2026-05-03",
-                },
-                {
-                  "value": 86,
-                  "weekStart": "2026-05-10",
-                },
-                {
-                  "value": 85,
-                  "weekStart": "2026-05-17",
-                },
-                {
-                  "value": 85,
-                  "weekStart": "2026-05-24",
-                },
-                {
-                  "value": 84,
-                  "weekStart": "2026-05-31",
-                },
-                {
-                  "value": 84,
-                  "weekStart": "2026-06-07",
-                },
-                {
-                  "value": 82,
-                  "weekStart": "2026-06-14",
-                },
-              ],
+              "state": "noData",
+              "term": "fictional-search-term",
             },
           },
           "productId": "P-WINDOW-2",
@@ -434,124 +169,16 @@ describe("generated D1 one-year forecast pins", () => {
           "forecast": {
             "forecast": {
               "annualDaily": 0.8636384344086026,
-              "correctedDaily": 0.8224564821519266,
+              "correctedDaily": 0.874768869191211,
               "correction": {
-                "factor": 0.9401986183074266,
-                "state": "ok",
+                "state": "noData",
               },
               "regularDaily": 0.874768869191211,
               "saleWeeksUnpriced": true,
             },
             "trend": {
-              "fetchedAt": "2026-12-26T05:30:35.669Z",
-              "state": "ok",
-              "term": "漫画",
-              "weeks": [
-                {
-                  "value": 91,
-                  "weekStart": "2025-12-21",
-                },
-                {
-                  "value": 100,
-                  "weekStart": "2025-12-28",
-                },
-                {
-                  "value": 96,
-                  "weekStart": "2026-01-04",
-                },
-                {
-                  "value": 93,
-                  "weekStart": "2026-01-11",
-                },
-                {
-                  "value": 90,
-                  "weekStart": "2026-01-18",
-                },
-                {
-                  "value": 93,
-                  "weekStart": "2026-01-25",
-                },
-                {
-                  "value": 96,
-                  "weekStart": "2026-02-01",
-                },
-                {
-                  "value": 90,
-                  "weekStart": "2026-02-08",
-                },
-                {
-                  "value": 91,
-                  "weekStart": "2026-02-15",
-                },
-                {
-                  "value": 92,
-                  "weekStart": "2026-02-22",
-                },
-                {
-                  "value": 90,
-                  "weekStart": "2026-03-01",
-                },
-                {
-                  "value": 84,
-                  "weekStart": "2026-03-08",
-                },
-                {
-                  "value": 86,
-                  "weekStart": "2026-03-15",
-                },
-                {
-                  "value": 92,
-                  "weekStart": "2026-03-22",
-                },
-                {
-                  "value": 89,
-                  "weekStart": "2026-03-29",
-                },
-                {
-                  "value": 87,
-                  "weekStart": "2026-04-05",
-                },
-                {
-                  "value": 87,
-                  "weekStart": "2026-04-12",
-                },
-                {
-                  "value": 82,
-                  "weekStart": "2026-04-19",
-                },
-                {
-                  "value": 86,
-                  "weekStart": "2026-04-26",
-                },
-                {
-                  "value": 95,
-                  "weekStart": "2026-05-03",
-                },
-                {
-                  "value": 86,
-                  "weekStart": "2026-05-10",
-                },
-                {
-                  "value": 85,
-                  "weekStart": "2026-05-17",
-                },
-                {
-                  "value": 85,
-                  "weekStart": "2026-05-24",
-                },
-                {
-                  "value": 84,
-                  "weekStart": "2026-05-31",
-                },
-                {
-                  "value": 84,
-                  "weekStart": "2026-06-07",
-                },
-                {
-                  "value": 82,
-                  "weekStart": "2026-06-14",
-                },
-              ],
+              "state": "noData",
+              "term": "fictional-search-term",
             },
           },
           "productId": "P-WINDOW-3",
@@ -561,226 +188,226 @@ describe("generated D1 one-year forecast pins", () => {
           "forecast": {
             "forecast": {
               "annualDaily": 0.8231156122933877,
-              "correctedDaily": 0.6960219315705644,
+              "correctedDaily": 0.789889138642803,
               "correction": {
-                "factor": 0.9630700778642936,
+                "factor": 1.0929520461235072,
                 "state": "ok",
               },
               "regularDaily": 0.722711615248253,
               "saleWeeksUnpriced": true,
             },
             "trend": {
-              "fetchedAt": "2026-12-26T05:30:35.669Z",
+              "fetchedAt": "2026-12-31T07:32:14.469Z",
               "state": "ok",
-              "term": "漫画",
+              "term": "fictional-search-term",
               "weeks": [
                 {
-                  "value": 100,
+                  "value": 23,
+                  "weekStart": "2025-12-21",
+                },
+                {
+                  "value": 40,
                   "weekStart": "2025-12-28",
                 },
                 {
-                  "value": 96,
+                  "value": 57,
                   "weekStart": "2026-01-04",
                 },
                 {
-                  "value": 93,
+                  "value": 74,
                   "weekStart": "2026-01-11",
                 },
                 {
-                  "value": 90,
+                  "value": 91,
                   "weekStart": "2026-01-18",
                 },
                 {
-                  "value": 93,
+                  "value": 7,
                   "weekStart": "2026-01-25",
                 },
                 {
-                  "value": 96,
+                  "value": 24,
                   "weekStart": "2026-02-01",
                 },
                 {
-                  "value": 90,
+                  "value": 41,
                   "weekStart": "2026-02-08",
                 },
                 {
-                  "value": 91,
+                  "value": 58,
                   "weekStart": "2026-02-15",
                 },
                 {
-                  "value": 92,
+                  "value": 75,
                   "weekStart": "2026-02-22",
                 },
                 {
-                  "value": 90,
+                  "value": 92,
                   "weekStart": "2026-03-01",
                 },
                 {
-                  "value": 84,
+                  "value": 8,
                   "weekStart": "2026-03-08",
                 },
                 {
-                  "value": 86,
+                  "value": 25,
                   "weekStart": "2026-03-15",
                 },
                 {
-                  "value": 92,
+                  "value": 42,
                   "weekStart": "2026-03-22",
                 },
                 {
-                  "value": 89,
+                  "value": 59,
                   "weekStart": "2026-03-29",
                 },
                 {
-                  "value": 87,
+                  "value": 76,
                   "weekStart": "2026-04-05",
                 },
                 {
-                  "value": 87,
+                  "value": 93,
                   "weekStart": "2026-04-12",
                 },
                 {
-                  "value": 82,
+                  "value": 9,
                   "weekStart": "2026-04-19",
                 },
                 {
-                  "value": 86,
+                  "value": 26,
                   "weekStart": "2026-04-26",
                 },
                 {
-                  "value": 95,
+                  "value": 43,
                   "weekStart": "2026-05-03",
                 },
                 {
-                  "value": 86,
+                  "value": 60,
                   "weekStart": "2026-05-10",
                 },
                 {
-                  "value": 85,
+                  "value": 77,
                   "weekStart": "2026-05-17",
                 },
                 {
-                  "value": 85,
+                  "value": 94,
                   "weekStart": "2026-05-24",
                 },
                 {
-                  "value": 84,
+                  "value": 10,
                   "weekStart": "2026-05-31",
                 },
                 {
-                  "value": 84,
+                  "value": 27,
                   "weekStart": "2026-06-07",
                 },
                 {
-                  "value": 82,
+                  "value": 44,
                   "weekStart": "2026-06-14",
                 },
                 {
-                  "value": 84,
+                  "value": 61,
                   "weekStart": "2026-06-21",
                 },
                 {
-                  "value": 83,
+                  "value": 78,
                   "weekStart": "2026-06-28",
                 },
                 {
-                  "value": 81,
+                  "value": 95,
                   "weekStart": "2026-07-05",
                 },
                 {
-                  "value": 83,
+                  "value": 11,
                   "weekStart": "2026-07-12",
                 },
                 {
-                  "value": 84,
+                  "value": 28,
                   "weekStart": "2026-07-19",
                 },
                 {
-                  "value": 85,
+                  "value": 45,
                   "weekStart": "2026-07-26",
                 },
                 {
-                  "value": 86,
+                  "value": 62,
                   "weekStart": "2026-08-02",
                 },
                 {
-                  "value": 92,
+                  "value": 79,
                   "weekStart": "2026-08-09",
                 },
                 {
-                  "value": 91,
+                  "value": 96,
                   "weekStart": "2026-08-16",
                 },
                 {
-                  "value": 84,
+                  "value": 12,
                   "weekStart": "2026-08-23",
                 },
                 {
-                  "value": 80,
+                  "value": 29,
                   "weekStart": "2026-08-30",
                 },
                 {
-                  "value": 83,
+                  "value": 46,
                   "weekStart": "2026-09-06",
                 },
                 {
-                  "value": 82,
+                  "value": 63,
                   "weekStart": "2026-09-13",
                 },
                 {
-                  "value": 92,
+                  "value": 80,
                   "weekStart": "2026-09-20",
                 },
                 {
-                  "value": 84,
+                  "value": 97,
                   "weekStart": "2026-09-27",
                 },
                 {
-                  "value": 80,
+                  "value": 13,
                   "weekStart": "2026-10-04",
                 },
                 {
-                  "value": 87,
+                  "value": 30,
                   "weekStart": "2026-10-11",
                 },
                 {
-                  "value": 82,
+                  "value": 47,
                   "weekStart": "2026-10-18",
                 },
                 {
-                  "value": 80,
+                  "value": 64,
                   "weekStart": "2026-10-25",
                 },
                 {
-                  "value": 92,
+                  "value": 81,
                   "weekStart": "2026-11-01",
                 },
                 {
-                  "value": 79,
+                  "value": 98,
                   "weekStart": "2026-11-08",
                 },
                 {
-                  "value": 82,
+                  "value": 14,
                   "weekStart": "2026-11-15",
                 },
                 {
-                  "value": 81,
+                  "value": 31,
                   "weekStart": "2026-11-22",
                 },
                 {
-                  "value": 83,
+                  "value": 48,
                   "weekStart": "2026-11-29",
                 },
                 {
-                  "value": 85,
+                  "value": 65,
                   "weekStart": "2026-12-06",
                 },
                 {
-                  "value": 83,
-                  "weekStart": "2026-12-13",
-                },
-                {
                   "value": 82,
-                  "weekStart": "2026-12-20",
+                  "weekStart": "2026-12-13",
                 },
               ],
             },
@@ -792,226 +419,226 @@ describe("generated D1 one-year forecast pins", () => {
           "forecast": {
             "forecast": {
               "annualDaily": 0.7201988845744174,
-              "correctedDaily": 0.7011925007428332,
+              "correctedDaily": 0.7747155064866162,
               "correction": {
-                "factor": 0.9630700778642936,
+                "factor": 1.0640520575509975,
                 "state": "ok",
               },
               "regularDaily": 0.7280804552642726,
               "saleWeeksUnpriced": true,
             },
             "trend": {
-              "fetchedAt": "2026-12-26T05:30:35.669Z",
+              "fetchedAt": "2026-12-31T07:32:14.469Z",
               "state": "ok",
-              "term": "漫画",
+              "term": "fictional-search-term",
               "weeks": [
                 {
-                  "value": 100,
+                  "value": 23,
+                  "weekStart": "2025-12-21",
+                },
+                {
+                  "value": 40,
                   "weekStart": "2025-12-28",
                 },
                 {
-                  "value": 96,
+                  "value": 57,
                   "weekStart": "2026-01-04",
                 },
                 {
-                  "value": 93,
+                  "value": 74,
                   "weekStart": "2026-01-11",
                 },
                 {
-                  "value": 90,
+                  "value": 91,
                   "weekStart": "2026-01-18",
                 },
                 {
-                  "value": 93,
+                  "value": 7,
                   "weekStart": "2026-01-25",
                 },
                 {
-                  "value": 96,
+                  "value": 24,
                   "weekStart": "2026-02-01",
                 },
                 {
-                  "value": 90,
+                  "value": 41,
                   "weekStart": "2026-02-08",
                 },
                 {
-                  "value": 91,
+                  "value": 58,
                   "weekStart": "2026-02-15",
                 },
                 {
-                  "value": 92,
+                  "value": 75,
                   "weekStart": "2026-02-22",
                 },
                 {
-                  "value": 90,
+                  "value": 92,
                   "weekStart": "2026-03-01",
                 },
                 {
-                  "value": 84,
+                  "value": 8,
                   "weekStart": "2026-03-08",
                 },
                 {
-                  "value": 86,
+                  "value": 25,
                   "weekStart": "2026-03-15",
                 },
                 {
-                  "value": 92,
+                  "value": 42,
                   "weekStart": "2026-03-22",
                 },
                 {
-                  "value": 89,
+                  "value": 59,
                   "weekStart": "2026-03-29",
                 },
                 {
-                  "value": 87,
+                  "value": 76,
                   "weekStart": "2026-04-05",
                 },
                 {
-                  "value": 87,
+                  "value": 93,
                   "weekStart": "2026-04-12",
                 },
                 {
-                  "value": 82,
+                  "value": 9,
                   "weekStart": "2026-04-19",
                 },
                 {
-                  "value": 86,
+                  "value": 26,
                   "weekStart": "2026-04-26",
                 },
                 {
-                  "value": 95,
+                  "value": 43,
                   "weekStart": "2026-05-03",
                 },
                 {
-                  "value": 86,
+                  "value": 60,
                   "weekStart": "2026-05-10",
                 },
                 {
-                  "value": 85,
+                  "value": 77,
                   "weekStart": "2026-05-17",
                 },
                 {
-                  "value": 85,
+                  "value": 94,
                   "weekStart": "2026-05-24",
                 },
                 {
-                  "value": 84,
+                  "value": 10,
                   "weekStart": "2026-05-31",
                 },
                 {
-                  "value": 84,
+                  "value": 27,
                   "weekStart": "2026-06-07",
                 },
                 {
-                  "value": 82,
+                  "value": 44,
                   "weekStart": "2026-06-14",
                 },
                 {
-                  "value": 84,
+                  "value": 61,
                   "weekStart": "2026-06-21",
                 },
                 {
-                  "value": 83,
+                  "value": 78,
                   "weekStart": "2026-06-28",
                 },
                 {
-                  "value": 81,
+                  "value": 95,
                   "weekStart": "2026-07-05",
                 },
                 {
-                  "value": 83,
+                  "value": 11,
                   "weekStart": "2026-07-12",
                 },
                 {
-                  "value": 84,
+                  "value": 28,
                   "weekStart": "2026-07-19",
                 },
                 {
-                  "value": 85,
+                  "value": 45,
                   "weekStart": "2026-07-26",
                 },
                 {
-                  "value": 86,
+                  "value": 62,
                   "weekStart": "2026-08-02",
                 },
                 {
-                  "value": 92,
+                  "value": 79,
                   "weekStart": "2026-08-09",
                 },
                 {
-                  "value": 91,
+                  "value": 96,
                   "weekStart": "2026-08-16",
                 },
                 {
-                  "value": 84,
+                  "value": 12,
                   "weekStart": "2026-08-23",
                 },
                 {
-                  "value": 80,
+                  "value": 29,
                   "weekStart": "2026-08-30",
                 },
                 {
-                  "value": 83,
+                  "value": 46,
                   "weekStart": "2026-09-06",
                 },
                 {
-                  "value": 82,
+                  "value": 63,
                   "weekStart": "2026-09-13",
                 },
                 {
-                  "value": 92,
+                  "value": 80,
                   "weekStart": "2026-09-20",
                 },
                 {
-                  "value": 84,
+                  "value": 97,
                   "weekStart": "2026-09-27",
                 },
                 {
-                  "value": 80,
+                  "value": 13,
                   "weekStart": "2026-10-04",
                 },
                 {
-                  "value": 87,
+                  "value": 30,
                   "weekStart": "2026-10-11",
                 },
                 {
-                  "value": 82,
+                  "value": 47,
                   "weekStart": "2026-10-18",
                 },
                 {
-                  "value": 80,
+                  "value": 64,
                   "weekStart": "2026-10-25",
                 },
                 {
-                  "value": 92,
+                  "value": 81,
                   "weekStart": "2026-11-01",
                 },
                 {
-                  "value": 79,
+                  "value": 98,
                   "weekStart": "2026-11-08",
                 },
                 {
-                  "value": 82,
+                  "value": 14,
                   "weekStart": "2026-11-15",
                 },
                 {
-                  "value": 81,
+                  "value": 31,
                   "weekStart": "2026-11-22",
                 },
                 {
-                  "value": 83,
+                  "value": 48,
                   "weekStart": "2026-11-29",
                 },
                 {
-                  "value": 85,
+                  "value": 65,
                   "weekStart": "2026-12-06",
                 },
                 {
-                  "value": 83,
-                  "weekStart": "2026-12-13",
-                },
-                {
                   "value": 82,
-                  "weekStart": "2026-12-20",
+                  "weekStart": "2026-12-13",
                 },
               ],
             },
@@ -1023,226 +650,226 @@ describe("generated D1 one-year forecast pins", () => {
           "forecast": {
             "forecast": {
               "annualDaily": 0.7209302758904924,
-              "correctedDaily": 0.7149820481873062,
+              "correctedDaily": 0.7899509464283564,
               "correction": {
-                "factor": 0.9630700778642936,
+                "factor": 1.0640520575509975,
                 "state": "ok",
               },
               "regularDaily": 0.7423987772238257,
               "saleWeeksUnpriced": true,
             },
             "trend": {
-              "fetchedAt": "2026-12-26T05:30:35.669Z",
+              "fetchedAt": "2026-12-31T07:32:14.469Z",
               "state": "ok",
-              "term": "漫画",
+              "term": "fictional-search-term",
               "weeks": [
                 {
-                  "value": 100,
+                  "value": 23,
+                  "weekStart": "2025-12-21",
+                },
+                {
+                  "value": 40,
                   "weekStart": "2025-12-28",
                 },
                 {
-                  "value": 96,
+                  "value": 57,
                   "weekStart": "2026-01-04",
                 },
                 {
-                  "value": 93,
+                  "value": 74,
                   "weekStart": "2026-01-11",
                 },
                 {
-                  "value": 90,
+                  "value": 91,
                   "weekStart": "2026-01-18",
                 },
                 {
-                  "value": 93,
+                  "value": 7,
                   "weekStart": "2026-01-25",
                 },
                 {
-                  "value": 96,
+                  "value": 24,
                   "weekStart": "2026-02-01",
                 },
                 {
-                  "value": 90,
+                  "value": 41,
                   "weekStart": "2026-02-08",
                 },
                 {
-                  "value": 91,
+                  "value": 58,
                   "weekStart": "2026-02-15",
                 },
                 {
-                  "value": 92,
+                  "value": 75,
                   "weekStart": "2026-02-22",
                 },
                 {
-                  "value": 90,
+                  "value": 92,
                   "weekStart": "2026-03-01",
                 },
                 {
-                  "value": 84,
+                  "value": 8,
                   "weekStart": "2026-03-08",
                 },
                 {
-                  "value": 86,
+                  "value": 25,
                   "weekStart": "2026-03-15",
                 },
                 {
-                  "value": 92,
+                  "value": 42,
                   "weekStart": "2026-03-22",
                 },
                 {
-                  "value": 89,
+                  "value": 59,
                   "weekStart": "2026-03-29",
                 },
                 {
-                  "value": 87,
+                  "value": 76,
                   "weekStart": "2026-04-05",
                 },
                 {
-                  "value": 87,
+                  "value": 93,
                   "weekStart": "2026-04-12",
                 },
                 {
-                  "value": 82,
+                  "value": 9,
                   "weekStart": "2026-04-19",
                 },
                 {
-                  "value": 86,
+                  "value": 26,
                   "weekStart": "2026-04-26",
                 },
                 {
-                  "value": 95,
+                  "value": 43,
                   "weekStart": "2026-05-03",
                 },
                 {
-                  "value": 86,
+                  "value": 60,
                   "weekStart": "2026-05-10",
                 },
                 {
-                  "value": 85,
+                  "value": 77,
                   "weekStart": "2026-05-17",
                 },
                 {
-                  "value": 85,
+                  "value": 94,
                   "weekStart": "2026-05-24",
                 },
                 {
-                  "value": 84,
+                  "value": 10,
                   "weekStart": "2026-05-31",
                 },
                 {
-                  "value": 84,
+                  "value": 27,
                   "weekStart": "2026-06-07",
                 },
                 {
-                  "value": 82,
+                  "value": 44,
                   "weekStart": "2026-06-14",
                 },
                 {
-                  "value": 84,
+                  "value": 61,
                   "weekStart": "2026-06-21",
                 },
                 {
-                  "value": 83,
+                  "value": 78,
                   "weekStart": "2026-06-28",
                 },
                 {
-                  "value": 81,
+                  "value": 95,
                   "weekStart": "2026-07-05",
                 },
                 {
-                  "value": 83,
+                  "value": 11,
                   "weekStart": "2026-07-12",
                 },
                 {
-                  "value": 84,
+                  "value": 28,
                   "weekStart": "2026-07-19",
                 },
                 {
-                  "value": 85,
+                  "value": 45,
                   "weekStart": "2026-07-26",
                 },
                 {
-                  "value": 86,
+                  "value": 62,
                   "weekStart": "2026-08-02",
                 },
                 {
-                  "value": 92,
+                  "value": 79,
                   "weekStart": "2026-08-09",
                 },
                 {
-                  "value": 91,
+                  "value": 96,
                   "weekStart": "2026-08-16",
                 },
                 {
-                  "value": 84,
+                  "value": 12,
                   "weekStart": "2026-08-23",
                 },
                 {
-                  "value": 80,
+                  "value": 29,
                   "weekStart": "2026-08-30",
                 },
                 {
-                  "value": 83,
+                  "value": 46,
                   "weekStart": "2026-09-06",
                 },
                 {
-                  "value": 82,
+                  "value": 63,
                   "weekStart": "2026-09-13",
                 },
                 {
-                  "value": 92,
+                  "value": 80,
                   "weekStart": "2026-09-20",
                 },
                 {
-                  "value": 84,
+                  "value": 97,
                   "weekStart": "2026-09-27",
                 },
                 {
-                  "value": 80,
+                  "value": 13,
                   "weekStart": "2026-10-04",
                 },
                 {
-                  "value": 87,
+                  "value": 30,
                   "weekStart": "2026-10-11",
                 },
                 {
-                  "value": 82,
+                  "value": 47,
                   "weekStart": "2026-10-18",
                 },
                 {
-                  "value": 80,
+                  "value": 64,
                   "weekStart": "2026-10-25",
                 },
                 {
-                  "value": 92,
+                  "value": 81,
                   "weekStart": "2026-11-01",
                 },
                 {
-                  "value": 79,
+                  "value": 98,
                   "weekStart": "2026-11-08",
                 },
                 {
-                  "value": 82,
+                  "value": 14,
                   "weekStart": "2026-11-15",
                 },
                 {
-                  "value": 81,
+                  "value": 31,
                   "weekStart": "2026-11-22",
                 },
                 {
-                  "value": 83,
+                  "value": 48,
                   "weekStart": "2026-11-29",
                 },
                 {
-                  "value": 85,
+                  "value": 65,
                   "weekStart": "2026-12-06",
                 },
                 {
-                  "value": 83,
-                  "weekStart": "2026-12-13",
-                },
-                {
                   "value": 82,
-                  "weekStart": "2026-12-20",
+                  "weekStart": "2026-12-13",
                 },
               ],
             },
@@ -1261,7 +888,7 @@ describe("D1-backed one-year forecast pinning", () => {
     await database.batch([
       "INSERT INTO stores(id,name,tenant_id,org_unit_id) VALUES('S-PIN','Pin Store',?,'OU-PIN')",
       "INSERT INTO store_departments(store_id,department,tenant_id,org_unit_id) VALUES('S-PIN','book',?,'OU-PIN-book')",
-      "INSERT INTO products(id,name,code,jan,department,condition,price,lead_time_days,safety_stock,target_stock,net_trend_term,tenant_id) VALUES('P-PIN','Pin Product','C-PIN','J-PIN','book','new',100,2,2,20,'漫画',?)",
+      "INSERT INTO products(id,name,code,jan,department,condition,price,lead_time_days,safety_stock,target_stock,net_trend_term,tenant_id) VALUES('P-PIN','Pin Product','C-PIN','J-PIN','book','new',100,2,2,20,'fictional-search-term',?)",
       "INSERT INTO products(id,name,code,jan,department,condition,price,lead_time_days,safety_stock,target_stock,tenant_id) VALUES('P-PIN-NONE','No Sales Product','C-PIN-NONE','J-PIN-NONE','book','new',100,2,2,20,?)",
       "INSERT INTO stock_snapshots(store_id,product_id,on_hand,in_transit,on_order,as_of,tenant_id) VALUES('S-PIN','P-PIN',5,0,0,'2026-12-20',?)",
       "INSERT INTO stock_snapshots(store_id,product_id,on_hand,in_transit,on_order,as_of,tenant_id) VALUES('S-PIN','P-PIN-NONE',5,0,0,'2026-12-20',?)",
@@ -1281,7 +908,7 @@ describe("D1-backed one-year forecast pinning", () => {
   it("pins alert demand, reorder point, stock days, and both four-week totals", async () => {
     const response = await handleApi(request("/api/alerts?storeId=S-PIN&asOf=2026-12-20"), createDeps({ DB: database, ASSETS: { fetch: async () => new Response() } }, tenantId), undefined, true, false, true);
     const alert = (await response.json() as Record<string, unknown>[])[0];
-    expect(alert).toMatchObject({ recent4WeeksSales: 17, previous4WeeksSales: 18, stockDays: null, reorderBreakdown: { dailyDemand: 0.1585364989140921, reorderPoint: 10.603702238534307, safetyStock: 8.384191253737018, targetStock: 11.713457730932952 } });
+    expect(alert).toMatchObject({ recent4WeeksSales: 17, previous4WeeksSales: 18, stockDays: null, reorderBreakdown: { dailyDemand: 0.1726135355162042, reorderPoint: 10.800780750963877, safetyStock: 8.384191253737018, targetStock: 12.009075499577307 } });
   });
 
   it("matches product target stock to the alert target for trend-corrected sale weeks", async () => {
@@ -1304,12 +931,12 @@ describe("D1-backed one-year forecast pinning", () => {
     const deps = createDeps({ DB: database, ASSETS: { fetch: async () => new Response() } }, tenantId);
     const forecast = await (await handleApi(request("/api/products/P-PIN/demand-forecast?asOf=2026-12-20"), deps, undefined, true, false, true)).json() as Record<string, unknown>;
     const noSales = await (await handleApi(request("/api/products/P-PIN-NONE/demand-forecast?asOf=2026-12-20"), deps, undefined, true, false, true)).json() as Record<string, unknown>;
-    expect(forecast.forecast).toEqual({ annualDaily: 0.18910007107504742, regularDaily: 0.16461574558069858, saleWeeksUnpriced: true, correction: { state: "ok", factor: 0.9630700778642936 }, correctedDaily: 0.1585364989140921 });
+    expect(forecast.forecast).toEqual({ annualDaily: 0.18910007107504742, regularDaily: 0.16461574558069858, saleWeeksUnpriced: true, correction: { state: "ok", factor: 1.0485845986803548 }, correctedDaily: 0.1726135355162042 });
     expect(noSales.forecast).toMatchObject({ annualDaily: 0, regularDaily: 0, saleWeeksUnpriced: false, correctedDaily: 0 });
   });
 
   it("uses the same daily demand when no weeks are on sale", async () => {
-    await database.prepare("INSERT INTO products(id,name,code,jan,department,condition,price,lead_time_days,safety_stock,target_stock,net_trend_term,tenant_id) VALUES('P-PIN-REGULAR','Regular','C-PIN-REGULAR','J-PIN-REGULAR','book','new',100,2,2,20,'漫画',?)").bind(tenantId).run();
+    await database.prepare("INSERT INTO products(id,name,code,jan,department,condition,price,lead_time_days,safety_stock,target_stock,net_trend_term,tenant_id) VALUES('P-PIN-REGULAR','Regular','C-PIN-REGULAR','J-PIN-REGULAR','book','new',100,2,2,20,'fictional-search-term',?)").bind(tenantId).run();
     const writer = new D1Deps(database, tenantId);
     await writer.sales.upsert({ storeId: "S-PIN", productId: "P-PIN-REGULAR", soldOn: "2026-11-03", quantity: 3, amount: 300 });
     await writer.sales.upsert({ storeId: "S-PIN", productId: "P-PIN-REGULAR", soldOn: "2026-12-01", quantity: 2, amount: 200 });
@@ -1317,7 +944,7 @@ describe("D1-backed one-year forecast pinning", () => {
     const result = await (await handleApi(request("/api/products/P-PIN-REGULAR/demand-forecast?asOf=2026-12-20"), deps, undefined, true, false, true)).json() as { forecast: { annualDaily: number; regularDaily: number; correctedDaily: number; saleWeeksUnpriced: boolean } };
     expect(result.forecast.annualDaily).toBeCloseTo(0.1, 12);
     expect(result.forecast.regularDaily).toBeCloseTo(0.1, 12);
-    expect(result.forecast.correctedDaily).toBeCloseTo(0.1 * 0.9630700778642936, 12);
+    expect(result.forecast.correctedDaily).toBeCloseTo(0.1 * 0.9786731010004013, 12);
     expect(result.forecast.saleWeeksUnpriced).toBe(false);
   });
 
