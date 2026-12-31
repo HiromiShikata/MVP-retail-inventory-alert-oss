@@ -83,7 +83,7 @@ describe("product list layout regression coverage", () => {
       .join("\n");
     browser = await chromium.launch();
     page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    const html = renderToString(<main id="screen" style={{ width: "958px" }}><ProductsPresentation rows={rows} selected={rows[0]} onSelect={() => {}} timePointEnabled /></main>);
+    const html = renderToString(<main id="screen" style={{ width: "958px" }}><ProductsPresentation rows={rows} selected={rows[0]} onSelect={() => {}} timePointEnabled demandForecast={demandForecast} /></main>);
     await page.setContent(`<!doctype html><html><head><style>${css}</style></head><body style="margin:0"><div style="padding:32px">${html}</div></body></html>`);
     productionStatePage = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     const productionHtml = renderToString(

@@ -5,6 +5,8 @@ import { webcrypto } from "node:crypto";
 import { promisify } from "node:util";
 import { createServer } from "node:net";
 import type { TestProject } from "vitest/node";
+import { readFile } from "node:fs/promises";
+import { googleTrendsCsvSql } from "./google-trends-csv-to-sql";
 
 const run = promisify(execFile);
 const logTiming = (label: string, operationStartedAt: number, globalSetupStartedAt: number) => {
@@ -68,7 +70,9 @@ const seed = async (persistTo: string) => {
     }),
   ].join(" ");
   const demandForecastUser = `INSERT INTO users (id, display_name, password_hash, role_id, tenant_id) VALUES ('fictional-demand-owner', 'Fictional Demand Owner', ${quote(hash)}, 'owner', 'T-SAMPLE') ON CONFLICT(id) DO UPDATE SET password_hash=${quote(hash)}, disabled_at=NULL, role_id='owner', tenant_id='T-SAMPLE';`;
-  const seedSql = `${sql} ${demandForecastUser}`;
+  const trendCsv = await readFile(new URL("../data/google-trends/e2e-manga-sample.csv", import.meta.url), "utf8");
+  const trendSql = googleTrendsCsvSql([{ csvText: trendCsv, fetchedAt: "2026-12-31T00:00:00.000Z" }]);
+  const seedSql = `${sql} ${demandForecastUser} ${trendSql}`;
   await run("npx", ["wrangler", "d1", "execute", "DB", "--local", "--persist-to", persistTo, "--command", seedSql]);
 };
 

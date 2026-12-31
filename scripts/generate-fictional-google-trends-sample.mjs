@@ -5,6 +5,6 @@ const rows = Array.from({ length: 52 }, (_, index) => [
   new Date(start + index * 7 * 86400000).toISOString().slice(0, 10),
   (index * 17 + 23) % 101,
 ]);
-const csv = ["週,fictional-search-term: (日本)", ...rows.map(([week, value]) => `${week},${value}`)].join("\n") + "\n";
+const csv = ["週,漫画: (日本)", ...rows.map(([week, value]) => `${week},${value}`)].join("\n") + "\n";
 await mkdir("data/google-trends", { recursive: true });
-await writeFile("data/google-trends/fictional-search-term.csv", csv);
+await writeFile("data/google-trends/e2e-manga-sample.csv", csv);

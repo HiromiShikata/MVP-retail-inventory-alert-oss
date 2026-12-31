@@ -268,6 +268,7 @@ export function ProductsPresentation({
   };
   const recentWeeklySales = selected?.recentWeeklySales ?? selected?.weeklySales;
   const listColumns = demandForecast ? productListColumns : compactProductListColumns;
+  const cellClass = (xlMinWidth: string) => (demandForecast ? "min-w-0" : `min-w-0 ${xlMinWidth}`);
   const outlookTableRows: OutlookTableRow[] = rows.map((product) => {
     const outlookRow = outlookByProductId[product.id];
     const timePointProduct = product as Product & Partial<OutlookTableRow>;
@@ -403,28 +404,28 @@ export function ProductsPresentation({
                     <br />
                     {product.code}
                   </span>
-                  <span className="min-w-0"><span className={mobileColumnLabel}>売価</span>{yen(product.price)}</span>
-                  <span className="min-w-0"><span className={mobileColumnLabel}>在庫</span>{product.stock ?? 0}</span>
+                  <span className={cellClass("xl:min-w-[80px]")}><span className={mobileColumnLabel}>売価</span>{yen(product.price)}</span>
+                  <span className={cellClass("xl:min-w-[70px]")}><span className={mobileColumnLabel}>在庫</span>{product.stock ?? 0}</span>
                   {demandForecast && (
-  <span className="min-w-0"><span className={mobileColumnLabel}>直近4週販売数</span>{product.recent4WeeksSales ?? 0} <span className="text-sm text-muted-foreground">{formatRecentDifference(product)}</span></span>
+                  <span className={cellClass("xl:min-w-[100px]")}><span className={mobileColumnLabel}>直近4週販売数</span>{product.recent4WeeksSales ?? 0} <span className="text-sm text-muted-foreground">{formatRecentDifference(product)}</span></span>
                   )}
-                  <span className="min-w-0">
+                  <span className={cellClass("xl:min-w-[70px]")}>
                     <span className={mobileColumnLabel}>取引条件</span>
                     {conditionLabel(product.condition)}
                   </span>
-                  <span className="min-w-0">
+                  <span className={cellClass("xl:min-w-[130px]")}>
                     <span className={mobileColumnLabel}>直近の実績</span>
                     {outlookByProductId[product.id] ? `${formatOutlookValue(outlookByProductId[product.id]!.outlook.latestActual)}${unitLabel(outlookByProductId[product.id]!.unit)}` : "−"}
                   </span>
-                  <span className="min-w-0">
+                  <span className={cellClass("xl:min-w-[130px]")}>
                     <span className={mobileColumnLabel}>予測（次の3か月）</span>
                     {outlookByProductId[product.id] ? `${formatOutlookValue(outlookByProductId[product.id]!.outlook.forecastTotal)}${unitLabel(outlookByProductId[product.id]!.unit)}` : "−"}
                   </span>
-                  <span className="min-w-0">
+                  <span className={cellClass("xl:min-w-[130px]")}>
                     <span className={mobileColumnLabel}>その後の実績（3か月）</span>
                     {outlookByProductId[product.id]?.outlook.actualTotal !== undefined && outlookByProductId[product.id]?.outlook.actualTotal !== null ? `${formatOutlookValue(outlookByProductId[product.id]!.outlook.actualTotal)}${unitLabel(outlookByProductId[product.id]!.unit)}` : "−"}
                   </span>
-                  <span className="min-w-0">
+                  <span className={cellClass("xl:min-w-[80px]")}>
                     <span className={mobileColumnLabel}>差(%)</span>
                     {formatDifferenceRate(outlookByProductId[product.id]?.outlook.differenceRate ?? null)}
                   </span>

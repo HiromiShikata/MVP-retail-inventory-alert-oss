@@ -71,23 +71,14 @@ describe("googleTrendsCsvSql", () => {
   });
 });
 
-describe("generated fictional seed", () => {
-  it("contains every weekly row of the fictional sample", async () => {
-    const { readdir, readFile } = await import("node:fs/promises");
-    const dataDir = new URL("../data/google-trends/", import.meta.url);
-    const migration = await readFile(new URL("../migrations/0031_google_trends_seed.sql", import.meta.url), "utf8");
-    const csvNames = (await readdir(dataDir)).filter((name) => name.endsWith(".csv"));
-    expect(csvNames).toEqual(["fictional-search-term.csv"]);
-    let rowCount = 0;
-    for (const name of csvNames) {
-      const { searchTerm, weeks } = parseGoogleTrendsCsv(await readFile(new URL(name, dataDir), "utf8"));
-      expect(migration).toContain(`DELETE FROM google_trends_weekly WHERE search_term = '${searchTerm.replaceAll("'", "''")}';`);
-      for (const week of weeks) {
-        rowCount += 1;
-        expect(migration).toContain(`VALUES ('${searchTerm.replaceAll("'", "''")}', '${week.weekStart}', ${week.value}, `);
-      }
-    }
-    expect(rowCount).toBe(52);
-    expect(migration.split("\n").filter((line) => line.startsWith("INSERT INTO google_trends_weekly")).length).toBe(52);
+describe("e2e manga sample", () => {
+  it("loads every weekly row of the e2e-only sample under the manga search term", async () => {
+    const { readFile } = await import("node:fs/promises");
+    const csvText = await readFile(new URL("../data/google-trends/e2e-manga-sample.csv", import.meta.url), "utf8");
+    const { searchTerm, weeks } = parseGoogleTrendsCsv(csvText);
+    expect(searchTerm).toBe("漫画");
+    const sql = googleTrendsCsvSql([{ csvText, fetchedAt: "2026-12-31T00:00:00.000Z" }]);
+    expect(sql.split("\n").filter((line) => line.startsWith("INSERT INTO google_trends_weekly")).length).toBe(weeks.length);
+    expect(weeks.length).toBe(52);
   });
 });
