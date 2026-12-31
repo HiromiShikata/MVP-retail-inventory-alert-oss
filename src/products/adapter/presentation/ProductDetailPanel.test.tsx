@@ -55,7 +55,7 @@ describe("ProductDetailPanel", () => {
 
   it("renders the past as-of outlook marker, legend, forecast table, method and source", () => {
     const props = {
-      product: { id: "household", name: "他の玩具", measure: "household_spending", unit: "yen" },
+      product: { id: "household", name: "他の玩具", measure: "household_spending", unit: "yen", recent4WeeksSales: 0, previous4WeeksSales: 0 },
       asOf: "2025-06-30",
       points: detailPoints,
       outlook: {

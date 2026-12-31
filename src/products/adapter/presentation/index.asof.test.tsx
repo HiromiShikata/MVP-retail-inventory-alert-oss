@@ -20,6 +20,8 @@ const product = {
   forecast: 123,
   actual: 148.461,
   asOfActual: 436,
+  recent4WeeksSales: 0,
+  previous4WeeksSales: 0,
 };
 
 const outlookRows = [
