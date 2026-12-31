@@ -13,6 +13,7 @@ import type { OrgUnit } from "../../domain/orgTree";
 import type { PurchaseCost } from "../../domain/purchaseCost";
 import { WikimediaPageviews } from "../wikimedia/WikimediaPageviews";
 import { BlueskyPosts } from "../bluesky/BlueskyPosts";
+import type { GoogleTrendCategoryTerm } from "../../domain/googleTrendsTerm";
 import type { NetTrendRepository } from "../../usecases/ports";
 import type { StockMovement } from "../../domain/stockMovements";
 import type { AsOfActionLog } from "../../domain/asOf";
@@ -69,6 +70,7 @@ export class MemoryDeps implements Deps {
   googleTrends = {
     listByTerm: async (searchTerm: string) => this.googleTrendsData.filter((row) => row.searchTerm === searchTerm),
     listAll: async () => this.googleTrendsData,
+    listCategoryTerms: async (): Promise<GoogleTrendCategoryTerm[]> => this.googleTrendsData.length === 0 ? [] : [{ category: "本・コミック", searchTerm: this.googleTrendsData[0].searchTerm }],
   };
   stores = {
     list: async () =>

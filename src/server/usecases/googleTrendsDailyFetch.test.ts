@@ -13,6 +13,7 @@ const response = () => ({ status_code: 20000, tasks: [{ status_code: 20000, resu
 function database() {
   const sql = new DatabaseSync(":memory:");
   sql.exec(`CREATE TABLE products(id TEXT PRIMARY KEY, tenant_id TEXT, department TEXT, net_trend_term TEXT);
+    CREATE TABLE google_trends_category_terms(category TEXT PRIMARY KEY, search_term TEXT NOT NULL);
     CREATE TABLE google_trends_request(task_id TEXT PRIMARY KEY, search_term TEXT NOT NULL, requested_at TEXT NOT NULL);
     CREATE TABLE google_trends_fetch_failure(search_term TEXT PRIMARY KEY, failed_at TEXT NOT NULL, reason TEXT NOT NULL, resolved_at TEXT);
     CREATE TABLE google_trends_weekly(search_term TEXT NOT NULL, week_start TEXT NOT NULL, value INTEGER NOT NULL, fetched_at TEXT NOT NULL, PRIMARY KEY(search_term,week_start));
@@ -48,7 +49,8 @@ afterEach(() => vi.restoreAllMocks());
 describe("daily Google Trends fetch", () => {
   it("posts each distinct resolved term across tenants once and skips pending tasks on the next run", async () => {
     const { sql, db } = database();
-    sql.exec(`INSERT INTO products VALUES ('a','tenant-a','books','fictional-search-term'),('b','tenant-b','books',NULL),('c','tenant-b','books','alternate-term');`);
+    sql.exec(`INSERT INTO google_trends_category_terms VALUES('books','fictional-search-term');
+      INSERT INTO products VALUES ('a','tenant-a','books',NULL),('b','tenant-b','books',NULL),('c','tenant-b','books','alternate-term');`);
     const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input).includes("/task_get/")) return json({ status_code: 20000, tasks: [{ status_code: 20000, result: [] }] });
       expect(String(input)).toBe("https://api.dataforseo.com/v3/keywords_data/google_trends/explore/task_post");
