@@ -63,12 +63,11 @@ const desktopListProblems = () => {
   const headerRow = header.parentElement;
   if (!headerRow) return ["product list header is missing"];
   const problems: string[] = [];
-  const visibleColumnCount = 6;
   const headerCells = Array.from(headerRow.children) as HTMLElement[];
   const rows = Array.from(card.querySelectorAll<HTMLElement>("button.grid"));
   frame.scrollLeft = 0;
   const visibleCells = [headerCells, ...rows.map((row) => Array.from(row.children) as HTMLElement[])];
-  visibleCells.forEach((cells, rowIndex) => cells.slice(0, visibleColumnCount).forEach((cell, columnIndex) => {
+  visibleCells.forEach((cells, rowIndex) => cells.forEach((cell, columnIndex) => {
     const rect = cell.getBoundingClientRect();
     if (rect.left < frameRect.left - 1 || rect.right > frameRect.right + 1)
       problems.push(`row ${rowIndex}: column ${columnIndex} is not fully visible`);
@@ -90,14 +89,7 @@ const desktopListProblems = () => {
       }
     }));
   });
-  if (frame.scrollWidth <= frame.clientWidth) problems.push("later product columns are not horizontally scrollable");
-  const lastCell = rows[0]?.lastElementChild?.getBoundingClientRect();
-  if (lastCell && lastCell.right <= frameRect.right + 1) problems.push("later product columns are already fully visible");
-  frame.scrollLeft = frame.scrollWidth - frame.clientWidth;
-  const scrolledLastCell = rows[0]?.lastElementChild?.getBoundingClientRect();
-  const scrolledFrameRect = frame.getBoundingClientRect();
-  if (scrolledLastCell && (scrolledLastCell.left < scrolledFrameRect.left - 1 || scrolledLastCell.right > scrolledFrameRect.right + 1))
-    problems.push("later product columns are not reachable by horizontal scroll");
+  if (frame.scrollWidth > frame.clientWidth + 1) problems.push("product list scrolls horizontally at 1280px");
   const janCell = rows[0]?.children[1];
   const janText = janCell && [...janCell.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && /\d{13}/.test(node.textContent ?? ""));
   if (janText) {
@@ -190,7 +182,7 @@ describe("products screen rendered in a real browser with the built stylesheet",
     );
     browser = await chromium.launch();
     page = await browser.newPage();
-    await page.setContent(`<!doctype html><html><head><style>${css}body{margin:0}#screen{padding:16px}@media (min-width:768px){body{padding-left:224px}#screen{padding:32px}}</style></head><body><main id="screen">${html}</main></body></html>`);
+    await page.setContent(`<!doctype html><html><head><style>${css}body{margin:0}</style></head><body>${html}</body></html>`);
   }, 120000);
   afterAll(async () => {
     await browser?.close();
@@ -261,7 +253,7 @@ describe("products screen rendered in a real browser with the built stylesheet",
     expect(overflow).toBeLessThanOrEqual(0);
   });
 
-  it("keeps the first six product columns visible and later columns horizontally reachable at 1280px", async () => {
+  it("keeps all ten product columns inside the list frame at 1280px without horizontal scrolling", async () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     expect(await page.evaluate(desktopListProblems)).toEqual([]);
   });

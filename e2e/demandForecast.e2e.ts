@@ -25,6 +25,58 @@ const responseBodies = (page: Page) => {
   return bodies;
 };
 
+const measureProductList = (page: Page) => page.evaluate(() => {
+  const header = [...document.querySelectorAll<HTMLElement>(".md\\:grid")].find((element) => [...element.children].some((child) => child.textContent === "差(%)"));
+  const scroller = header?.parentElement?.parentElement;
+  if (!header || !scroller) return null;
+  const box = (element: Element) => {
+    const rect = element.getBoundingClientRect();
+    return { left: rect.left, right: rect.right };
+  };
+  const rows = [...header.parentElement!.querySelectorAll("button")].map((row) => [...row.children].map(box));
+  return {
+    frame: box(scroller),
+    scrollWidth: scroller.scrollWidth,
+    clientWidth: scroller.clientWidth,
+    headerTexts: [...header.children].map((child) => child.textContent),
+    lines: [[...header.children].map(box), ...rows],
+  };
+});
+const expectProductListInsideFrame = async (page: Page) => {
+  const measured = await measureProductList(page);
+  expect(measured).not.toBeNull();
+  if (measured === null) return;
+  expect(measured.scrollWidth).toBeLessThanOrEqual(measured.clientWidth);
+  expect(measured.headerTexts).toHaveLength(10);
+  expect(measured.lines.length).toBeGreaterThan(1);
+  for (const cells of measured.lines) {
+    expect(cells).toHaveLength(10);
+    cells.forEach((cell, index) => {
+      expect(cell.left).toBeGreaterThanOrEqual(measured.frame.left - 0.5);
+      expect(cell.right).toBeLessThanOrEqual(measured.frame.right + 0.5);
+      if (index > 0) expect(cell.left).toBeGreaterThanOrEqual(cells[index - 1]!.right - 0.5);
+    });
+  }
+};
+const stressProductList = async (page: Page) => {
+  await page.route((url) => new URL(url).pathname === "/api/products", async (route) => {
+    const response = await route.fetch();
+    const rows = (await response.json()) as Array<Record<string, unknown>>;
+    await route.fulfill({
+      response,
+      json: rows.map((row) => ({
+        ...row,
+        price: 9999999,
+        stock: 99999,
+        recent4WeeksSales: 99999,
+        stockByStore: Array.isArray(row.stockByStore)
+          ? row.stockByStore.map((stock: Record<string, unknown>) => ({ ...stock, storeName: "長い店舗名の例 サンプル店舗ABCDEFGHIJKLMNOPQRSTUVWXYZ", onHand: 99999 }))
+          : row.stockByStore,
+      })),
+    });
+  });
+};
+
 describe("demand forecast flag golden path", () => {
   let browser: Browser;
   beforeAll(async () => { browser = await chromium.launch({ headless: true }); });
@@ -38,6 +90,7 @@ describe("demand forecast flag golden path", () => {
     const bodies = responseBodies(page);
     const server = getWorker(true, enabled);
     try {
+      if (enabled) await page.setViewportSize({ width: 1280, height: 800 });
       await page.goto(`http://127.0.0.1:${server.port}`);
       await login(page);
       const forecastResponse = enabled ? page.waitForResponse((response) => new URL(response.url()).pathname === "/api/products/P-001/demand-forecast") : undefined;
@@ -47,6 +100,7 @@ describe("demand forecast flag golden path", () => {
         await page.getByText("Google トレンド 週次（52週）", { exact: true }).waitFor({ state: "visible" });
         await page.getByText("直近4週販売数 週次", { exact: true }).waitFor({ state: "visible" });
         expect((await forecastResponse)?.status()).toBe(expectedDemandForecastStatus);
+        await expectProductListInsideFrame(page);
       } else {
         await expect.poll(() => page.getByRole("heading", { name: "需要予測", exact: true }).count()).toBe(0);
         await expect.poll(() => page.getByText("Google トレンド 週次（52週）", { exact: true }).count()).toBe(0);
@@ -63,6 +117,22 @@ describe("demand forecast flag golden path", () => {
         expect(alerts?.body?.length).toBeGreaterThan(0);
         expect(alerts?.body?.some((row) => "recent4WeeksSales" in row || "previous4WeeksSales" in row)).toBe(false);
       }
+    } finally { await page.close(); }
+  });
+
+  test.each([1280, 1440, 1920])("keeps the product list inside its frame with long values at %ipx", async (width) => {
+    const page = await browser.newPage();
+    const server = getWorker(true, true);
+    try {
+      await page.setViewportSize({ width, height: 800 });
+      await stressProductList(page);
+      await page.goto(`http://127.0.0.1:${server.port}`);
+      await login(page);
+      await page.getByRole("heading", { name: "ダッシュボード" }).waitFor({ state: "visible" });
+      await page.getByRole("button", { name: "商品" }).click();
+      await page.getByRole("heading", { name: "商品", exact: true }).waitFor({ state: "visible" });
+      await page.getByText("¥9,999,999", { exact: true }).first().waitFor({ state: "visible" });
+      await expectProductListInsideFrame(page);
     } finally { await page.close(); }
   });
 });

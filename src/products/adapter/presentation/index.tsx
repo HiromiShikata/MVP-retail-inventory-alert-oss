@@ -19,7 +19,7 @@ import type { ProductDemandForecastView } from "../../../domain/entities";
 import { useRef } from "react";
 
 const productListColumns =
-  "md:grid-cols-[minmax(99px,120px)_minmax(72px,120px)_minmax(45px,80px)_minmax(35px,70px)_minmax(60px,100px)_minmax(45px,70px)_minmax(70px,130px)_minmax(75px,130px)_minmax(75px,130px)_minmax(35px,80px)] legacy-grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_minmax(0,100px)_minmax(0,70px)_minmax(0,120px)_minmax(0,100px)_minmax(0,130px)_minmax(0,130px)_minmax(0,130px)_minmax(0,80px)]";
+  "md:grid-cols-[minmax(99px,120px)_minmax(72px,120px)_minmax(45px,80px)_minmax(35px,70px)_minmax(60px,100px)_minmax(45px,70px)_minmax(70px,130px)_minmax(75px,130px)_minmax(75px,130px)_minmax(35px,80px)] legacy-grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_minmax(0,100px)_minmax(0,70px)_minmax(0,120px)_minmax(0,100px)_minmax(0,130px)_minmax(0,130px)_minmax(0,130px)_minmax(0,80px)] xl:grid-cols-[minmax(0,1fr)_120px_84px_52px_96px_56px_70px_76px_92px_52px]";
 const compactProductListColumns =
   "md:grid-cols-[minmax(99px,120px)_minmax(69px,120px)_minmax(0,80px)_minmax(0,60px)_minmax(0,100px)_minmax(0,70px)_minmax(0,130px)_minmax(0,130px)_minmax(0,130px)_minmax(0,80px)] legacy-grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_minmax(0,100px)_minmax(0,70px)_minmax(0,120px)_minmax(0,100px)_minmax(0,130px)_minmax(0,130px)_minmax(0,130px)_minmax(0,80px)]";
 const mobileColumnLabel = "block text-xs font-medium md:hidden";
@@ -268,6 +268,7 @@ export function ProductsPresentation({
   };
   const recentWeeklySales = selected?.recentWeeklySales ?? selected?.weeklySales;
   const listColumns = demandForecast ? productListColumns : compactProductListColumns;
+  const cellClass = (xlMinWidth: string) => (demandForecast ? "min-w-0" : `min-w-0 ${xlMinWidth}`);
   const outlookTableRows: OutlookTableRow[] = rows.map((product) => {
     const outlookRow = outlookByProductId[product.id];
     const timePointProduct = product as Product & Partial<OutlookTableRow>;
@@ -364,7 +365,7 @@ export function ProductsPresentation({
       <div className={timePointEnabled ? "flex flex-col gap-4" : "grid gap-4 xl:grid-cols-[minmax(0,2.4fr)_minmax(320px,1fr)]"}>
         <Panel className={timePointEnabled ? "order-2 max-xl:[overflow-anchor:none] xl:order-1" : "max-xl:[overflow-anchor:none]"}>
           <div className="overflow-x-auto">
-            <div className={`overflow-hidden ${timePointEnabled && demandForecast ? "w-max min-w-full md:min-w-[75rem]" : timePointEnabled ? "w-full min-w-0" : "md:min-w-[75rem]"}`}>
+            <div className={`overflow-hidden ${timePointEnabled && demandForecast ? "w-max min-w-full md:min-w-[75rem] xl:w-full xl:min-w-0" : timePointEnabled ? "w-full min-w-0" : "md:min-w-[75rem]"}`}>
               <div className={`hidden ${listColumns} gap-3 border-b border-border pb-3 text-sm font-medium md:grid`}>
                 <span>商品</span>
                 <span>JAN・店舗内コード</span>
@@ -403,26 +404,26 @@ export function ProductsPresentation({
                     <br />
                     {product.code}
                   </span>
-                  <span className="min-w-0 xl:min-w-[80px]"><span className={mobileColumnLabel}>売価</span>{yen(product.price)}</span>
-                  <span className="min-w-0 xl:min-w-[70px]"><span className={mobileColumnLabel}>在庫</span>{product.stock ?? 0}</span>
-                  <span className="min-w-0 xl:min-w-[100px]"><span className={mobileColumnLabel}>直近4週販売数</span>{product.recent4WeeksSales ?? 0} <span className="text-sm text-muted-foreground">{formatRecentDifference(product)}</span></span>
-                  <span className="min-w-0 xl:min-w-[70px]">
+                  <span className={cellClass("xl:min-w-[80px]")}><span className={mobileColumnLabel}>売価</span>{yen(product.price)}</span>
+                  <span className={cellClass("xl:min-w-[70px]")}><span className={mobileColumnLabel}>在庫</span>{product.stock ?? 0}</span>
+                  <span className={cellClass("xl:min-w-[100px]")}><span className={mobileColumnLabel}>直近4週販売数</span>{product.recent4WeeksSales ?? 0} <span className="text-sm text-muted-foreground">{formatRecentDifference(product)}</span></span>
+                  <span className={cellClass("xl:min-w-[70px]")}>
                     <span className={mobileColumnLabel}>取引条件</span>
                     {conditionLabel(product.condition)}
                   </span>
-                  <span className="min-w-0 xl:min-w-[130px]">
+                  <span className={cellClass("xl:min-w-[130px]")}>
                     <span className={mobileColumnLabel}>直近の実績</span>
                     {outlookByProductId[product.id] ? `${formatOutlookValue(outlookByProductId[product.id]!.outlook.latestActual)}${unitLabel(outlookByProductId[product.id]!.unit)}` : "−"}
                   </span>
-                  <span className="min-w-0 xl:min-w-[130px]">
+                  <span className={cellClass("xl:min-w-[130px]")}>
                     <span className={mobileColumnLabel}>予測（次の3か月）</span>
                     {outlookByProductId[product.id] ? `${formatOutlookValue(outlookByProductId[product.id]!.outlook.forecastTotal)}${unitLabel(outlookByProductId[product.id]!.unit)}` : "−"}
                   </span>
-                  <span className="min-w-0 xl:min-w-[130px]">
+                  <span className={cellClass("xl:min-w-[130px]")}>
                     <span className={mobileColumnLabel}>その後の実績（3か月）</span>
                     {outlookByProductId[product.id]?.outlook.actualTotal !== undefined && outlookByProductId[product.id]?.outlook.actualTotal !== null ? `${formatOutlookValue(outlookByProductId[product.id]!.outlook.actualTotal)}${unitLabel(outlookByProductId[product.id]!.unit)}` : "−"}
                   </span>
-                  <span className="min-w-0 xl:min-w-[80px]">
+                  <span className={cellClass("xl:min-w-[80px]")}>
                     <span className={mobileColumnLabel}>差(%)</span>
                     {formatDifferenceRate(outlookByProductId[product.id]?.outlook.differenceRate ?? null)}
                   </span>
