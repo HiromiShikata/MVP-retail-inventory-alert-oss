@@ -12,7 +12,7 @@ import { runGoogleTrendsDailyPost, runGoogleTrendsDailyReceive } from "../server
 import type { ScheduledController } from "@cloudflare/workers-types";
 
 export default {
-  fetch: (request: Request, env: Env) => handleRequest(request, { auth: createAuthDeps(env), depsForTenant: tenantId => createDeps(env, tenantId), assets: env.ASSETS, timePointEnabled: isTimePointFeatureEnabled(env.TIME_POINT_ENABLED), importPurchaseEnabled: isImportPurchaseFeatureEnabled(env.IMPORT_PURCHASE_ENABLED), demandForecastEnabled: isDemandForecastFeatureEnabled(env.DEMAND_FORECAST_ENABLED), saasEnabled: isSaasFeatureEnabled(env.SAAS_ENABLED), tenantDataExport: new D1TenantData(env.DB), rateLimits: { loginIpUser: env.LOGIN_IP_USER_LIMITER, loginIp: env.LOGIN_IP_LIMITER, twoFactorPassword: env.TWO_FACTOR_PASSWORD_LIMITER }, now: () => new Date() }),
+  fetch: (request: Request, env: Env) => handleRequest(request, { auth: createAuthDeps(env), depsForTenant: tenantId => createDeps(env, tenantId), assets: env.ASSETS, timePointEnabled: isTimePointFeatureEnabled(env.TIME_POINT_ENABLED), importPurchaseEnabled: isImportPurchaseFeatureEnabled(env.IMPORT_PURCHASE_ENABLED), demandForecastEnabled: isDemandForecastFeatureEnabled(env.DEMAND_FORECAST_ENABLED ?? null), saasEnabled: isSaasFeatureEnabled(env.SAAS_ENABLED), tenantDataExport: new D1TenantData(env.DB), rateLimits: { loginIpUser: env.LOGIN_IP_USER_LIMITER, loginIp: env.LOGIN_IP_LIMITER, twoFactorPassword: env.TWO_FACTOR_PASSWORD_LIMITER }, now: () => new Date() }),
   scheduled: async (controller: ScheduledController & { scheduledTime: number }, env: Env) => {
     const deps = { db: env.DB, fetch, login: env.DATAFORSEO_LOGIN, password: env.DATAFORSEO_PASSWORD };
     const now = new Date(controller.scheduledTime);

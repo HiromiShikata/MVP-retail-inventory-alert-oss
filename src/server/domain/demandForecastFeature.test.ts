@@ -10,7 +10,7 @@ describe("demand forecast feature flag DEMAND_FORECAST_ENABLED", () => {
   });
 
   it.each([
-    { value: undefined, expected: false },
+    { value: null, expected: false },
     { value: "", expected: false },
     { value: "false", expected: false },
     { value: "0", expected: false },
