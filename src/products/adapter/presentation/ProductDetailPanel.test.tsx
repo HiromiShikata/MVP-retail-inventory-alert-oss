@@ -224,4 +224,27 @@ describe("ProductDetailPanel", () => {
     expect(chart.querySelector("line[x1='0'][y1='160'][x2='480'][y2='160']")).toBeInTheDocument();
     expect(chart.querySelector("line[aria-label='y-gridline']")).not.toBeInTheDocument();
   });
+
+  it("omits the recent four-week sales line when the product has no recent sales value (demand forecast flag off)", () => {
+    render(
+      <ProductDetailPanel
+        product={{ id: "P-004", name: "サンプル商品B", measure: "store_sales_amount", unit: "million_yen" }}
+        points={[]}
+      />,
+    );
+
+    expect(screen.queryByText(/直近4週販売数/)).toBeNull();
+    expect(screen.queryByText(/直近4週販売数 0/)).toBeNull();
+  });
+
+  it("shows the recent four-week sales line with value 0 when the product's recent sales are 0", () => {
+    render(
+      <ProductDetailPanel
+        product={{ id: "P-005", name: "サンプル商品C", measure: "store_sales_amount", unit: "million_yen", recent4WeeksSales: 0, previous4WeeksSales: 0 }}
+        points={[]}
+      />,
+    );
+
+    expect(screen.getByText(/直近4週販売数 0/)).toBeInTheDocument();
+  });
 });
