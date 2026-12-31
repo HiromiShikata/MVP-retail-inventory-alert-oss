@@ -78,7 +78,7 @@ const seed = async (persistTo: string) => {
 
 const startWorker = async (saasEnabled: boolean, demandForecastEnabled: boolean, persistTo: string, globalSetupStartedAt: number) => {
   const port = await freePort();
-  const workerProcess = spawn("npx", ["wrangler", "dev", "--local", "--persist-to", persistTo, "--var", `SAAS_ENABLED:${String(saasEnabled)}`, "--var", `DEMAND_FORECAST_ENABLED:${String(demandForecastEnabled)}`, "--port", String(port)], { detached: true, stdio: "ignore" });
+  const workerProcess = spawn("npx", ["wrangler", "dev", "--local", "--persist-to", persistTo, "--var", `SAAS_ENABLED:${String(saasEnabled)}`, "--var", `DEMAND_FORECAST_ENABLED:${String(demandForecastEnabled)}`, "--var", "STRIPE_WEBHOOK_SECRET:whsec_e2e_local", "--port", String(port)], { detached: true, stdio: "ignore" });
   await timeOperation(`worker start SAAS_ENABLED:${String(saasEnabled)}`, () => expectWorker(port), globalSetupStartedAt);
   return { connection: { port }, process: workerProcess, persistTo };
 };
