@@ -84,6 +84,18 @@ describe("generated D1 one-year forecast pins", () => {
         ["A-WINDOW-YEAR", "2025-12-31T12:00:00Z"],
       ].map(([alertId, createdAt]) => database.prepare("INSERT OR IGNORE INTO alerts(id,kind,product_id,store_id,status,created_at,tenant_id) VALUES(?,?,?,?,?,?,?)").bind(alertId, "reorder-point-breach", "P-WINDOW-1", "S-WINDOW-A", "未対応", createdAt, generatedTenantId)),
     ]);
+    const fixtureTrendFetchedAt = "2026-12-31T07:32:14.469Z";
+    const fixtureTrendWeeks = Array.from({ length: 52 }, (_, index): [string, number, string] => [
+      new Date(Date.parse("2025-12-21T00:00:00.000Z") + index * 7 * 86400000).toISOString().slice(0, 10),
+      (index * 17 + 23) % 101,
+      fixtureTrendFetchedAt,
+    ]);
+    await database.batch([
+      database.prepare("UPDATE products SET net_trend_term='fictional-search-term' WHERE id LIKE 'P-WINDOW-%'"),
+      database.prepare("DELETE FROM google_trends_weekly WHERE search_term='fictional-search-term'"),
+      ...fixtureTrendWeeks.map(([weekStart, value]) => database.prepare("INSERT INTO google_trends_weekly(search_term, week_start, value, fetched_at) VALUES ('fictional-search-term', ?, ?, ?)").bind(weekStart, value, fixtureTrendFetchedAt)),
+      database.prepare("INSERT OR REPLACE INTO google_trends_term_series(search_term, weeks_json) VALUES ('fictional-search-term', ?)").bind(JSON.stringify(fixtureTrendWeeks)),
+    ]);
     const deps = new D1Deps(database, generatedTenantId);
     for (const storeId of stores) for (const [productId] of products) await deps.stock.upsert({ storeId, productId, onHand: 10000, inTransit: 1, onOrder: 2, asOf: "2026-12-21" });
     const start = Date.parse("2025-10-01T00:00:00Z");
