@@ -63,7 +63,6 @@ export type PolicyInput = {
   stockoutDays: StockoutDay[];
   history: OrderHistory[];
   googleTrends?: GoogleTrendRow[];
-  categoryTerms?: { category: string; searchTerm: string }[];
   stockCounts?: StockCount[];
   sales?: Pick<import("../domain/types").Sale, "storeId" | "productId" | "soldOn" | "quantity">[];
 };
@@ -107,16 +106,15 @@ type StockPolicy = {
 const readPolicyInput = async (d: Deps, asOfDate: string, demandForecastEnabled: boolean): Promise<PolicyInput> => {
   const products = await d.products.listBase();
   const stocks = await d.stock.list();
-  const [demand, sales, history, googleTrends, categoryTerms, stockCounts, stockoutDays] = await Promise.all([
+  const [demand, sales, history, googleTrends, stockCounts, stockoutDays] = await Promise.all([
     demandForecastEnabled ? d.sales.listDemandSales(asOfDate) : Promise.resolve([]),
     demandForecastEnabled ? Promise.resolve([]) : d.sales.listMonthlyTotals(),
     d.orderHistory.list(),
     demandForecastEnabled ? d.googleTrends.listAll() : Promise.resolve([]),
-    demandForecastEnabled ? d.googleTrends.listCategoryTerms() : Promise.resolve([]),
     d.stockCounts.list(),
     d.stockHistory.listStockoutDays(),
   ]);
-  return { products, stocks, demand, sales, history, googleTrends, categoryTerms, stockCounts, stockoutDays };
+  return { products, stocks, demand, sales, history, googleTrends, stockCounts, stockoutDays };
 };
 
 const readAlertData = async (
@@ -134,7 +132,7 @@ const readAlertData = async (
 };
 
 const policyContextFrom = (
-  read: Pick<PolicyInput, "products" | "demand" | "sales" | "history" | "googleTrends" | "categoryTerms" | "stockoutDays">,
+  read: Pick<PolicyInput, "products" | "demand" | "sales" | "history" | "googleTrends" | "stockoutDays">,
   demandForecastEnabled: boolean,
 ): PolicyContext => {
   const productById = new Map(read.products.map((p) => [p.id, p]));
@@ -177,7 +175,7 @@ const policyContextFrom = (
   );
   const googleTrendsByProduct = new Map<string, GoogleTrendRow[]>();
   for (const product of read.products) {
-    const term = googleTrendsSearchTermOf({ netTrendTerm: product.netTrendTerm, category: product.department }, read.categoryTerms ?? []);
+    const term = googleTrendsSearchTermOf({ netTrendTerm: product.netTrendTerm });
     const rows = (read.googleTrends ?? []).filter((row) => row.searchTerm === term);
     if (rows.length === 0) continue;
     googleTrendsByProduct.set(product.id, rows);

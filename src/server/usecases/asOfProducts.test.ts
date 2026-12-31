@@ -14,7 +14,7 @@ describe("productsAsOf", () => {
       { storeId: "S-1", productId: "P-1", soldOn: selectedAsOfDate, quantity: 3 },
     ];
 
-    expect(productsAsOf([product], stocks, sales, selectedAsOfDate, sales, selectedAsOfDate, undefined, undefined, true)[0]?.averageDailySales).toBe(5 / 365);
+    expect(productsAsOf([product], stocks, sales, selectedAsOfDate, sales, selectedAsOfDate, undefined, true)[0]?.averageDailySales).toBe(5 / 365);
   });
 });
 
@@ -48,7 +48,7 @@ describe("productsAsOf trend correction", () => {
     const usedDays = regularDemandDaysByMonth(salesWithinWindow(sales, asOf), new Set(), asOf, ["2026-12-10"]);
     const expected = trendCorrection(trendRows, asOf, usedDays);
     const withoutStockout = trendCorrection(trendRows, asOf, regularDemandDaysByMonth(sales, new Set(), asOf));
-    const listed = productsAsOf([productWithTerm], [], sales, asOf, sales, asOf, trendRows, [], true, stockoutDays)[0]!;
+    const listed = productsAsOf([productWithTerm], [], sales, asOf, sales, asOf, trendRows, true, stockoutDays)[0]!;
     const { forecastAtAsOf } = await import("../domain/asOfForecast");
     const baseline = forecastAtAsOf({ asOf, salesUpToAsOf: sales, allSales: sales, latestIngestedSoldOn: asOf, demandForecastEnabled: true }).forecastSalesQuantity;
 

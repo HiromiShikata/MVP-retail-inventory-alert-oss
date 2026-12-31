@@ -1,7 +1,7 @@
 import type { Product, Sale, Stock } from "../domain/types";
 import { forecastAtAsOf } from "../domain/asOfForecast";
 import { productMetrics } from "../domain/productMetrics";
-import { googleTrendsSearchTermOf, type GoogleTrendCategoryTerm } from "../domain/googleTrendsTerm";
+import { googleTrendsSearchTermOf } from "../domain/googleTrendsTerm";
 import { saleWeekState, trendCorrection, weekStartOf } from "../domain/salesTrend";
 import { regularDemandDaysByMonth, salesWithinWindow } from "../domain/demandPlanning";
 import type { GoogleTrendRow } from "./ports";
@@ -16,7 +16,6 @@ export const productsAsOf = (
   allSales: readonly Sale[],
   latestIngestedSoldOn: string,
   googleTrendRows: readonly GoogleTrendRow[] = [],
-  categoryTerms: readonly GoogleTrendCategoryTerm[] = [],
   demandForecastEnabled: boolean,
   stockoutDays: readonly StockoutDay[] = [],
 ) => {
@@ -35,10 +34,7 @@ export const productsAsOf = (
       asOf,
       demandForecastEnabled,
     );
-    const searchTerm = googleTrendsSearchTermOf(
-      { netTrendTerm: product.netTrendTerm, category: product.department },
-      categoryTerms,
-    );
+    const searchTerm = googleTrendsSearchTermOf({ netTrendTerm: product.netTrendTerm });
     const weekStates = new Map<string, { quantity: number; amount: number | null }>();
     const windowedSales = salesWithinWindow(productSales, asOf);
     for (const sale of windowedSales) {

@@ -1,4 +1,3 @@
-import type { GoogleTrendCategoryTerm } from "../../domain/googleTrendsTerm";
 import type { GoogleTrendsRepository } from "../../usecases/ports";
 
 export class D1GoogleTrendsRepository implements GoogleTrendsRepository {
@@ -15,8 +14,5 @@ export class D1GoogleTrendsRepository implements GoogleTrendsRepository {
   private async listSeries(sql: string, ...args: unknown[]) {
     const rows = await this.all<{ searchTerm: string; weeksJson: string }>(sql, ...args);
     return rows.flatMap((row) => (JSON.parse(row.weeksJson) as [string, number, string][]).map(([weekStart, value, fetchedAt]) => ({ searchTerm: row.searchTerm, weekStart, value, fetchedAt })));
-  }
-  listCategoryTerms() {
-    return this.all<GoogleTrendCategoryTerm>("SELECT category,search_term searchTerm FROM google_trends_category_terms ORDER BY category");
   }
 }

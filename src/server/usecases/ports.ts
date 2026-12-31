@@ -18,9 +18,7 @@ import type { StockMovement } from "../domain/stockMovements";
 import type { AsOfActionLog } from "../domain/asOf";
 import type { AuditLogActor, AuditLogFilter, AuditLogPage } from "../domain/auditLog";
 import type { Department } from "../../domain/entities";
-import type { GoogleTrendCategoryTerm } from "../domain/googleTrendsTerm";
 import type { DemandRow } from "../domain/demandPlanning";
-export type { GoogleTrendCategoryTerm } from "../domain/googleTrendsTerm";
 export type WikimediaPageviewsResult =
   | { kind: "found"; items: { timestamp: string; views: number }[] }
   | { kind: "articleNotFound" };
@@ -109,7 +107,6 @@ export type GoogleTrendRow = { searchTerm: string; weekStart: string; value: num
 export interface GoogleTrendsRepository {
   listByTerm(searchTerm: string): Promise<GoogleTrendRow[]>;
   listAll(): Promise<GoogleTrendRow[]>;
-  listCategoryTerms(): Promise<GoogleTrendCategoryTerm[]>;
 }
 export interface StockRepository {
   list(storeId?: string, productId?: string): Promise<Stock[]>;

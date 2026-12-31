@@ -137,7 +137,7 @@ describe("D1 product sales window", () => {
     const deps = new D1Deps(database, "T", true);
     const result = read === "detail" ? await deps.products.get("P")
       : read === "list" ? (await deps.products.list())[0]
-        : productsAsOf(await deps.products.listBase(), await deps.stock.list(), await deps.sales.list(), asOf, await deps.sales.list(), asOf, [], [], true)[0];
+        : productsAsOf(await deps.products.listBase(), await deps.stock.list(), await deps.sales.list(), asOf, await deps.sales.list(), asOf, [], true)[0];
     expect(result?.recent4WeeksSales).toBe(4);
     expect(result?.previous4WeeksSales).toBe(4);
     expect(result?.recentWeeklySales).toEqual(Array(12).fill(4));

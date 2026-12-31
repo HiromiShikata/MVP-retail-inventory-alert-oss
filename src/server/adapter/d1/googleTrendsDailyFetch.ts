@@ -1,6 +1,5 @@
 import {
   googleTrendsSearchTermOf,
-  type GoogleTrendCategoryTerm,
 } from "../../domain/googleTrendsTerm";
 import type { GoogleTrendsFetchRepository } from "../../usecases/ports";
 
@@ -18,21 +17,11 @@ export class D1GoogleTrendsFetchRepository implements GoogleTrendsFetchRepositor
   async listTerms() {
     const products = (
       await this.db
-        .prepare("SELECT department,net_trend_term netTrendTerm FROM products")
-        .all<{ department: string; netTrendTerm: string | null }>()
-    ).results;
-    const categories = (
-      await this.db
-        .prepare(
-          "SELECT category,search_term searchTerm FROM google_trends_category_terms",
-        )
-        .all<GoogleTrendCategoryTerm>()
+        .prepare("SELECT net_trend_term netTrendTerm FROM products")
+        .all<{ netTrendTerm: string | null }>()
     ).results;
     const terms = products.map((product) =>
-      googleTrendsSearchTermOf(
-        { category: product.department, netTrendTerm: product.netTrendTerm },
-        categories,
-      ),
+      googleTrendsSearchTermOf({ netTrendTerm: product.netTrendTerm }),
     );
     return [...new Set(terms.filter((term): term is string => term !== null))];
   }

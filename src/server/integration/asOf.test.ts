@@ -61,6 +61,7 @@ describe("asOf API acceptance", () => {
       const binds = [tenantId, tenantId, tenantId, tenantId, tenantId, tenantId];
       return database.prepare(statement).bind(...(statement.includes("?") ? binds.splice(0, (statement.match(/\?/g) ?? []).length) : []));
     }));
+    await database.prepare("UPDATE products SET net_trend_term='漫画' WHERE id IN ('P-ASOF','P-ZC1')").run();
     const databaseDeps = new D1Deps(database, tenantId);
     await databaseDeps.sales.upsert({ storeId: "S-ASOF", productId: "P-ASOF", soldOn: "2026-11-10", quantity: 4 });
     await databaseDeps.sales.upsert({ storeId: "S-ASOF", productId: "P-ASOF", soldOn: "2026-12-20", quantity: 6 });
@@ -100,8 +101,7 @@ describe("asOf API acceptance", () => {
     const product = await response.json() as Record<string, unknown>;
     const dailyDemand = forecastDailyDemand(monthlyDailyRates([{ soldOn: "2026-11-10", quantity: 4 }], "2026-12-01")).dailyDemand;
     const productRow = await database.prepare("SELECT department, net_trend_term netTrendTerm FROM products WHERE id=?").bind("P-ASOF").first<{ department: string; netTrendTerm: string | null }>();
-    const categoryTerms = (await database.prepare("SELECT category, search_term searchTerm FROM google_trends_category_terms").all<{ category: string; searchTerm: string }>()).results;
-    const searchTerm = googleTrendsSearchTermOf({ netTrendTerm: productRow?.netTrendTerm, category: productRow?.department ?? "" }, categoryTerms);
+    const searchTerm = googleTrendsSearchTermOf({ netTrendTerm: productRow?.netTrendTerm });
     expect(searchTerm).not.toBeNull();
     const trendRows = (await database.prepare("SELECT week_start weekStart, value FROM google_trends_weekly WHERE search_term=?").bind(searchTerm)).all<{ weekStart: string; value: number }>();
     const correction = trendCorrection((await trendRows).results, "2026-12-01", regularDemandDaysByMonth([{ soldOn: "2026-11-10", quantity: 4 }], new Set(), "2026-12-01"));
@@ -265,6 +265,7 @@ describe("asOf acceptance coverage", () => {
       "INSERT INTO store_departments(store_id,department,tenant_id,org_unit_id) VALUES('S-ZC1','book',?, 'OU-ZC1-book')",
       "INSERT INTO products(id,name,code,jan,department,condition,price,lead_time_days,safety_stock,target_stock,tenant_id) VALUES('P-ZC1','C1 Product','C-C1','J-C1','book','new',100,3,1,10,?)",
     ].map((statement) => database.prepare(statement).bind(tenantId)));
+    await database.prepare("UPDATE products SET net_trend_term='漫画' WHERE id LIKE 'P-ZC%'").run();
     const deps = new D1Deps(database, tenantId);
     await deps.stock.upsert({ storeId: "S-ZC1", productId: "P-ZC1", onHand: 10, inTransit: 0, onOrder: 0, asOf: "2026-12-19" });
     await deps.sales.upsert({ storeId: "S-ZC1", productId: "P-ZC1", soldOn: "2026-12-10", quantity: 5 });
@@ -275,8 +276,7 @@ describe("asOf acceptance coverage", () => {
       { soldOn: "2026-12-10", quantity: 5 },
       { soldOn: "2026-12-11", quantity: 7 },
     ], "2026-12-19")).dailyDemand;
-    const categoryTerms = (await database.prepare("SELECT category, search_term searchTerm FROM google_trends_category_terms").all<{ category: string; searchTerm: string }>()).results;
-    const searchTerm = googleTrendsSearchTermOf({ netTrendTerm: null, category: "book" }, categoryTerms);
+    const searchTerm = googleTrendsSearchTermOf({ netTrendTerm: "漫画" });
     expect(searchTerm).not.toBeNull();
     const trendRows = (await database.prepare("SELECT week_start weekStart, value FROM google_trends_weekly WHERE search_term=?").bind(searchTerm)).all<{ weekStart: string; value: number }>();
     const correction = trendCorrection((await trendRows).results, "2026-12-19", regularDemandDaysByMonth([{ soldOn: "2026-12-10", quantity: 5 }, { soldOn: "2026-12-11", quantity: 7 }], new Set(), "2026-12-19"));
@@ -302,10 +302,12 @@ describe("asOf acceptance coverage", () => {
       "INSERT INTO stock_snapshots(store_id,product_id,on_hand,in_transit,on_order,as_of,tenant_id) VALUES('S-RATIO','P-NO-SALES',10,0,0,'2026-12-01',?)",
     ].map((statement) => database.prepare(statement).bind(tenantId)));
     const deps = new D1Deps(database, tenantId);
+    await database.prepare("UPDATE products SET net_trend_term='漫画' WHERE id='P-RATIO'").run();
     await deps.sales.upsert({ storeId: "S-RATIO", productId: "P-RATIO", soldOn: "2026-01-01", quantity: 365 });
     await deps.sales.upsert({ storeId: "S-RATIO", productId: "P-RATIO", soldOn: "2026-12-02", quantity: 3 });
     await deps.sales.upsert({ storeId: "S-RATIO", productId: "P-RATIO", soldOn: "2026-12-26", quantity: 3 });
     await deps.sales.upsert({ storeId: "S-RATIO", productId: "P-RATIO", soldOn: "2027-03-25", quantity: 4 });
+    await database.prepare("UPDATE products SET net_trend_term='漫画' WHERE id='P-ZERO'").run();
     await deps.sales.upsert({ storeId: "S-RATIO", productId: "P-ZERO", soldOn: "2026-12-02", quantity: 3 });
 
     const asOf = "2026-12-25";
@@ -314,8 +316,7 @@ describe("asOf acceptance coverage", () => {
       { soldOn: "2026-12-02", quantity: 3 },
     ], asOf)).dailyDemand;
     const zeroDailyDemand = forecastDailyDemand(monthlyDailyRates([{ soldOn: "2026-12-02", quantity: 3 }], asOf)).dailyDemand;
-    const categoryTerms = (await database.prepare("SELECT category, search_term searchTerm FROM google_trends_category_terms").all<{ category: string; searchTerm: string }>()).results;
-    const searchTerm = googleTrendsSearchTermOf({ netTrendTerm: null, category: "book" }, categoryTerms);
+    const searchTerm = googleTrendsSearchTermOf({ netTrendTerm: "漫画" });
     expect(searchTerm).not.toBeNull();
     const trendRows = (await database.prepare("SELECT week_start weekStart, value FROM google_trends_weekly WHERE search_term=?").bind(searchTerm)).all<{ weekStart: string; value: number }>();
     const correction = trendCorrection((await trendRows).results, asOf, regularDemandDaysByMonth([{ soldOn: "2026-01-01", quantity: 365 }, { soldOn: "2026-12-02", quantity: 3 }], new Set(), asOf));

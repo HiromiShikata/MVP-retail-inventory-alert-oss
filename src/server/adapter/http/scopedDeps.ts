@@ -661,7 +661,6 @@ export function scopeDeps(
         const rows = await deps.googleTrends.listAll();
         return rows;
       },
-      listCategoryTerms: () => deps.googleTrends.listCategoryTerms(),
     },
     pageviews: deps.pageviews,
   } as Deps;

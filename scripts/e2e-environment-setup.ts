@@ -72,7 +72,8 @@ const seed = async (persistTo: string) => {
   const demandForecastUser = `INSERT INTO users (id, display_name, password_hash, role_id, tenant_id) VALUES ('fictional-demand-owner', 'Fictional Demand Owner', ${quote(hash)}, 'owner', 'T-SAMPLE') ON CONFLICT(id) DO UPDATE SET password_hash=${quote(hash)}, disabled_at=NULL, role_id='owner', tenant_id='T-SAMPLE';`;
   const trendCsv = await readFile(new URL("../data/google-trends/e2e-manga-sample.csv", import.meta.url), "utf8");
   const trendSql = googleTrendsCsvSql([{ csvText: trendCsv, fetchedAt: "2026-12-31T00:00:00.000Z" }]);
-  const seedSql = `${sql} ${demandForecastUser} ${trendSql}`;
+  const registeredTrendTerm = "UPDATE products SET net_trend_term = '漫画' WHERE id = 'P-001';";
+  const seedSql = `${sql} ${demandForecastUser} ${trendSql} ${registeredTrendTerm}`;
   await run("npx", ["wrangler", "d1", "execute", "DB", "--local", "--persist-to", persistTo, "--command", seedSql]);
 };
 

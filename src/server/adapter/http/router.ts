@@ -104,11 +104,10 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
     const asOf = asOfResult.asOf;
     const asOfRead = async () => {
       if (!asOf) return undefined;
-      const [movements, sales, googleTrendRows, categoryTerms, stockoutDays] = await Promise.all([
+      const [movements, sales, googleTrendRows, stockoutDays] = await Promise.all([
         deps.stockMovements!.list(undefined, undefined, asOf),
         deps.sales.list(),
         deps.googleTrends.listAll(),
-        deps.googleTrends.listCategoryTerms(),
         deps.stockHistory.listStockoutDays(),
       ]);
       const stocks = stockAsOf(movements, asOf);
@@ -125,7 +124,7 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
         return [...totals.values()];
       };
       const latestIngestedSoldOn = sales.reduce((latest, sale) => sale.soldOn > latest ? sale.soldOn : latest, asOf);
-      return { stocks, sales: datedSales, allSales: sales, latestIngestedSoldOn, monthlySales, googleTrendRows, categoryTerms, stockoutDays: stockoutDays.filter((row) => row.date <= asOf) };
+      return { stocks, sales: datedSales, allSales: sales, latestIngestedSoldOn, monthlySales, googleTrendRows, stockoutDays: stockoutDays.filter((row) => row.date <= asOf) };
     };
     const datedAlertDeps = async () => {
       if (!asOf) return { deps, read: undefined };
@@ -362,7 +361,7 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
         const costByProduct = new Map(
           (await deps.purchaseCosts.list()).filter((cost) => cost.arrivedOn <= asOf).map((cost) => [cost.productId, cost.unitCost]),
         );
-        const products = productsAsOf(productRows, read!.stocks, read!.sales, asOf, read!.allSales, read!.latestIngestedSoldOn, demandForecastEnabled ? read!.googleTrendRows : [], demandForecastEnabled ? read!.categoryTerms : [], demandForecastEnabled, demandForecastEnabled ? read!.stockoutDays : []).map((product) => ({
+        const products = productsAsOf(productRows, read!.stocks, read!.sales, asOf, read!.allSales, read!.latestIngestedSoldOn, demandForecastEnabled ? read!.googleTrendRows : [], demandForecastEnabled, demandForecastEnabled ? read!.stockoutDays : []).map((product) => ({
           ...product,
           ...plans.get(product.id),
           unitCost: costByProduct.get(product.id) ?? null,

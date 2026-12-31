@@ -39,12 +39,11 @@ const trendView = (product: Product, rows: GoogleTrendRow[], asOfDate: string, u
 export const getProductDemandForecast = async (deps: Pick<Deps, "products" | "sales" | "googleTrends" | "stockHistory">, productId: string, asOfDate = new Date().toISOString().slice(0, 10)): Promise<ProductDemandForecastView> => {
   const product = await deps.products.get(productId);
   if (!product) throw new NotFoundError();
-  const [sales, categoryTerms, stockouts] = await Promise.all([
+  const [sales, stockouts] = await Promise.all([
     deps.sales.list(undefined, productId),
-    deps.googleTrends.listCategoryTerms(),
     deps.stockHistory.listStockoutDays(),
   ]);
-  const term = googleTrendsSearchTermOf({ netTrendTerm: product.netTrendTerm, category: product.department }, categoryTerms);
+  const term = googleTrendsSearchTermOf({ netTrendTerm: product.netTrendTerm });
   const trendRows = term === null ? [] : await deps.googleTrends.listByTerm(term);
   const windowedSales = salesWithinWindow(sales, asOfDate);
   const excludedDays = allStoreStockoutDays(windowedSales, stockouts).get(productId) ?? [];
