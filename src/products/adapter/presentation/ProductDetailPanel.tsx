@@ -92,7 +92,9 @@ export function ProductDetailPanel({
         </div>
       )}
       {product.condition && <p>取引条件 {product.condition}</p>}
-      <p>直近4週販売数 {product.recent4WeeksSales ?? 0} <span className="text-sm text-muted-foreground">{formatRecentDifference(product)}</span></p>
+      {product.recent4WeeksSales !== undefined && (
+        <p>直近4週販売数 {product.recent4WeeksSales ?? 0} <span className="text-sm text-muted-foreground">{formatRecentDifference(product)}</span></p>
+      )}
       {asOf && !timePointEnabled ? (
         <>
           <h4 className="font-semibold">月別{measureLabel(product.measure)}</h4>
