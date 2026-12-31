@@ -32,7 +32,7 @@ describe("alerts rendered in a real browser with the built stylesheet", () => {
     browser = await chromium.launch();
     page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     vi.stubGlobal("location", { hash: "#/alerts" });
-    const html = renderToString(<AlertsPresentation {...props} selected={rows[0]} />);
+    const html = renderToString(<AlertsPresentation {...props} salesColumnsEnabled selected={rows[0]} />);
     await page.setContent(`<!doctype html><html><head><style>${css}</style></head><body>${html}</body></html>`);
   }, 120000);
   afterAll(async () => {
@@ -80,7 +80,7 @@ describe("alerts rendered in a real browser with the built stylesheet", () => {
       { ...props.products[0], id: "P-down", name: "商品 減少", recent4WeeksSales: 210, previous4WeeksSales: 217 },
       { ...props.products[0], id: "P-up", name: "商品 増加", recent4WeeksSales: 220, previous4WeeksSales: 210 },
     ] };
-    await page.setContent(renderToString(<AlertsPresentation {...testProps} selected={testRows[0]} />));
+    await page.setContent(renderToString(<AlertsPresentation {...testProps} salesColumnsEnabled selected={testRows[0]} />));
     const stockHeader = page.getByText("在庫日数", { exact: true }).first();
     const recentHeader = page.getByRole("columnheader", { name: "直近4週販売数", exact: true });
     expect(await recentHeader.count()).toBe(1);

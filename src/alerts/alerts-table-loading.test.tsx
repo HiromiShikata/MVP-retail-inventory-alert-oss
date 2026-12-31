@@ -27,6 +27,7 @@ const summary = { sellThroughRate: 0.5, crossRatio: 1.5, productsWithoutCostCoun
 const renderPresentation = (extra: Partial<ComponentProps<typeof AlertsPresentation>>) =>
   render(
     <AlertsPresentation
+      salesColumnsEnabled
       rows={rows}
       products={products}
       stores={[]}

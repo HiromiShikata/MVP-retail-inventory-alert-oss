@@ -9,7 +9,7 @@ import {
   type AlertTab,
 } from "./domain/alertTabs";
 export { alertKindMeta, AlertKindBadge } from "./adapter/presentation";
-export default function Alerts({ storeId = "" }: { storeId?: string }) {
+export default function Alerts({ storeId = "", demandForecastEnabled = false }: { storeId?: string; demandForecastEnabled?: boolean }) {
   const {
     rows: allRows,
     products,
@@ -160,6 +160,7 @@ export default function Alerts({ storeId = "" }: { storeId?: string }) {
       </p>
     )}
     <AlertsPresentation
+      salesColumnsEnabled={demandForecastEnabled}
       rows={rows}
       products={products}
       stores={stores}

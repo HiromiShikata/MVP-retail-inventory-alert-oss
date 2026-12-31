@@ -46,7 +46,7 @@ it("gives the product name its own minimum-width cell and keeps JAN and store co
   expect(row?.children[1].className).toMatch(/whitespace-nowrap/);
 });
 it("fits the combined product columns inside the list panel", () => {
-  render(<ProductsPresentation rows={[product]} selected={product} onSelect={vi.fn()} />);
+  render(<ProductsPresentation rows={[product]} selected={product} onSelect={vi.fn()} demandForecast={{ status: "loading" } as never} />);
   const row = screen.getAllByRole("button").find(button => button.textContent?.includes(product.name));
   expect(row?.className).toContain("grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)_minmax(0,100px)_minmax(0,70px)_minmax(0,120px)_minmax(0,100px)_minmax(0,130px)_minmax(0,130px)_minmax(0,130px)_minmax(0,80px)]");
   expect(row?.className).not.toContain("minmax(22rem");
@@ -116,7 +116,7 @@ it("applies the list's minimum width only from the md breakpoint, so a phone kee
   expect(table?.className).not.toMatch(/(?:^| )min-w-\[/);
 });
 it("labels each value cell with its column name so the phone layout reads without the header row", () => {
-  render(<ProductsPresentation rows={[product]} selected={product} onSelect={vi.fn()} />);
+  render(<ProductsPresentation rows={[product]} selected={product} onSelect={vi.fn()} demandForecast={{ status: "loading" } as never} />);
   const row = document.querySelector("button.grid");
   const cells = Array.from(row?.children ?? []);
   expect(cells[1]?.textContent).toContain("JAN・店舗内コード");

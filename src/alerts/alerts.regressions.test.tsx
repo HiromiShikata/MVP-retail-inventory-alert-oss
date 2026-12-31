@@ -27,7 +27,7 @@ const props = {
 
 describe("alerts responsive regression coverage", () => {
   it("labels recent four-week sales in the mobile alert row", () => {
-    render(<AlertsPresentation {...props} selected={alert} />);
+    render(<AlertsPresentation {...props} salesColumnsEnabled selected={alert} />);
     const row = document.querySelector("button.grid");
     const labels = [...(row?.children[3].querySelectorAll("small") ?? [])].map((label) => label.textContent);
     expect(labels).toContain("直近4週販売数");

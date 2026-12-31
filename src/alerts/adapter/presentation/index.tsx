@@ -130,6 +130,7 @@ export type AlertsPresentationProps = {
   loaded?: boolean;
   listView?: "all" | "purchase-now";
   referencesLoaded?: boolean;
+  salesColumnsEnabled?: boolean;
 };
 const median = (values: number[]) => {
   if (!values.length) return null;
@@ -161,6 +162,7 @@ export function AlertsPresentation({
   loaded = true,
   listView = "all",
   referencesLoaded = true,
+  salesColumnsEnabled = false,
 }: AlertsPresentationProps) {
   const productById = new Map(products.map((p) => [p.id, p])),
     storeById = new Map(stores.map((s) => [s.id, s])),
@@ -341,13 +343,11 @@ export function AlertsPresentation({
         </div>
         {loaded ? (
           <>
-        <div className="overflow-x-auto">
-          <div>
-        <div className="hidden grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_80px_100px_70px_70px_90px_90px_70px] gap-2 border-b border-border pb-2 text-sm font-medium md:grid">
+        <div className={`hidden ${salesColumnsEnabled ? "grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_80px_100px_70px_70px_90px_90px_70px]" : "grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_80px_70px_70px_90px_90px_70px]"} gap-2 border-b border-border pb-2 text-sm font-medium md:grid`}>
           <span>商品・店舗</span>
           <span>種類</span>
           <span role="columnheader">在庫日数</span>
-          <span role="columnheader">直近4週販売数</span>
+          {salesColumnsEnabled && <span role="columnheader">直近4週販売数</span>}
           <span role="columnheader">返品期限</span>
           <span role="columnheader">価格</span>
           <span role="columnheader">仕入れ額</span>
@@ -363,7 +363,7 @@ export function AlertsPresentation({
           <button
             key={alert.id}
             onClick={() => onSelect(alert)}
-            className={`grid w-full min-w-0 gap-2 border-b border-border py-3 text-left md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_80px_100px_70px_70px_90px_90px_70px] md:items-center ${alert.status === "対応済み" ? "text-muted-foreground opacity-60" : ""}`}
+            className={`grid w-full min-w-0 gap-2 border-b border-border py-3 text-left ${salesColumnsEnabled ? "md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_80px_100px_70px_70px_90px_90px_70px]" : "md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_80px_70px_70px_90px_90px_70px]"} md:items-center ${alert.status === "対応済み" ? "text-muted-foreground opacity-60" : ""}`}
           >
             <span className="min-w-0">
               <strong className="block break-words">
@@ -398,10 +398,12 @@ export function AlertsPresentation({
                 ? `期限まで ${days(alert.stockDays ?? null)}`
                 : days(alert.stockDays ?? null)}
             </span>
+            {salesColumnsEnabled && (
             <span>
               <small className="mr-1 text-muted-foreground md:hidden">直近4週販売数</small>
               <span>{recentSales}</span> <span className="text-sm text-muted-foreground">{salesDifference > 0 ? `+${salesDifference}` : salesDifference}</span>
             </span>
+            )}
             <span>
               <small className="mr-1 text-muted-foreground md:hidden">
                 期限
@@ -426,8 +428,6 @@ export function AlertsPresentation({
           </button>
           );
         })}
-          </div>
-        </div>
           </>
         ) : (
           <Skeleton role="status" className="min-h-24 animate-pulse rounded-md bg-muted">
