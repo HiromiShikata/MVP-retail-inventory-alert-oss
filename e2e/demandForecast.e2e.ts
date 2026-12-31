@@ -133,6 +133,9 @@ describe("demand forecast flag golden path", () => {
       await page.getByRole("heading", { name: "商品", exact: true }).waitFor({ state: "visible" });
       await page.getByText("¥9,999,999").first().waitFor({ state: "visible" });
       await expectProductListInsideFrame(page);
-    } finally { await page.close(); }
+    } finally {
+      await page.unrouteAll({ behavior: "ignoreErrors" });
+      await page.close();
+    }
   });
 });
