@@ -2,15 +2,17 @@ import { chromium, type Browser, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { getWorker } from "./workerContext";
 
+const password = process.env.E2E_SHARED_PASSWORD ?? "";
+if (password === "") throw new Error("E2E_SHARED_PASSWORD is set by the e2e global setup");
 const login = async (page: Page) => {
   await page.getByLabel("ID").fill("fictional-demand-owner");
-  await page.getByLabel("パスワード").fill("e2e-shared-password");
+  await page.getByLabel("パスワード").fill(password);
   await page.getByRole("button", { name: "ログイン" }).click();
 };
 const visitProducts = async (page: Page) => {
   await page.getByRole("heading", { name: "ダッシュボード" }).waitFor({ state: "visible" });
   await page.getByRole("button", { name: "商品" }).click();
-  await page.getByRole("heading", { name: "商品" }).waitFor({ state: "visible" });
+  await page.getByRole("heading", { name: "商品", exact: true }).waitFor({ state: "visible" });
   await expect.poll(() => page.getByRole("button", { name: /サンプル商品A/ }).innerText()).toContain("¥1,200");
   await page.getByRole("button", { name: /サンプル商品A/ }).click();
 };
