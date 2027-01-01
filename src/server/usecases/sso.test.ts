@@ -163,6 +163,45 @@ describe("SSO usecases", () => {
     ).resolves.toEqual({ kind: "failed", reason: "token" });
   });
 
+  it("does not sign in a super-admin through tenant SSO", async () => {
+    const sso = new FakeSso();
+    await sso.saveConfig(config);
+    const superAdmin = { ...user, roleId: "super-admin" };
+    const current = {
+      ...deps(sso),
+      users: {
+        ...deps(sso).users,
+        findByTenantAndEmail: async () => [superAdmin],
+      },
+    };
+    await startSsoLogin(current, {
+      email: user.email!,
+      redirectUri: "https://app.example.com/api/sso/callback",
+      stateToken: "state",
+      nonceToken: "nonce",
+      codeVerifier: "verifier",
+    });
+    await expect(
+      completeSsoLogin(current, {
+        code: "code",
+        state: "state",
+        redirectUri: "https://app.example.com/api/sso/callback",
+      }),
+    ).resolves.toEqual({ kind: "failed", reason: "no-user" });
+  });
+
+  it("requires a new client secret when changing the issuer", async () => {
+    const sso = new FakeSso();
+    await saveTenantSso(deps(sso), { ...config, clientSecret: "secret" });
+    await expect(
+      saveTenantSso(deps(sso), {
+        ...config,
+        issuer: "https://other.example.com",
+        clientSecret: "",
+      }),
+    ).rejects.toThrow("発行者を変更する場合はClient secretを入力してください");
+  });
+
   it("creates a PKCE authorization URL and consumes state on callback", async () => {
     const sso = new FakeSso();
     await sso.saveConfig(config);

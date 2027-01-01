@@ -91,6 +91,21 @@ describe("scoped user management", () => {
     expect(await repo.get("owner-user")).toEqual(user("owner-user", ["X1"], "owner"));
   });
 
+  it("rejects an email change for a target role whose permissions the actor lacks", async () => {
+    const repo = new InMemoryUserAdminRepository();
+    const roles = new Map<string, PermissionId[]>([["powerful-role", ["user-management", "organization-management"]]]);
+    const deps = makeDeps(repo, roles);
+    const ctx = makeContext(["user-management"]);
+    await repo.save({ ...user("powerful-user", ["X1"], "powerful-role"), email: "old@example.test" });
+
+    await expect(
+      changeUser(ctx, deps, "powerful-user", { email: "new@example.test" }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(
+      changeUser(ctx, deps, "powerful-user", { email: "old@example.test" }),
+    ).resolves.toMatchObject({ email: "old@example.test" });
+  });
+
   it("rejects affiliation and disable changes for a super-admin role by a non-super-admin actor", async () => {
     const repo = new InMemoryUserAdminRepository();
     const roles = new Map<string, PermissionId[]>([["super-admin", ["user-management"]]]);

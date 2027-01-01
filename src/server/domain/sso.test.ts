@@ -155,4 +155,34 @@ describe("SSO domain rules", () => {
       }),
     ).toEqual(expected);
   });
+
+  it.each([
+    [
+      { aud: ["client", "other"] },
+      { ok: false, reason: "audience" },
+    ],
+    [
+      { aud: ["client", "other"], azp: "client" },
+      { ok: true, email: "a@example.com" },
+    ],
+  ])("validates a multi-audience token with azp %s", (audienceClaims, expected) => {
+    expect(
+      validateIdTokenClaims(
+        {
+          iss: "https://idp.example.com",
+          exp: 101,
+          nonce: "n",
+          email: "a@example.com",
+          email_verified: true,
+          ...audienceClaims,
+        },
+        {
+          issuer: "https://idp.example.com",
+          clientId: "client",
+          nonce: "n",
+          nowSeconds: 100,
+        },
+      ),
+    ).toEqual(expected);
+  });
 });

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { MemoryAuthDeps } from "../server/adapter/memory/auth";
 import { MemorySsoRepository } from "../server/adapter/memory/sso";
 import { createTotpSecret } from "../server/domain/totp";
@@ -260,6 +260,18 @@ describe("SSO HTTP routes", () => {
     await expectSsoPasswordLoginRejected(current, "owner");
   });
 
+  it.each([false, true])("derives a password hash once per login request when SAAS_ENABLED is %s", async (saasEnabled) => {
+    const current = await context(saasEnabled);
+    const deriveBits = vi.spyOn(crypto.subtle, "deriveBits");
+    try {
+      const response = await handleRequest(passwordLogin("owner"), current);
+      expect(response.status).toBe(200);
+      expect(deriveBits).toHaveBeenCalledTimes(1);
+    } finally {
+      deriveBits.mockRestore();
+    }
+  });
+
   it("allows owner and staff password login when SAAS_ENABLED is off despite required SSO", async () => {
     const current = await context(false);
     await current.sso.saveConfig(ssoConfig);
@@ -360,6 +372,90 @@ describe("SSO HTTP routes", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ twoFactor: "enroll" });
     expect(response.headers.has("set-cookie")).toBe(false);
+  });
+
+  it("redirects and logs a callback failure without exposing callback secrets", async () => {
+    const current = await context(true);
+    await current.sso.saveConfig(ssoConfig);
+    const logged: unknown[] = [];
+    current.oidc.exchangeCode = async () => {
+      throw new Error("token exchange failed client-secret-value authorization-code");
+    };
+    const started = await handleRequest(
+      request("/api/sso/start", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: "owner@example.com" }),
+      }),
+      current,
+    );
+    const stateCookie = started.headers.get("set-cookie")?.split(";")[0] ?? "";
+    const startedBody = (await started.clone().json()) as { redirectUrl: string };
+    const state = new URL(startedBody.redirectUrl).searchParams.get("state");
+    const callback = await handleRequest(
+      request(`/api/sso/callback?code=authorization-code&state=${state}`, { headers: { cookie: stateCookie } }),
+      { ...current, logApiError: (entry) => logged.push(entry) },
+    );
+    expect(callback.status).toBe(302);
+    expect(callback.headers.get("location")).toBe("/?ssoError=token");
+    expect(logged).toHaveLength(1);
+    expect(JSON.stringify(logged)).not.toContain("client-secret-value");
+    expect(JSON.stringify(logged)).not.toContain("authorization-code");
+    expect(stateCookie).not.toBe("");
+  });
+
+  it("returns a generic 500 and logs a repository failure while saving settings", async () => {
+    const current = await context(true);
+    const owner = await handleRequest(passwordLogin("owner"), current);
+    const cookie = owner.headers.get("set-cookie")?.split(";")[0] ?? "";
+    const logged: unknown[] = [];
+    current.sso.saveConfig = async () => {
+      throw new Error("internal repository details");
+    };
+    const response = await handleRequest(
+      request("/api/tenant-sso", {
+        method: "PUT",
+        headers: { "content-type": "application/json", "x-tenant-id": "tenant-a", cookie },
+        body: JSON.stringify({ issuer: "https://idp.example", clientId: "client", clientSecret: "secret", allowedDomains: ["example.com"], required: true }),
+      }),
+      { ...current, logApiError: (entry) => logged.push(entry) },
+    );
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ error: "サーバーでエラーが発生しました。時間をおいて再度お試しください" });
+    expect(JSON.stringify(response)).not.toContain("internal repository details");
+    expect(logged).toHaveLength(1);
+    expect(JSON.stringify(logged)).toContain("internal repository details");
+  });
+
+  it("rate limits SSO start by client IP", async () => {
+    const current = await context(true);
+    await current.sso.saveConfig(ssoConfig);
+    const response = await handleRequest(
+      request("/api/sso/start", {
+        method: "POST",
+        headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.10" },
+        body: JSON.stringify({ email: "owner@example.com" }),
+      }),
+      { ...current, rateLimits: { loginIp: { limit: async () => ({ success: false }) }, disabledForLocalDevelopment: false } },
+    );
+    expect(response.status).toBe(429);
+    expect(await response.json()).toEqual({ error: "試行回数が多すぎます。しばらくしてから再度お試しください" });
+  });
+
+  it("returns 503 and logs when SSO start has no IP limiter binding", async () => {
+    const current = await context(true);
+    await current.sso.saveConfig(ssoConfig);
+    const logged: unknown[] = [];
+    const response = await handleRequest(
+      request("/api/sso/start", {
+        method: "POST",
+        headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.10" },
+        body: JSON.stringify({ email: "owner@example.com" }),
+      }),
+      { ...current, rateLimits: { disabledForLocalDevelopment: false }, logApiError: (entry) => logged.push(entry) },
+    );
+    expect(response.status).toBe(503);
+    expect(logged).toHaveLength(1);
   });
 
   it("rejects an encrypted client secret on a new tenant SSO configuration", async () => {
