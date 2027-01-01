@@ -2,3 +2,8 @@ import type { Meta,StoryObj } from "@storybook/react"; import ImportPresentation
 export const Purchase:StoryObj<typeof meta>={args:{...args,importPurchaseEnabled:true,kind:"purchase",headers:[],mapping:{},fileName:"purchase.csv",canRun:true}};
 export const PurchaseRejected:StoryObj<typeof meta>={args:{...args,importPurchaseEnabled:true,kind:"purchase",headers:[],mapping:{},fileName:"purchase-unknown.csv",canRun:true,result:{inserted:0,duplicates:0,rejected:[{line:1,reason:"形式を判別できません"}]}}};
 export const SalesDuplicates:StoryObj<typeof meta>={args:{...args,importPurchaseEnabled:true,result:{inserted:0,duplicates:24,rejected:[]}}};
+
+export const StockWithoutDate:StoryObj<typeof meta>={args:{...args,kind:"stock",headers:["JAN","店舗","在庫数"],mapping:{JAN:"JAN",店舗:"店舗",在庫数:"在庫数"},fileName:"stock.csv",canRun:true}};
+export const Running:StoryObj<typeof meta>={args:{...args,fileName:"sales.csv",canRun:true,running:true}};
+export const Failed:StoryObj<typeof meta>={args:{...args,fileName:"sales.csv",canRun:true,failed:true}};
+export const SalesRejected:StoryObj<typeof meta>={args:{...args,fileName:"sales.csv",canRun:true,result:{inserted:1,duplicates:0,rejected:[{line:4,reason:"日付が正しくありません"}]}}};
