@@ -385,7 +385,7 @@ export function ProductsPresentation({
                   className={`grid w-full ${timePointEnabled && demandForecast ? "gap-3" : "gap-2"} border-b border-border py-3 text-left ${listColumns}`}
                 >
                   <span className={demandForecast ? "min-w-0 break-words font-medium" : timePointEnabled ? "min-w-0 overflow-hidden break-words font-medium md:truncate md:whitespace-nowrap" : "min-w-0 break-words font-medium"}>
-                    <span className="hidden">{product.id}</span>
+                    {demandForecast && <span className="hidden">{product.id}</span>}
                     <span className={mobileColumnLabel}>商品</span>
                     {product.name}
                     {product.stockByStore?.map((stock) => (
