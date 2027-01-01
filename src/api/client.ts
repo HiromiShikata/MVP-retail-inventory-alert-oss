@@ -86,8 +86,6 @@ let selectedTenantId: string | null = null;
 export const setSelectedTenantId = (tenantId: string | null): void => {
   selectedTenantId = tenantId;
   prefetched.clear();
-  prefetchQueue.length = 0;
-  queuedPrefetchKeys.clear();
   storesReadKey = undefined;
   storesReadPromise = undefined;
 };
@@ -101,18 +99,10 @@ const withAsOf = (path: string): string => {
 export const prefetchRead = (path: string): void => {
   const readPath = withAsOf(path);
   const key = prefetchKey(readPath);
-  if (
-    prefetched.has(key) ||
-    readsInFlight.has(key) ||
-    prefetchInFlight.has(key) ||
-    queuedPrefetchKeys.has(key)
-  ) return;
-  if (readsInFlight.size > 0 || prefetchInFlight.size > 0) {
-    prefetchQueue.push({ path, key });
-    queuedPrefetchKeys.add(key);
-    return;
-  }
-  startPrefetch(readPath, key);
+  if (prefetched.has(key) || readsInFlight.has(key)) return;
+  const pending = request(readPath);
+  prefetched.set(key, pending);
+  pending.catch(() => prefetched.delete(key));
 };
 
 const readOnce = <T>(path: string): Promise<T> => {
@@ -121,10 +111,8 @@ const readOnce = <T>(path: string): Promise<T> => {
   const hit = prefetched.get(key);
   if (hit !== undefined) {
     prefetched.delete(key);
-    if (!prefetchInFlight.has(key)) startNextPrefetch();
     return hit as Promise<T>;
   }
-  removeQueuedPrefetch(key);
   const pending = request<T>(readPath);
   readsInFlight.set(key, pending);
   pending.then(
@@ -136,48 +124,8 @@ const readOnce = <T>(path: string): Promise<T> => {
 
 const prefetched = new Map<string, Promise<unknown>>();
 const readsInFlight = new Map<string, Promise<unknown>>();
-const prefetchInFlight = new Map<string, Promise<unknown>>();
-const prefetchQueue: Array<{ path: string; key: string }> = [];
-const queuedPrefetchKeys = new Set<string>();
-const removeQueuedPrefetch = (key: string): void => {
-  if (!queuedPrefetchKeys.delete(key)) return;
-  const index = prefetchQueue.findIndex((entry) => entry.key === key);
-  if (index >= 0) prefetchQueue.splice(index, 1);
-};
-const startPrefetch = (path: string, key: string): void => {
-  const pending = request(path);
-  prefetched.set(key, pending);
-  prefetchInFlight.set(key, pending);
-  pending.then(
-    () => finishPrefetch(key, pending),
-    () => {
-      prefetched.delete(key);
-      finishPrefetch(key, pending);
-    },
-  );
-};
-const finishPrefetch = (key: string, pending: Promise<unknown>): void => {
-  if (prefetchInFlight.get(key) === pending) prefetchInFlight.delete(key);
-  startNextPrefetch();
-};
-const startNextPrefetch = (): void => {
-  if (readsInFlight.size > 0 || prefetchInFlight.size > 0) return;
-  const next = prefetchQueue.shift();
-  if (next === undefined) return;
-  queuedPrefetchKeys.delete(next.key);
-  const currentPath = withAsOf(next.path);
-  const currentKey = prefetchKey(currentPath);
-  if (currentKey !== next.key) {
-    startNextPrefetch();
-    return;
-  }
-  startPrefetch(currentPath, next.key);
-};
 const clearReadInFlight = (key: string, pending: Promise<unknown>): void => {
-  if (readsInFlight.get(key) === pending) {
-    readsInFlight.delete(key);
-    startNextPrefetch();
-  }
+  if (readsInFlight.get(key) === pending) readsInFlight.delete(key);
 };
 type StoreRead = Store & { departments: string | string[] };
 let storesReadKey: string | undefined;
@@ -210,11 +158,7 @@ const prefetchKey = (path: string): string => {
 
 const request = async <T>(path: string, init?: RequestInit): Promise<T> => {
   tenantFromStorage();
-  if (init?.method && init.method !== "GET") {
-    prefetched.clear();
-    prefetchQueue.length = 0;
-    queuedPrefetchKeys.clear();
-  }
+  if (init?.method && init.method !== "GET") prefetched.clear();
   const apiPath = `/api/${path}`;
   const headers = new Headers(init?.headers);
   if (selectedTenantId) headers.set("x-tenant-id", selectedTenantId);

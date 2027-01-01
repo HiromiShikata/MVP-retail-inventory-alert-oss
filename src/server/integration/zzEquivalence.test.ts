@@ -84,7 +84,8 @@ describe("products list response computation", () => {
     DB: database,
     ASSETS: { fetch: async () => new Response() },
     DEMAND_FORECAST_ENABLED: "true",
-    RATE_LIMITS_DISABLED_FOR_LOCAL_DEVELOPMENT: "true",
+    LOGIN_IP_LIMITER: { limit: async () => ({ success: true }) },
+    LOGIN_IP_USER_LIMITER: { limit: async () => ({ success: true }) },
   };
   let cookie = "";
 
