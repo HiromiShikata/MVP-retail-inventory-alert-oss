@@ -11,8 +11,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [before, after]
-        shard: [1, 2, 3, 4]
+        variant: [after]
+        shard: [1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -29,11 +29,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: bash scripts/chromium-with-system-libraries.sh install "$HOME/.cache/chromium-system-libraries.tar"
-      - name: breakdown
-        run: npx vitest run --config vitest.e2e.config.ts e2e/zzMeasure.e2e.ts
       - name: repeat the two checks
         run: |
-          for i in 1 2 3 4 5; do
-            npx vitest run --config vitest.e2e.config.ts e2e/demandForecast.e2e.ts e2e/auditLogs.e2e.ts --reporter=json --outputFile="$RUNNER_TEMP/r.json" > /dev/null 2>&1 || true
-            jq -r --arg i "$i" '.testResults[] | . as $f | .assertionResults[] | "RESULT run=\($i) file=\($f.name|split("/")|last) status=\(.status) ms=\(.duration//0|floor) title=\(.title) msg=\((.failureMessages[0]//"")|gsub("\u001b\\[[0-9;]*m";"")|split("\n")|.[0:3]|join(" / ")|.[0:300])"' "$RUNNER_TEMP/r.json"
+          for i in 1 2 3; do
+            npx vitest run --config vitest.e2e.config.ts e2e/demandForecast.e2e.ts e2e/auditLogs.e2e.ts --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/r.json" > "$RUNNER_TEMP/out.txt" 2>&1 || true
+            grep TIMING "$RUNNER_TEMP/out.txt" | sed "s/^/run=$i /" || true
+            jq -r --arg i "$i" '.testResults[] | . as $f | .assertionResults[] | "RESULT run=\($i) file=\($f.name|split("/")|last) status=\(.status) ms=\(.duration//0|floor) title=\(.title) at=\([(.failureMessages[0]//"")|scan("demandForecast.e2e.ts:[0-9]+")]|join(",")) msg=\((.failureMessages[0]//"")|gsub("\u001b\\[[0-9;]*m";"")|split("\n")|.[0:3]|join(" / ")|.[0:300])"' "$RUNNER_TEMP/r.json"
           done

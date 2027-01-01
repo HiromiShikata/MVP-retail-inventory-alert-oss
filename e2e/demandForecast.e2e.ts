@@ -12,7 +12,9 @@ const login = async (page: Page) => {
 const visitProducts = async (page: Page) => {
   await page.getByRole("heading", { name: "ダッシュボード" }).waitFor({ state: "visible" });
   await page.getByRole("button", { name: "商品" }).click();
+  const clickedAt = Date.now();
   await page.getByRole("heading", { name: "商品", exact: true }).waitFor({ state: "visible" });
+  console.log(`TIMING heading ${Date.now() - clickedAt}`);
   await expect.poll(() => page.getByRole("button", { name: /サンプル商品A/ }).innerText()).toContain("¥1,200");
   await page.getByRole("button", { name: /サンプル商品A/ }).click();
 };
@@ -91,6 +93,9 @@ describe("demand forecast flag golden path", () => {
     const server = getWorker(true, enabled);
     try {
       if (enabled) await page.setViewportSize({ width: 1280, height: 800 });
+      const startedAt = Date.now();
+      page.on("request", (request) => { const path = new URL(request.url()).pathname; if (path.startsWith("/api/")) console.log(`TIMING ${enabled} ${Date.now() - startedAt} start ${path}`); });
+      page.on("requestfinished", (request) => { const path = new URL(request.url()).pathname; if (path.startsWith("/api/")) console.log(`TIMING ${enabled} ${Date.now() - startedAt} end ${path} ${Math.round(request.timing().responseEnd)}`); });
       await page.goto(`http://127.0.0.1:${server.port}`);
       await login(page);
       const forecastResponse = enabled ? page.waitForResponse((response) => new URL(response.url()).pathname === "/api/products/P-001/demand-forecast") : undefined;
