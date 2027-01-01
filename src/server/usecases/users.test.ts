@@ -329,3 +329,146 @@ describe("store-affiliated users are listed and deactivated for the tenant root"
     expect(repo.users.get("staff")?.roleId).toBe("field-staff");
   });
 });
+
+describe("super-admin manages every user, including Owner and SuperAdmin, with the role permissions as stored in D1", () => {
+  const D1_OWNER_PERMISSIONS: PermissionId[] = [
+    "user-management",
+    "role-management",
+    "organization-management",
+    "data-import",
+    "ordering",
+    "price-change",
+    "voucher-confirmation",
+    "audit-log-viewing",
+  ];
+  const D1_SUPER_ADMIN_PERMISSIONS: PermissionId[] = [
+    "user-management",
+    "role-management",
+    "organization-management",
+    "data-import",
+    "ordering",
+    "price-change",
+    "voucher-confirmation",
+    "tenant-switching",
+  ];
+  const NON_SUPER_ADMIN_PERMISSIONS: PermissionId[] = D1_OWNER_PERMISSIONS.filter(
+    (permission) => permission !== "audit-log-viewing",
+  );
+  const d1Roles = () =>
+    new Map<string, PermissionId[]>([
+      ["owner", D1_OWNER_PERMISSIONS],
+      ["super-admin", D1_SUPER_ADMIN_PERMISSIONS],
+      ["field-staff", ["data-import"]],
+    ]);
+  const orgUnits = [
+    { id: "OU-T", tenantId: "A", parentId: null, name: "Company", kind: "会社" },
+    { id: "OU-S-001", tenantId: "A", parentId: "OU-T", name: "Store 1", kind: "店舗" },
+  ];
+  const superUserContext = (): AccessContext => ({
+    ...makeContext(D1_SUPER_ADMIN_PERMISSIONS, ["OU-T", "OU-S-001"]),
+    user: { id: "superuser", displayName: "Superuser", roleId: "super-admin", roleName: "SuperAdmin" },
+    orgUnits,
+  });
+  const nonSuperUserContext = (): AccessContext =>
+    makeContext(NON_SUPER_ADMIN_PERMISSIONS, ["OU-S-001"]);
+  const seedUsers = (repo: InMemoryUserAdminRepository) => {
+    repo.users.set("owner-a", user("owner-a", ["OU-S-001"], "owner"));
+    repo.users.set("owner-b", { ...user("owner-b", ["OU-S-001"], "owner"), disabled: true });
+    repo.users.set("staff-a", user("staff-a", ["OU-S-001"], "field-staff"));
+    repo.users.set("super-admin-user", user("super-admin-user", ["OU-S-001"], "super-admin"));
+  };
+  const newInvite = (id: string, roleId: string) => ({
+    id,
+    displayName: id,
+    initialPassword: "initial",
+    roleId,
+    orgUnitIds: ["OU-S-001"],
+  });
+
+  it("invites a user into the Owner role", async () => {
+    const repo = new InMemoryUserAdminRepository();
+    const deps = makeDeps(repo, d1Roles());
+    await expect(inviteUser(superUserContext(), deps, newInvite("new-owner", "owner"))).resolves.toMatchObject({
+      id: "new-owner",
+      roleId: "owner",
+      disabled: false,
+    });
+    expect(await repo.get("new-owner")).toMatchObject({ roleId: "owner" });
+  });
+
+  it("disables an Owner while another active Owner remains", async () => {
+    const repo = new InMemoryUserAdminRepository();
+    seedUsers(repo);
+    repo.users.set("owner-b", { ...user("owner-b", ["OU-S-001"], "owner"), disabled: false });
+    const deps = makeDeps(repo, d1Roles());
+    await expect(setDisabled(superUserContext(), deps, "owner-a", true)).resolves.toMatchObject({ disabled: true });
+    expect((await repo.get("owner-a"))?.disabled).toBe(true);
+  });
+
+  it("enables a disabled Owner", async () => {
+    const repo = new InMemoryUserAdminRepository();
+    seedUsers(repo);
+    const deps = makeDeps(repo, d1Roles());
+    await expect(setDisabled(superUserContext(), deps, "owner-b", false)).resolves.toMatchObject({ disabled: false });
+    expect((await repo.get("owner-b"))?.disabled).toBe(false);
+  });
+
+  it("changes a field-staff user to the Owner role", async () => {
+    const repo = new InMemoryUserAdminRepository();
+    seedUsers(repo);
+    const deps = makeDeps(repo, d1Roles());
+    await expect(changeUser(superUserContext(), deps, "staff-a", { roleId: "owner" })).resolves.toMatchObject({
+      roleId: "owner",
+    });
+    expect((await repo.get("staff-a"))?.roleId).toBe("owner");
+  });
+
+  it("changes an Owner to another role while another active Owner remains", async () => {
+    const repo = new InMemoryUserAdminRepository();
+    seedUsers(repo);
+    repo.users.set("owner-b", { ...user("owner-b", ["OU-S-001"], "owner"), disabled: false });
+    const deps = makeDeps(repo, d1Roles());
+    await expect(changeUser(superUserContext(), deps, "owner-a", { roleId: "field-staff" })).resolves.toMatchObject({
+      roleId: "field-staff",
+    });
+    expect((await repo.get("owner-a"))?.roleId).toBe("field-staff");
+  });
+
+  it("disables a super-admin user", async () => {
+    const repo = new InMemoryUserAdminRepository();
+    seedUsers(repo);
+    const deps = makeDeps(repo, d1Roles());
+    await expect(setDisabled(superUserContext(), deps, "super-admin-user", true)).resolves.toMatchObject({
+      disabled: true,
+    });
+  });
+
+  it("rejects disabling the last valid Owner with the same ConflictError as before", async () => {
+    const repo = new InMemoryUserAdminRepository();
+    seedUsers(repo);
+    const deps = makeDeps(repo, d1Roles());
+    await expect(setDisabled(superUserContext(), deps, "owner-a", true)).rejects.toBeInstanceOf(ConflictError);
+    await expect(changeUser(superUserContext(), deps, "owner-a", { roleId: "field-staff" })).rejects.toBeInstanceOf(
+      ConflictError,
+    );
+    expect(await repo.get("owner-a")).toEqual(user("owner-a", ["OU-S-001"], "owner"));
+  });
+
+  it.each([
+    { description: "invites a user into the Owner role", run: (ctx: AccessContext, deps: UserAdminDeps) => inviteUser(ctx, deps, newInvite("new-owner", "owner")) },
+    { description: "changes a field-staff user to the Owner role", run: (ctx: AccessContext, deps: UserAdminDeps) => changeUser(ctx, deps, "staff-a", { roleId: "owner" }) },
+    { description: "changes an Owner to another role", run: (ctx: AccessContext, deps: UserAdminDeps) => changeUser(ctx, deps, "owner-a", { roleId: "field-staff" }) },
+    { description: "disables an Owner", run: (ctx: AccessContext, deps: UserAdminDeps) => setDisabled(ctx, deps, "owner-a", true) },
+    { description: "enables a disabled Owner", run: (ctx: AccessContext, deps: UserAdminDeps) => setDisabled(ctx, deps, "owner-b", false) },
+    { description: "invites a user into the SuperAdmin role", run: (ctx: AccessContext, deps: UserAdminDeps) => inviteUser(ctx, deps, newInvite("new-super", "super-admin")) },
+    { description: "changes a field-staff user to the SuperAdmin role", run: (ctx: AccessContext, deps: UserAdminDeps) => changeUser(ctx, deps, "staff-a", { roleId: "super-admin" }) },
+    { description: "disables a SuperAdmin user", run: (ctx: AccessContext, deps: UserAdminDeps) => setDisabled(ctx, deps, "super-admin-user", true) },
+  ])("a non-super-admin actor gets ForbiddenError when it $description", async ({ run }) => {
+    const repo = new InMemoryUserAdminRepository();
+    seedUsers(repo);
+    const deps = makeDeps(repo, d1Roles());
+    const before = JSON.stringify([...repo.users.values()]);
+    await expect(run(nonSuperUserContext(), deps)).rejects.toBeInstanceOf(ForbiddenError);
+    expect(JSON.stringify([...repo.users.values()])).toBe(before);
+  });
+});

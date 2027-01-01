@@ -78,6 +78,7 @@ const requireRoleUsable = async (
 ) => {
   if (role.kind === "super-admin" && ctx.user.roleId !== SUPER_ADMIN_ROLE_ID)
     throw new ForbiddenError();
+  if (ctx.user.roleId === SUPER_ADMIN_ROLE_ID) return;
   const permissions = await rolePermissions(deps, role);
   if (
     permissions.some(
