@@ -8,7 +8,7 @@ import {
 } from "../server/domain/totp";
 import { MemoryTwoFactorRepository } from "../server/adapter/memory/twoFactor";
 import { hashPassword } from "../server/domain/passwordHash";
-import { handleRequest } from "./handler";
+import { handleRequest, type ApiErrorLogEntry } from "./handler";
 
 const request = (path: string, init?: RequestInit) =>
   new Request(`https://test.local${path}`, init);
@@ -103,7 +103,9 @@ const expectSsoPasswordLoginRejected = async (
 };
 
 const callbackForSsoUser = async (
-  current: Awaited<ReturnType<typeof context>>,
+  current: Awaited<ReturnType<typeof context>> & {
+    logApiError?: (entry: ApiErrorLogEntry) => void;
+  },
 ) => {
   const started = await handleRequest(
     request("/api/sso/start", {
