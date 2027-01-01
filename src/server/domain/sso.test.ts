@@ -158,6 +158,53 @@ describe("SSO domain rules", () => {
 
   it.each([
     [
+      "single-directory Microsoft Entra ID v2.0",
+      "https://login.microsoftonline.com/12345678-1234-1234-1234-123456789abc/v2.0",
+      { ok: true, email: "a@example.com" },
+    ],
+    [
+      "other issuer",
+      "https://idp.example.com",
+      { ok: false, reason: "email-not-verified" },
+    ],
+  ])("handles a missing email_verified claim for %s", (_name, issuer, expected) => {
+    expect(
+      validateIdTokenClaims(
+        {
+          iss: issuer,
+          aud: "client",
+          exp: 101,
+          nonce: "n",
+          email: "a@example.com",
+        },
+        { issuer, clientId: "client", nonce: "n", nowSeconds: 100 },
+      ),
+    ).toEqual(expected);
+  });
+
+  it.each([
+    "https://login.microsoftonline.com/12345678-1234-1234-1234-123456789abc/v2.0",
+    "https://idp.example.com",
+  ])("rejects an explicitly false email_verified claim for %s", (issuer) => {
+    for (const emailVerified of [false, "false"]) {
+      expect(
+        validateIdTokenClaims(
+          {
+            iss: issuer,
+            aud: "client",
+            exp: 101,
+            nonce: "n",
+            email: "a@example.com",
+            email_verified: emailVerified,
+          },
+          { issuer, clientId: "client", nonce: "n", nowSeconds: 100 },
+        ),
+      ).toEqual({ ok: false, reason: "email-not-verified" });
+    }
+  });
+
+  it.each([
+    [
       { aud: ["client", "other"] },
       { ok: false, reason: "audience" },
     ],

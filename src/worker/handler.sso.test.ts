@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { MemoryAuthDeps } from "../server/adapter/memory/auth";
 import { MemorySsoRepository } from "../server/adapter/memory/sso";
-import { createTotpSecret } from "../server/domain/totp";
+import {
+  createTotpSecret,
+  totpCodeAtCounter,
+  totpCounterAt,
+} from "../server/domain/totp";
 import { MemoryTwoFactorRepository } from "../server/adapter/memory/twoFactor";
 import { hashPassword } from "../server/domain/passwordHash";
 import { handleRequest } from "./handler";
@@ -96,6 +100,39 @@ const expectSsoPasswordLoginRejected = async (
   });
   expect(response.headers.has("set-cookie")).toBe(false);
   expect(sessionsCreated).toBe(0);
+};
+
+const callbackForSsoUser = async (
+  current: Awaited<ReturnType<typeof context>>,
+) => {
+  const started = await handleRequest(
+    request("/api/sso/start", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "owner@example.com" }),
+    }),
+    current,
+  );
+  const stateCookie = started.headers.get("set-cookie")?.split(";")[0] ?? "";
+  const startedBody = (await started.json()) as { redirectUrl: string };
+  const redirectUrl = new URL(startedBody.redirectUrl);
+  const state = redirectUrl.searchParams.get("state");
+  const nonce = redirectUrl.searchParams.get("nonce");
+  current.oidc.verifyIdTokenSignature = async () => ({
+    iss: ssoConfig.issuer,
+    aud: ssoConfig.clientId,
+    exp: 2_000_000_001,
+    nonce,
+    email: "owner@example.com",
+    email_verified: true,
+  });
+  const callback = await handleRequest(
+    request(`/api/sso/callback?code=authorization-code&state=${state}`, {
+      headers: { cookie: stateCookie },
+    }),
+    current,
+  );
+  return { callback, stateCookie };
 };
 
 describe("SSO HTTP routes", () => {
@@ -305,6 +342,121 @@ describe("SSO HTTP routes", () => {
     );
     await current.sso.saveConfig(ssoConfig);
     await expectSsoPasswordLoginRejected(current, "owner");
+  });
+
+  it("redirects an enrolled SSO user to two-factor verification without creating a session", async () => {
+    const current = await context(true);
+    const secret = createTotpSecret();
+    await current.auth.twoFactor.savePendingEnrollment("owner", secret);
+    await current.auth.twoFactor.enableEnrollment(
+      "owner",
+      "2033-05-17T00:00:00.000Z",
+      [],
+    );
+    await current.sso.saveConfig(ssoConfig);
+    const sessionsCreated = vi.spyOn(current.auth.sessions, "create");
+    const { callback, stateCookie } = await callbackForSsoUser(current);
+    expect(callback.status).toBe(302);
+    const location = callback.headers.get("location") ?? "";
+    expect(location.startsWith("/#ssoTwoFactor=")).toBe(true);
+    expect(JSON.parse(decodeURIComponent(location.split("=")[1] ?? ""))).toMatchObject({
+      twoFactor: "verify",
+      challengeToken: expect.any(String),
+    });
+    expect(sessionsCreated).not.toHaveBeenCalled();
+    expect(callback.headers.get("set-cookie")).toMatch(
+      /^sso_state=; HttpOnly; Secure; SameSite=Lax; Path=\/api\/sso; Max-Age=0$/,
+    );
+    expect(stateCookie).not.toBe("");
+  });
+
+  it("redirects a tenant-required SSO user to two-factor enrollment without creating a session", async () => {
+    const current = await context(true);
+    await current.auth.twoFactor.setRequiredForTenant("tenant-a", true);
+    await current.sso.saveConfig(ssoConfig);
+    const sessionsCreated = vi.spyOn(current.auth.sessions, "create");
+    const { callback } = await callbackForSsoUser(current);
+    expect(callback.status).toBe(302);
+    const location = callback.headers.get("location") ?? "";
+    const body = JSON.parse(decodeURIComponent(location.split("=")[1] ?? ""));
+    expect(body).toMatchObject({
+      twoFactor: "enroll",
+      challengeToken: expect.any(String),
+      secret: expect.any(String),
+      otpauthUri: expect.any(String),
+    });
+    expect(sessionsCreated).not.toHaveBeenCalled();
+    expect(callback.headers.get("set-cookie")).toMatch(
+      /^sso_state=; HttpOnly; Secure; SameSite=Lax; Path=\/api\/sso; Max-Age=0$/,
+    );
+  });
+
+  it("completes an SSO-issued two-factor challenge and records one login audit entry", async () => {
+    const current = await context(true);
+    const secret = createTotpSecret();
+    await current.auth.twoFactor.savePendingEnrollment("owner", secret);
+    await current.auth.twoFactor.enableEnrollment(
+      "owner",
+      "2033-05-17T00:00:00.000Z",
+      [],
+    );
+    await current.sso.saveConfig(ssoConfig);
+    const rows: unknown[][] = [];
+    const withAudit = {
+      ...current,
+      depsForTenant: () => ({
+        actions: { append: async (...values: unknown[]) => rows.push(values) },
+      }),
+    };
+    const { callback } = await callbackForSsoUser(withAudit);
+    const location = callback.headers.get("location") ?? "";
+    const { challengeToken } = JSON.parse(
+      decodeURIComponent(location.split("=")[1] ?? ""),
+    ) as { challengeToken: string };
+    const verify = await handleRequest(
+      request("/api/auth/login/verify", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          challengeToken,
+          code: await totpCodeAtCounter(
+            secret,
+            totpCounterAt(current.now().getTime()),
+          ),
+        }),
+      }),
+      withAudit,
+    );
+    expect(verify.status).toBe(200);
+    expect(verify.headers.has("set-cookie")).toBe(true);
+    expect(rows.filter((row) => row[0] === "login")).toHaveLength(1);
+  });
+
+  it("does not create a session and logs a callback error when two-factor challenge creation fails", async () => {
+    const current = await context(true);
+    const secret = createTotpSecret();
+    await current.auth.twoFactor.savePendingEnrollment("owner", secret);
+    await current.auth.twoFactor.enableEnrollment(
+      "owner",
+      "2033-05-17T00:00:00.000Z",
+      [],
+    );
+    await current.sso.saveConfig(ssoConfig);
+    current.auth.twoFactor.createChallenge = async () => {
+      throw new Error("two-factor repository unavailable");
+    };
+    const logged: unknown[] = [];
+    const sessionsCreated = vi.spyOn(current.auth.sessions, "create");
+    const { callback } = await callbackForSsoUser({
+      ...current,
+      logApiError: (entry) => logged.push(entry),
+    });
+    expect(callback.status).toBe(302);
+    expect(callback.headers.get("location")).not.toContain("ssoTwoFactor");
+    expect(callback.headers.get("set-cookie")).not.toContain("session=");
+    expect(sessionsCreated).not.toHaveBeenCalled();
+    expect(logged).toHaveLength(1);
+    expect(JSON.stringify(logged)).toContain("two-factor repository unavailable");
   });
 
   it("does not reveal required SSO for an invalid password", async () => {
