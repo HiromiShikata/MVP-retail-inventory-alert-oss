@@ -117,6 +117,8 @@ export const validateIdTokenClaims = (
         : [];
   if (!audience.includes(expected.clientId))
     return { ok: false, reason: "audience" };
+  if (audience.length > 1 && claims.azp !== expected.clientId)
+    return { ok: false, reason: "audience" };
   if (typeof claims.exp !== "number" || claims.exp <= expected.nowSeconds)
     return { ok: false, reason: "expired" };
   if (claims.nonce !== expected.nonce) return { ok: false, reason: "nonce" };

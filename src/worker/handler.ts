@@ -6,7 +6,6 @@ import {
   findSessionUserDetails,
   loginUser,
   logoutSession,
-  verifyLoginCredentials,
 } from "../server/usecases/auth";
 import type { AuthDeps, Deps } from "../server/usecases/ports";
 import { handleApi } from "../server/adapter/http/router";
@@ -19,8 +18,6 @@ import {
   handleTwoFactorAccountApi,
   handleTwoFactorTenantApi,
   MissingTwoFactorDependencyError,
-  isSsoRequiredForUser,
-  SSO_REQUIRED_ERROR,
 } from "../server/adapter/http/twoFactor";
 import { createSessionToken, hashSessionToken } from "../server/domain/session";
 import { scopeDeps } from "../server/adapter/http/scopedDeps";
@@ -133,15 +130,6 @@ const handleApiRequest = async (
       if (typeof input.userId !== "string" || typeof input.password !== "string" || !input.userId || !input.password)
         return json({ error: "IDとパスワードを入力してください" }, 400);
       const user = await context.auth.users.get(input.userId);
-      const authenticatedUser = await verifyLoginCredentials(
-        context.auth,
-        { userId: input.userId, password: input.password },
-        user ?? null,
-      );
-      if (!authenticatedUser)
-        return json({ error: "IDまたはパスワードが正しくありません" }, 401);
-      if (await isSsoRequiredForUser(context.sso, authenticatedUser, context.saasEnabled))
-        return json({ error: SSO_REQUIRED_ERROR }, 403);
       const result = await loginUser(context.auth, { userId: input.userId, password: input.password }, context.now(), user ?? null, context.saasEnabled === true);
       if (!result || !user) return json({ error: "IDまたはパスワードが正しくありません" }, 401);
       return json({ userId: user.id, displayName: user.displayName }, 200, { "set-cookie": sessionCookie(result.sessionToken, SESSION_LIFETIME_SECONDS) });
@@ -173,6 +161,8 @@ const handleApiRequest = async (
       depsForTenant: context.depsForTenant,
       secretCipher: context.secretCipher,
       ssoAllowLoopbackIssuer: context.ssoAllowLoopbackIssuer,
+      rateLimits: context.rateLimits,
+      reportError: (error) => reportApiError(context, incoming, error),
     });
     if (ssoResponse) return ssoResponse;
   }

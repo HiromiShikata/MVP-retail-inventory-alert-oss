@@ -41,6 +41,16 @@ export const allowLoginAttempt = async (
   return ipAllowed && ipUserAllowed;
 };
 
+export const allowLoginIpAttempt = async (
+  limits: AuthRateLimits | undefined,
+  request: Request,
+): Promise<boolean> =>
+  isAllowed(
+    limits?.loginIp,
+    clientAddress(request),
+    limits?.disabledForLocalDevelopment === true,
+  );
+
 export const allowTwoFactorPassword = (
   binding: RateLimitBinding | undefined,
   userId: string,

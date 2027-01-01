@@ -20,6 +20,13 @@ export const createAuthDeps = (env: Env): AuthDeps => new D1AuthDeps(env.DB);
 export const createSsoDeps = (env: Env) => ({
   sso: new D1SsoRepository(env.DB),
   oidc: new FetchOidcClient({ allowLoopback: env.SSO_LOOPBACK_ISSUER_ALLOWED_FOR_LOCAL_DEVELOPMENT === "true" }),
-  secretCipher: env.SSO_SECRET_ENCRYPTION_KEY ? new AesGcmSecretCipher(env.SSO_SECRET_ENCRYPTION_KEY) : null,
+  secretCipher: (() => {
+    if (!env.SSO_SECRET_ENCRYPTION_KEY) return null;
+    try {
+      return new AesGcmSecretCipher(env.SSO_SECRET_ENCRYPTION_KEY);
+    } catch {
+      return null;
+    }
+  })(),
   ssoAllowLoopbackIssuer: env.SSO_LOOPBACK_ISSUER_ALLOWED_FOR_LOCAL_DEVELOPMENT === "true",
 });

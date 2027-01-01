@@ -7,10 +7,13 @@ import {
   saveTenantSso,
   deleteTenantSso,
   startSsoLogin,
+  SsoValidationError,
 } from "../../usecases/sso";
+import { RateLimitUnavailableError, allowLoginIpAttempt, TOO_MANY_ATTEMPTS_MESSAGE } from "./rateLimit";
 import type { AuthDeps, Deps, User } from "../../usecases/ports";
 import type { OidcClient, SsoRepository } from "../../usecases/sso";
 import type { SecretCipher } from "../../usecases/sso";
+import type { AuthRateLimits } from "./rateLimit";
 const json = (value: unknown, status = 200) =>
   new Response(JSON.stringify(value), {
     status,
@@ -37,6 +40,8 @@ export type SsoHttpContext = {
   depsForTenant?: (tenantId: string) => Pick<Deps, "actions">;
   secretCipher?: SecretCipher | null;
   ssoAllowLoopbackIssuer?: boolean;
+  reportError?: (error: unknown) => void;
+  rateLimits?: AuthRateLimits;
 };
 const cookieValue = (request: Request, name: string): string | null => {
   const cookies = request.headers.get("cookie")?.split(";") ?? [];
@@ -59,10 +64,14 @@ export const handleSsoRequest = async (
     now: context.now,
     cipher: context.secretCipher ?? null,
     allowLoopbackIssuer: context.ssoAllowLoopbackIssuer,
+    onError: context.reportError,
   };
   if (path === "/api/sso/status" && request.method === "GET")
     return json({ enabled: true });
   if (path === "/api/sso/start" && request.method === "POST") {
+    try {
+    if (!(await allowLoginIpAttempt(context.rateLimits, request)))
+      return json({ error: TOO_MANY_ATTEMPTS_MESSAGE }, 429);
     const input = await body(request);
     if (!input || typeof input.email !== "string" || !input.email)
       return json({ error: "不正なリクエストです" }, 400);
@@ -81,6 +90,12 @@ export const handleSsoRequest = async (
           return response;
         })()
       : json({ error: "SSO設定が見つかりません" }, 404);
+    } catch (error) {
+      context.reportError?.(error);
+      if (error instanceof RateLimitUnavailableError)
+        return json({ error: "アクセス制限を確認できないため処理できません" }, 503);
+      return json({ error: "サーバーでエラーが発生しました。時間をおいて再度お試しください" }, 500);
+    }
   }
   if (path === "/api/sso/callback" && request.method === "GET") {
     const url = new URL(request.url);
@@ -165,10 +180,14 @@ export const handleSsoRequest = async (
           current,
         );
       } catch (error) {
+        if (!(error instanceof SsoValidationError)) {
+          context.reportError?.(error);
+          return json({ error: "サーバーでエラーが発生しました。時間をおいて再度お試しください" }, 500);
+        }
         return json(
           {
             error:
-              error instanceof Error ? error.message : "不正なリクエストです",
+              error.message,
           },
           400,
         );

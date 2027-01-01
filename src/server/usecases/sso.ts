@@ -23,6 +23,7 @@ export interface SecretCipher {
   encrypt(plaintext: string): Promise<string>;
   decrypt(ciphertext: string): Promise<string>;
 }
+export class SsoValidationError extends Error {}
 export type OidcProviderMetadata = {
   issuer: string;
   authorizationEndpoint: string;
@@ -71,10 +72,14 @@ export interface SsoRepository {
 export type SsoDeps = {
   sso: SsoRepository;
   oidc: OidcClient;
-  users: UserRepository;
+  users: {
+    get?: UserRepository["get"];
+    findByTenantAndEmail?: UserRepository["findByTenantAndEmail"];
+  };
   now: () => Date;
   cipher: SecretCipher | null;
   allowLoopbackIssuer?: boolean;
+  onError?: (error: unknown) => void;
 };
 const view = (config: TenantSsoConfig): TenantSsoView => ({
   tenantId: config.tenantId,
@@ -95,15 +100,15 @@ export const saveTenantSso = async (
     required: boolean;
   },
 ): Promise<TenantSsoView> => {
-  if (!isValidIssuerUrl(input.issuer, deps.allowLoopbackIssuer)) throw new Error("Issuer URLが不正です");
-  if (!input.clientId.trim()) throw new Error("Client IDは必須です");
+  if (!isValidIssuerUrl(input.issuer, deps.allowLoopbackIssuer)) throw new SsoValidationError("Issuer URLが不正です");
+  if (!input.clientId.trim()) throw new SsoValidationError("Client IDは必須です");
   if (
     !input.allowedDomains.length ||
     input.allowedDomains.some(
       (domain) => !domain.trim() || domain.includes("@"),
     )
   )
-    throw new Error("許可ドメインが不正です");
+    throw new SsoValidationError("許可ドメインが不正です");
   const domains = input.allowedDomains.map((domain) =>
     domain.trim().toLowerCase(),
   );
@@ -113,15 +118,17 @@ export const saveTenantSso = async (
         (id) => id !== input.tenantId,
       )
     )
-      throw new Error("ドメインは既に別のテナントで使用されています");
+      throw new SsoValidationError("ドメインは既に別のテナントで使用されています");
   const current = await deps.sso.getConfig(input.tenantId);
   const newSecret = input.clientSecret?.trim();
   if (newSecret && !deps.cipher)
-    throw new Error("SSOの暗号化鍵が設定されていません");
+    throw new SsoValidationError("SSOの暗号化鍵が設定されていません");
+  if (current && current.issuer !== input.issuer && !newSecret)
+    throw new SsoValidationError("発行者を変更する場合はClient secretを入力してください");
   const secret = newSecret
     ? await deps.cipher!.encrypt(newSecret)
     : current?.encryptedClientSecret;
-  if (!secret) throw new Error("Client secretは必須です");
+  if (!secret) throw new SsoValidationError("Client secretは必須です");
   const config = {
     tenantId: input.tenantId,
     issuer: input.issuer,
@@ -193,13 +200,23 @@ export const completeSsoLogin = async (
         | "user-disabled";
     }
 > => {
-  const state = await deps.sso.takeLoginState(
-    await hashSessionToken(input.state),
-  );
+  let state: Awaited<ReturnType<SsoRepository["takeLoginState"]>>;
+  try {
+    state = await deps.sso.takeLoginState(await hashSessionToken(input.state));
+  } catch {
+    deps.onError?.(new Error("SSO login failed"));
+    return { kind: "failed", reason: "token" };
+  }
   if (!state) return { kind: "failed", reason: "state" };
   if (new Date(state.expiresAt).getTime() <= deps.now().getTime())
     return { kind: "failed", reason: "expired" };
-  const config = await deps.sso.getConfig(state.tenantId);
+  let config: Awaited<ReturnType<SsoRepository["getConfig"]>>;
+  try {
+    config = await deps.sso.getConfig(state.tenantId);
+  } catch {
+    deps.onError?.(new Error("SSO login failed"));
+    return { kind: "failed", reason: "token" };
+  }
   if (!config) return { kind: "failed", reason: "state" };
   try {
     const metadata = await deps.oidc.discover(config.issuer);
@@ -232,8 +249,10 @@ export const completeSsoLogin = async (
     if (users.length === 0) return { kind: "failed", reason: "no-user" };
     if (users.length !== 1 || users[0].disabled)
       return { kind: "failed", reason: "user-disabled" };
+    if (users[0].roleId === "super-admin") return { kind: "failed", reason: "no-user" };
     return { kind: "ok", user: users[0] };
   } catch {
+    deps.onError?.(new Error("SSO login failed"));
     return { kind: "failed", reason: "token" };
   }
 };

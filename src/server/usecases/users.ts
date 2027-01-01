@@ -164,8 +164,11 @@ export const changeUser = async (
   const currentRole = await roleOf(deps, target.roleId);
   const roleChanges =
     input.roleId !== undefined && input.roleId !== target.roleId;
+  const emailChanges =
+    input.email !== undefined && input.email !== target.email;
   if (
     roleChanges ||
+    emailChanges ||
     currentRole.id === OWNER_ROLE_ID ||
     currentRole.kind === "super-admin"
   )
