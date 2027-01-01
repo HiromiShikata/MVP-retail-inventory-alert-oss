@@ -171,3 +171,7 @@ it("places the trend, weekly bars and demand forecast below the existing charts"
   expect(screen.getAllByLabelText(/^直近4週販売数 \d+$/)).toHaveLength(12);
   expect(screen.getByText("8.05")).toBeInTheDocument();
 });
+it("keeps the product list free of the hidden product id element when the demand forecast is off", () => {
+  const { container } = render(<ProductsPresentation rows={[{ ...product, id: "P-1", name: "商品A" }]} selected={{ ...product, id: "P-1", name: "商品A" }} onSelect={vi.fn()} />);
+  expect(Array.from(container.querySelectorAll('span[class="hidden"]')).filter((span) => span.textContent === "P-1")).toHaveLength(0);
+});
