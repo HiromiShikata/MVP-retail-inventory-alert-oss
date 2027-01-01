@@ -29,6 +29,18 @@ describe("ProductDetailPanel", () => {
     expect(screen.getByRole("img", { name: "予測と実績の推移" })).toBeInTheDocument();
   });
 
+  it("shows the product's recent four-week sales and the difference from the previous four weeks", () => {
+    render(
+      <ProductDetailPanel
+        product={{ id: "P-003", name: "サンプル商品A", measure: "store_sales_amount", unit: "million_yen", recent4WeeksSales: 168, previous4WeeksSales: 162 }}
+        points={[]}
+      />,
+    );
+
+    expect(screen.getByText(/直近4週販売数 168/)).toBeInTheDocument();
+    expect(screen.getByText("+6")).toBeInTheDocument();
+  });
+
   it("renders the commercial product detail with the commercial measure label", () => {
     render(
       <ProductDetailPanel
@@ -43,7 +55,7 @@ describe("ProductDetailPanel", () => {
 
   it("renders the past as-of outlook marker, legend, forecast table, method and source", () => {
     const props = {
-      product: { id: "household", name: "他の玩具", measure: "household_spending", unit: "yen" },
+      product: { id: "household", name: "他の玩具", measure: "household_spending", unit: "yen", recent4WeeksSales: 0, previous4WeeksSales: 0 },
       asOf: "2025-06-30",
       points: detailPoints,
       outlook: {
@@ -71,8 +83,8 @@ describe("ProductDetailPanel", () => {
       "差(%)",
     ]);
     const footnotes = Array.from(document.querySelectorAll("p"));
-    expect(footnotes).toHaveLength(1);
-    expect(footnotes[0]).toHaveTextContent(
+    expect(footnotes).toHaveLength(2);
+    expect(footnotes.at(-1)).toHaveTextContent(
       "予測の方法: 時点までの月次の値に需要予測（直近12か月の季節性）を当てた月あたりの値。予測期間は2025-07〜2026-06。差(%)＝(実績−予測)÷予測×100。出典: 総務省 家計調査。",
     );
     const chart = screen.getAllByRole("img", { name: "予測と実績の推移" }).at(-1);
@@ -211,5 +223,28 @@ describe("ProductDetailPanel", () => {
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(chart.querySelector("line[x1='0'][y1='160'][x2='480'][y2='160']")).toBeInTheDocument();
     expect(chart.querySelector("line[aria-label='y-gridline']")).not.toBeInTheDocument();
+  });
+
+  it("omits the recent four-week sales line when the product has no recent sales value (demand forecast flag off)", () => {
+    render(
+      <ProductDetailPanel
+        product={{ id: "P-004", name: "サンプル商品B", measure: "store_sales_amount", unit: "million_yen" }}
+        points={[]}
+      />,
+    );
+
+    expect(screen.queryByText(/直近4週販売数/)).toBeNull();
+    expect(screen.queryByText(/直近4週販売数 0/)).toBeNull();
+  });
+
+  it("shows the recent four-week sales line with value 0 when the product's recent sales are 0", () => {
+    render(
+      <ProductDetailPanel
+        product={{ id: "P-005", name: "サンプル商品C", measure: "store_sales_amount", unit: "million_yen", recent4WeeksSales: 0, previous4WeeksSales: 0 }}
+        points={[]}
+      />,
+    );
+
+    expect(screen.getByText(/直近4週販売数 0/)).toBeInTheDocument();
   });
 });

@@ -1,5 +1,5 @@
 import type { Sale } from "./types";
-import { forecastDailyDemand, monthlyDailyRates } from "./demandPlanning";
+import { forecastDailyDemand, monthlyDailyRates, originMonthlyDailyRates } from "./demandPlanning";
 
 const millisecondsPerDay = 86400000;
 const day = (value: string): number => Date.UTC(Number(value.slice(0, 4)), Number(value.slice(5, 7)) - 1, Number(value.slice(8, 10)));
@@ -23,6 +23,8 @@ export type ForecastAtAsOf = {
 type ForecastAtAsOfInput = {
   asOf: string;
   latestIngestedSoldOn: string;
+  trendFactor?: number;
+  demandForecastEnabled?: boolean;
 } & (
   | { salesUpToAsOf: readonly Sale[]; allSales: readonly Sale[] }
   | { sales: readonly Sale[] }
@@ -36,8 +38,8 @@ export const forecastAtAsOf = (input: ForecastAtAsOfInput): ForecastAtAsOf => {
   const allSales = "sales" in input ? input.sales : input.allSales;
   const windowEnd = dateAfterThreeMonths(input.asOf);
   const windowDays = (windowEnd - asOfDay) / millisecondsPerDay;
-  const dailyDemand = forecastDailyDemand(monthlyDailyRates(salesUpToAsOf, input.asOf)).dailyDemand;
-  const forecastSalesQuantity = dailyDemand * windowDays;
+  const dailyDemand = forecastDailyDemand((input.demandForecastEnabled === false ? originMonthlyDailyRates : monthlyDailyRates)(salesUpToAsOf, input.asOf)).dailyDemand;
+  const forecastSalesQuantity = dailyDemand * (input.trendFactor ?? 1) * windowDays;
   const actualSalesAfterAsOf = allSales.filter((sale) => day(sale.soldOn) > asOfDay && day(sale.soldOn) <= windowEnd).reduce((sum, sale) => sum + sale.quantity, 0);
   const forecastDifference = forecastSalesQuantity === 0 || windowEnd > day(input.latestIngestedSoldOn)
     ? null

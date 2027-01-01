@@ -84,3 +84,16 @@ describe("user and role API contract", () => {
     await expect(api.createRole({ name: "重複", permissions: [] })).rejects.toThrow("同じ名前のロールがあります");
   });
 });
+
+describe("product store names", () => {
+  it("fills stock store names from the shared stores read", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(new Response(JSON.stringify([{ id: "S-1", name: "サンプル店舗A", departments: [] }]), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify([{ id: "P-1", stockByStore: [{ storeId: "S-1", onHand: 4, targetStock: 6 }] }]), { status: 200 }));
+
+    const [, products] = await Promise.all([api.stores(), api.products()]);
+
+    expect(products[0]?.stockByStore).toEqual([{ storeId: "S-1", storeName: "サンプル店舗A", onHand: 4, targetStock: 6 }]);
+    expect(fetchMock.mock.calls.map(([path]) => path)).toEqual(["/api/stores", "/api/products"]);
+  });
+});

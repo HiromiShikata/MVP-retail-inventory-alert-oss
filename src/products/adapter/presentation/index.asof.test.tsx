@@ -20,6 +20,8 @@ const product = {
   forecast: 123,
   actual: 148.461,
   asOfActual: 436,
+  recent4WeeksSales: 0,
+  previous4WeeksSales: 0,
 };
 
 const outlookRows = [
@@ -124,8 +126,8 @@ describe("products time-point presentation", () => {
     expect(detailTable).toBeInTheDocument();
     expect(detailTable ? within(detailTable).getAllByRole("row") : []).toHaveLength(2);
     expect(detailTable ? within(detailTable).getAllByRole("cell")[0]?.textContent : "").toBe("2025-07〜09");
-    expect(document.querySelectorAll("p")).toHaveLength(1);
-    expect(document.querySelector("p")).toHaveTextContent(
+    expect(document.querySelectorAll("p")).toHaveLength(2);
+    expect(document.querySelectorAll("p").item(1)).toHaveTextContent(
       `予測の方法: 時点までの月次の値に需要予測（${selectedOutlookMethod.toUpperCase()}）を当てた月あたりの値。予測期間は2025-07〜2026-06。差(%)＝(実績−予測)÷予測×100。出典: 総務省 家計調査。`,
     );
   });
@@ -186,8 +188,8 @@ describe("products time-point presentation", () => {
       />,
     );
 
-    expect(document.querySelectorAll("p")).toHaveLength(1);
-    expect(document.querySelector("p")).toHaveTextContent(
+    expect(document.querySelectorAll("p")).toHaveLength(2);
+    expect(document.querySelectorAll("p").item(1)).toHaveTextContent(
       `予測の方法: 時点までの月次の値に需要予測（${method.toUpperCase()}）を当てた月あたりの値。${forecastPeriodSentence}差(%)＝(実績−予測)÷予測×100。出典: 総務省 家計調査。`,
     );
   });
@@ -217,8 +219,8 @@ describe("products time-point presentation", () => {
       />,
     );
 
-    expect(document.querySelectorAll("p")).toHaveLength(1);
-    expect(document.querySelector("p")).toHaveTextContent(
+    expect(document.querySelectorAll("p")).toHaveLength(2);
+    expect(document.querySelectorAll("p").item(1)).toHaveTextContent(
       `予測の方法: 時点までの月次の値に需要予測（−）を当てた月あたりの値。差(%)＝(実績−予測)÷予測×100。出典: ${source}。`,
     );
     expect(screen.queryByText(/予測期間は/)).not.toBeInTheDocument();
@@ -252,8 +254,8 @@ describe("products time-point presentation", () => {
     );
 
     expect(screen.getByText(/月別販売額/)).toBeInTheDocument();
-    expect(document.querySelectorAll("p")).toHaveLength(1);
-    expect(document.querySelector("p")).toHaveTextContent(
+    expect(document.querySelectorAll("p")).toHaveLength(2);
+    expect(document.querySelectorAll("p").item(1)).toHaveTextContent(
       "予測の方法: 時点までの月次の値に需要予測（−）を当てた月あたりの値。差(%)＝(実績−予測)÷予測×100。出典: 経済産業省 商業動態統計。",
     );
     expect(screen.queryByText(/予測期間は/)).not.toBeInTheDocument();

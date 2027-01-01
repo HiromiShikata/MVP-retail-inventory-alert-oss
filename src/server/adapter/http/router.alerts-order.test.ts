@@ -72,8 +72,8 @@ const scenario = async () => {
 
 const serialAlerts = async (deps: MemoryDeps) => {
   await rebuildPurchaseCostsFromImports(deps, computationDate.toISOString());
-  const read = await recomputeAlerts(deps, computationDate);
-  return listAlerts(deps, undefined, read);
+  const read = await recomputeAlerts(deps, computationDate, true);
+  return listAlerts(deps, undefined, read, true);
 };
 
 describe("GET alerts rebuild and recompute order", () => {

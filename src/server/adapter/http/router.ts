@@ -31,6 +31,7 @@ import { importStoreRejectionReason } from "../../usecases/importStoreRejectionR
 import { getProductNetTrend, netTrendRepositoryAt } from "../../usecases/getNetTrend";
 import { getStoreProductStock } from "../../usecases/storeProductStock";
 import { stockoutRateOf, type StockDay } from "../../domain/stockHistory";
+import { demandRowsOf, salesWithinWindow, soldUnitsStockDays } from "../../domain/demandPlanning";
 import { dashboardForAccess } from "../../usecases/dashboard";
 import { rebuildPurchaseCostsFromImports } from "../../usecases/purchaseCosts";
 import { parseAsOf } from "../../domain/asOf";
@@ -40,6 +41,7 @@ import { stockAsOf } from "../../domain/stockMovements";
 import { productsAsOf } from "../../usecases/asOfProducts";
 import type { OrderHistory } from "../../usecases/ports";
 import { overviewForAccess, overviewForAccessAt } from "../../usecases/overview";
+import { getProductDemandForecast } from "../../usecases/getProductDemandForecast";
 
 type ScopedOrgUnitDeps = Deps["orgUnits"] & {
   requirePermission(permission: PermissionId): void;
@@ -55,6 +57,11 @@ const json = (data: unknown, status = 200) =>
     status,
     headers: { "content-type": "application/json;charset=utf-8" },
   });
+const withoutDemandForecastFields = <T extends Record<string, unknown>>(value: T): Omit<T, "recent4WeeksSales" | "previous4WeeksSales" | "recentWeeklySales"> => {
+  const origin = { ...value };
+  for (const key of ["recent4WeeksSales", "previous4WeeksSales", "recentWeeklySales"]) delete origin[key];
+  return origin as Omit<T, "recent4WeeksSales" | "previous4WeeksSales" | "recentWeeklySales">;
+};
 const body = async (r: Request) => r.json() as Promise<Record<string, unknown>>;
 const firstDateForStockoutSummary = (endDate: string) => new Date(Date.parse(`${endDate}T00:00:00Z`) - 27 * 86400000).toISOString().slice(0, 10);
 const stockoutRateForSummary = (input: {
@@ -79,7 +86,7 @@ const orderHistoryAsOf = (history: OrderHistory[], asOf: string) =>
     .filter((row) => row.orderedAt.slice(0, 10) <= asOf)
     .map((row) => ({ ...row, receivedOn: row.receivedOn !== null && row.receivedOn > asOf ? null : row.receivedOn }));
 
-export async function handleApi(request: Request, deps: Deps, now: () => Date = () => new Date(), timePointEnabled = true, importPurchaseEnabled = false) {
+export async function handleApi(request: Request, deps: Deps, now: () => Date = () => new Date(), timePointEnabled = true, importPurchaseEnabled = false, demandForecastEnabled = false) {
   try {
     const u = new URL(request.url),
       parts = u.pathname.split("/").filter(Boolean),
@@ -97,7 +104,13 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
     const asOf = asOfResult.asOf;
     const asOfRead = async () => {
       if (!asOf) return undefined;
-      const [movements, sales] = await Promise.all([deps.stockMovements!.list(undefined, undefined, asOf), deps.sales.list()]);
+      const [movements, sales, googleTrendRows, categoryTerms, stockoutDays] = await Promise.all([
+        deps.stockMovements!.list(undefined, undefined, asOf),
+        deps.sales.list(),
+        deps.googleTrends.listAll(),
+        deps.googleTrends.listCategoryTerms(),
+        deps.stockHistory.listStockoutDays(),
+      ]);
       const stocks = stockAsOf(movements, asOf);
       const datedSales = sales.filter((sale) => sale.soldOn <= asOf);
       const monthlySales = (storeId?: string, productId?: string) => {
@@ -112,7 +125,7 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
         return [...totals.values()];
       };
       const latestIngestedSoldOn = sales.reduce((latest, sale) => sale.soldOn > latest ? sale.soldOn : latest, asOf);
-      return { stocks, sales: datedSales, allSales: sales, latestIngestedSoldOn, monthlySales };
+      return { stocks, sales: datedSales, allSales: sales, latestIngestedSoldOn, monthlySales, googleTrendRows, categoryTerms, stockoutDays: stockoutDays.filter((row) => row.date <= asOf) };
     };
     const datedAlertDeps = async () => {
       if (!asOf) return { deps, read: undefined };
@@ -133,6 +146,7 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
         sales: {
           ...deps.sales,
           list: async () => read!.sales,
+          listDemandSales: async () => demandRowsOf(read!.sales, asOf, demandForecastEnabled),
           listMonthlyTotals: async () => read!.monthlySales(),
         },
         orderHistory: {
@@ -166,7 +180,7 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
         }))])),
       };
       const access = { user: { id: "as-of", displayName: "as-of", roleId: "as-of", roleName: "as-of" }, permissions: ["data.read" as PermissionId], tenantId: units[0]?.tenantId ?? null, visibleNodeIds: new Set(units.map((unit) => unit.id)), placement };
-      return json(await overviewForAccessAt(deps, access, units, asOf));
+      return json(await overviewForAccessAt(deps, access, units, asOf, demandForecastEnabled));
     }
     if (request.method === "GET" && u.pathname === "/api/overview" && "requirePermission" in deps.orgUnits) {
       const units = await deps.orgUnits.listAll();
@@ -279,6 +293,7 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
     if (request.method === "GET" && resource === "stores") {
       if (asOf) {
         const read = await asOfRead();
+        const demandSales = salesWithinWindow(read!.sales, asOf);
         const stores = id ? [await deps.stores.get(id)] : await deps.stores.list();
         const products = await deps.products.listBase();
         const result = stores.filter((store): store is NonNullable<typeof store> => Boolean(store)).map((store) => ({
@@ -286,8 +301,8 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
           departmentDetails: store.departmentDetails?.map((detail) => {
             const productIds = products.filter((product) => product.department === detail.name || product.department === detail.key).map((product) => product.id);
             const onHand = read!.stocks.filter((stock) => stock.storeId === store.id && productIds.includes(stock.productId)).reduce((sum, stock) => sum + stock.onHand, 0);
-            const sold = read!.sales.filter((sale) => sale.storeId === store.id && productIds.includes(sale.productId)).reduce((sum, sale) => sum + sale.quantity, 0);
-            return { ...detail, newStockDays: onHand > 0 && sold > 0 ? Math.round(onHand / (sold / 365)) : null };
+            const sold = demandSales.filter((sale) => sale.storeId === store.id && productIds.includes(sale.productId)).reduce((sum, sale) => sum + sale.quantity, 0);
+            return { ...detail, newStockDays: soldUnitsStockDays(onHand, sold) };
           }),
         }));
         return id && !result[0] ? json({ error: "Not found" }, 404) : json(id ? result[0] : result);
@@ -317,6 +332,12 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
         : await getProductNetTrend({ products: deps.products, netTrend: deps.netTrend!, pageviews: deps.pageviews!, bluesky: deps.bluesky!, now: () => new Date() }, id);
       return value === undefined ? json({ error: "Not found" }, 404) : json(value);
     }
+    if (request.method === "GET" && resource === "products" && parts[3] === "demand-forecast") {
+      if (!demandForecastEnabled) return json({ error: "Not found" }, 404);
+      const product = await deps.products.get(id);
+      if (!product) return json({ error: "Not found" }, 404);
+      return json(await getProductDemandForecast(deps, id, asOf ?? new Date().toISOString().slice(0, 10)));
+    }
     if (request.method === "PUT" && resource === "products" && parts[3] === "net-trend-term") {
       const input = await body(request);
       if (input.term !== null && typeof input.term !== "string") return json({ error: "検索語は文字列またはnullで指定してください" }, 400);
@@ -335,11 +356,13 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
         const allRows: Product[] = id ? (value ? [value as Product] : []) : value as Product[];
         const storeProductIds = storeId ? new Set(read!.stocks.filter((stock) => stock.storeId === storeId).map((stock) => stock.productId)) : undefined;
         const productRows = storeProductIds ? allRows.filter((product) => storeProductIds.has(product.id)) : allRows;
-        const plans = await planByProduct(deps, asOf, { products: productRows, stocks: read!.stocks, sales: read!.sales, history: orderHistoryAsOf(await deps.orderHistory.list(), asOf), stockoutDays: [], stockCounts: [] });
+        const plans = demandForecastEnabled
+          ? await planByProduct((await datedAlertDeps()).deps, asOf, undefined, demandForecastEnabled)
+          : await planByProduct(deps, asOf, { products: productRows, stocks: read!.stocks, demand: demandRowsOf(salesWithinWindow(read!.sales, asOf), asOf), sales: read!.sales, history: orderHistoryAsOf(await deps.orderHistory.list(), asOf), stockoutDays: read!.stockoutDays, stockCounts: [] }, demandForecastEnabled);
         const costByProduct = new Map(
           (await deps.purchaseCosts.list()).filter((cost) => cost.arrivedOn <= asOf).map((cost) => [cost.productId, cost.unitCost]),
         );
-        const products = productsAsOf(productRows, read!.stocks, read!.sales, asOf, read!.allSales, read!.latestIngestedSoldOn).map((product) => ({
+        const products = productsAsOf(productRows, read!.stocks, read!.sales, asOf, read!.allSales, read!.latestIngestedSoldOn, demandForecastEnabled ? read!.googleTrendRows : [], demandForecastEnabled ? read!.categoryTerms : [], demandForecastEnabled, demandForecastEnabled ? read!.stockoutDays : []).map((product) => ({
           ...product,
           ...plans.get(product.id),
           unitCost: costByProduct.get(product.id) ?? null,
@@ -353,33 +376,41 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
       const value = id
         ? await deps.products.get(id)
         : await deps.products.list(u.searchParams.get("storeId") ?? undefined);
-      const plans = id
-        ? await planByProduct(deps, new Date().toISOString().slice(0, 10), {
+      const today = new Date().toISOString().slice(0, 10);
+      const plans = demandForecastEnabled
+        ? await planByProduct(deps, today, undefined, demandForecastEnabled)
+        : id
+        ? await planByProduct(deps, today, {
             products: value === undefined ? [] : [value as Product],
             stocks: [],
+            demand: demandRowsOf(await deps.sales.listMonthlyTotals(undefined, id), today),
             sales: await deps.sales.listMonthlyTotals(undefined, id),
             history: [],
             stockoutDays: [], stockCounts: [],
-          })
+          }, demandForecastEnabled)
         : await (async () => {
             const [stocks, sales, history] = await Promise.all([
               deps.stock.list(),
               deps.sales.listMonthlyTotals(),
               deps.orderHistory.list(),
             ]);
-            return planByProduct(deps, new Date().toISOString().slice(0, 10), {
+            return planByProduct(deps, today, {
               products: value as Product[],
               stocks,
+              demand: demandRowsOf(sales, today),
               sales,
               history,
             stockoutDays: [], stockCounts: [],
-            });
+            }, demandForecastEnabled);
           })();
-      const withPlan = (product: Product) => ({
-        ...product,
-        ...plans.get(product.id),
-        unitCost: costByProduct.get(product.id) ?? null,
-      });
+        const withPlan = (product: Product) => {
+        const merged = {
+          ...product,
+          ...plans.get(product.id),
+          unitCost: costByProduct.get(product.id) ?? null,
+        };
+        return demandForecastEnabled ? merged : withoutDemandForecastFields(merged);
+      };
       if (id)
         return value === undefined
           ? json({ error: "Not found" }, 404)
@@ -393,12 +424,12 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
           ...deps,
           stock: { ...deps.stock, list: async () => read!.stocks },
           sales: { ...deps.sales, list: async () => read!.sales, listMonthlyTotals: async () => read!.monthlySales() },
-          alerts: { ...deps.alerts, list: async (storeId?: string) => (await deps.alerts.list(storeId)).map((alert) => ({ ...alert, status: "未対応" as const })), save: async () => {}, delete: async () => {}, deleteMany: async () => {} },
+          alerts: { ...deps.alerts, list: async (storeId?: string) => (await deps.alerts.list(storeId)).map((alert) => ({ ...alert, status: "未対応" as const })), save: async () => {}, delete: async () => {}, deleteMany: async () => {}, applyDerivedChanges: async () => {} },
           purchaseCosts: { ...deps.purchaseCosts, list: async () => (await deps.purchaseCosts.list()).filter((cost) => cost.arrivedOn <= asOf) },
         } as Deps;
-        return json(await dashboardForAccess(datedDeps, new Date(`${asOf}T00:00:00Z`)));
+        return json(await dashboardForAccess(datedDeps, new Date(`${asOf}T00:00:00Z`), demandForecastEnabled));
       }
-      return json(await dashboardForAccess(deps, new Date()));
+      return json(await dashboardForAccess(deps, new Date(), demandForecastEnabled));
     }
     if (request.method === "GET" && resource === "inventory") {
       if (asOf) {
@@ -409,11 +440,11 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
           sales: { ...deps.sales, list: async () => read!.sales, listMonthlyTotals: async () => read!.monthlySales() },
           purchaseCosts: { ...deps.purchaseCosts, list: async () => (await deps.purchaseCosts.list()).filter((cost) => cost.arrivedOn <= asOf) },
         } as Deps;
-        return json(await inventoryRowsForAccess(filteredDeps, asOf));
+        return json(await inventoryRowsForAccess(filteredDeps, asOf, demandForecastEnabled));
       }
       await rebuildPurchaseCostsFromImports(deps, new Date().toISOString());
       return json(
-        await inventoryRowsForAccess(deps, new Date().toISOString().slice(0, 10)),
+        await inventoryRowsForAccess(deps, new Date().toISOString().slice(0, 10), demandForecastEnabled),
       );
     }
     if (request.method === "GET" && resource === "alerts" && id === "summary") {
@@ -424,7 +455,7 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
         const costedProductIds = new Set((await deps.purchaseCosts.list()).filter((cost) => cost.arrivedOn <= asOf).map((cost) => cost.productId));
         const stockoutRate = stockoutRateForSummary({ sales: read!.sales, stocks: read!.stocks, history: await deps.stockHistory.listSince(firstDateForStockoutSummary(asOf)), endDate: asOf, storeId: summaryStoreId ?? undefined });
         return json({
-          ...allProductsRates(products, read!.stocks.filter((stock) => !summaryStoreId || stock.storeId === summaryStoreId), read!.monthlySales(summaryStoreId ?? undefined)),
+          ...allProductsRates(products, read!.stocks.filter((stock) => !summaryStoreId || stock.storeId === summaryStoreId), read!.monthlySales(summaryStoreId ?? undefined), demandForecastEnabled),
           productsWithoutCostCount: products.filter((product) => !costedProductIds.has(product.id)).length,
           ...(stockoutRate === null ? {} : { stockoutRate }),
         });
@@ -449,6 +480,7 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
           summaryStoreId
             ? monthlySales.filter((sale) => sale.storeId === summaryStoreId)
             : monthlySales,
+          demandForecastEnabled,
         ),
         productsWithoutCostCount: products.filter(
           (product) => !costedProductIds.has(product.id),
@@ -479,26 +511,27 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
       return json(p);
     }
     if (request.method === "GET" && resource === "alerts") {
-      await rebuildPurchaseCostsFromImports(deps, new Date().toISOString());
       if (asOf) {
+        await rebuildPurchaseCostsFromImports(deps, new Date().toISOString());
         const dated = await datedAlertDeps();
         const stockCounts = (await deps.stockCounts.list()).filter((count) => count.countedOn <= asOf);
         const stockoutDays = (await deps.stockHistory.listStockoutDays()).filter((row) => row.date <= asOf);
-        const filteredDeps = { ...dated.deps, alerts: { ...deps.alerts, list: async (storeId?: string) => (await deps.alerts.list(storeId)).map((alert) => ({ ...alert, status: "未対応" as const })), save: async () => {}, delete: async () => {}, deleteMany: async () => {} } } as Deps;
+        const filteredDeps = { ...dated.deps, alerts: { ...deps.alerts, list: async (storeId?: string) => (await deps.alerts.list(storeId)).map((alert) => ({ ...alert, status: "未対応" as const })), save: async () => {}, delete: async () => {}, deleteMany: async () => {}, applyDerivedChanges: async () => {} } } as Deps;
         filteredDeps.stockHistory = { ...deps.stockHistory, listStockoutDays: async () => stockoutDays };
         filteredDeps.stockCounts = { ...deps.stockCounts, list: async (storeId?: string) => stockCounts.filter((count) => !storeId || count.storeId === storeId) };
-        const computed = await recomputeAlerts(filteredDeps, new Date(`${asOf}T00:00:00Z`));
-        return json((await listAlerts(filteredDeps, u.searchParams.get("storeId") ?? undefined, computed)).map((alert) => ({ ...alert, status: "未対応" as const })));
+        const computed = await recomputeAlerts(filteredDeps, new Date(`${asOf}T00:00:00Z`), demandForecastEnabled);
+        return json((await listAlerts(filteredDeps, u.searchParams.get("storeId") ?? undefined, computed, demandForecastEnabled)).map((alert) => ({ ...alert, status: "未対応" as const })));
       }
       const [, read] = await Promise.all([
         rebuildPurchaseCostsFromImports(deps, new Date().toISOString()),
-        recomputeAlerts(deps, now()),
+        recomputeAlerts(deps, now(), demandForecastEnabled),
       ]);
       return json(
         await listAlerts(
           deps,
           u.searchParams.get("storeId") ?? undefined,
           read,
+          demandForecastEnabled,
         ),
       );
     }
@@ -520,7 +553,7 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
     ) {
       const computationDate = asOf ?? now().toISOString().slice(0, 10);
       const { deps: orderDeps } = await datedAlertDeps();
-      return json(await createOrderFromAlert(orderDeps, id, computationDate));
+      return json(await createOrderFromAlert(orderDeps, id, computationDate, demandForecastEnabled));
     }
     if (request.method === "GET" && resource === "orders") {
       if (!asOf) return json(id ? await deps.orders.get(id) : await deps.orders.list());
@@ -587,12 +620,12 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
           } catch (error) { if (error instanceof ForbiddenError) reason = "担当範囲外です"; else throw error; }
           if (reason) rejected.push({ line: rowIndex + 2, reason });
         }
-        await deps.imports.record("stocktake", rawCsv, inserted, rejected.length); await recomputeAlerts(deps); return json({ inserted, duplicates, rejected });
+        await deps.imports.record("stocktake", rawCsv, inserted, rejected.length); await recomputeAlerts(deps, new Date(), demandForecastEnabled); return json({ inserted, duplicates, rejected });
       }
       const purchaseKind = importPurchaseEnabled && String(b.kind) === "purchase";
       if (purchaseKind || (String(b.kind) !== "stock" && detectImportFormat(parseCsvRecords(rawCsv)))) {
-        const result = await importSalesAndPurchases(deps, new TextEncoder().encode(rawCsv), new Date().toISOString(), purchaseKind ? purchaseImportFormats : undefined);
-        await recomputeAlerts(deps);
+        const result = await importSalesAndPurchases(deps, new TextEncoder().encode(rawCsv), new Date().toISOString(), purchaseKind ? purchaseImportFormats : undefined, demandForecastEnabled);
+        await recomputeAlerts(deps, new Date(), demandForecastEnabled);
         return json(result);
       }
       if (String(b.kind) === "sales") {
@@ -623,7 +656,7 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
               duplicates++;
               continue;
             }
-            await deps.sales.upsert({ storeId: store, productId: p.id, soldOn: date, quantity });
+            await deps.sales.upsert({ storeId: store, productId: p.id, soldOn: date, quantity, amount: null });
           } catch (e) {
             if (!(e instanceof ForbiddenError)) throw e;
             rejected.push({ line: i + 2, reason: await importStoreRejectionReason(deps, store) });
@@ -632,7 +665,7 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
           inserted++;
         }
         await deps.imports.record("sales", String(b.csv), inserted, rejected.length);
-        await recomputeAlerts(deps);
+        await recomputeAlerts(deps, new Date(), demandForecastEnabled);
         return json({ inserted, duplicates, rejected });
       }
       const
@@ -688,6 +721,7 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
               productId: p.id,
               soldOn: date,
               quantity,
+              amount: null,
             });
           else {
             const existing = (await deps.stock.list(store, p.id))[0];
@@ -707,8 +741,8 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
                   : Number(orderValue),
               asOf: date,
             };
-            const recorded = await deps.stockImportLines!.find(store, p.id, date);
-            const identical = recorded !== null && recorded.onHand === stock.onHand && (recorded.backfilled || (recorded.inTransit === stock.inTransit && recorded.onOrder === stock.onOrder));
+            const recorded = await deps.stockImportLines?.find(store, p.id, date);
+            const identical = recorded != null && recorded.onHand === stock.onHand && (recorded.backfilled || (recorded.inTransit === stock.inTransit && recorded.onOrder === stock.onOrder));
             const matchesCurrentSnapshot = existing?.asOf === date && existing.onHand === stock.onHand && existing.inTransit === stock.inTransit && existing.onOrder === stock.onOrder;
             const duplicate = identical && existing !== undefined && (date < existing.asOf || matchesCurrentSnapshot);
             if (duplicate) {
@@ -733,7 +767,7 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
         inserted,
         rejected.length,
       );
-      await recomputeAlerts(deps);
+      await recomputeAlerts(deps, new Date(), demandForecastEnabled);
       return json({ inserted, duplicates, rejected });
     }
     if (request.method === "GET" && resource === "vouchers" && !parts[3]) {

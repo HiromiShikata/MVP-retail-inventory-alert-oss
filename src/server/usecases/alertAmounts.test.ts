@@ -39,8 +39,8 @@ describe("alert amounts follow the recommended order quantity", () => {
     d.salesData.push(...steadySales);
     d.stocks.push({ storeId: "S-001", productId: "P-1", onHand: 1, inTransit: 0, onOrder: 1, asOf: "2026-12-18" });
     if (unitCost !== null) await d.purchaseCosts.apply({ productId: "P-1", unitCost, arrivedOn: "2026-12-10" });
-    await recomputeAlerts(d, new Date("2026-12-18T00:00:00Z"));
-    const [row] = (await listAlerts(d)).filter((alert) => alert.kind === "reorder-point-breach" || alert.kind === "shortage-risk");
+    await recomputeAlerts(d, new Date("2026-12-18T00:00:00Z"), true);
+    const [row] = (await listAlerts(d, undefined, undefined, true)).filter((alert) => alert.kind === "reorder-point-breach" || alert.kind === "shortage-risk");
     expect(row).toBeDefined();
     expect(row.effectiveStock).toBe(2);
     const expectedQuantity = Math.ceil(Math.max(0, row.targetStock - row.effectiveStock));
@@ -58,7 +58,7 @@ describe("purchase CSV import keeps the latest unit cost", () => {
     d.productsData.push(product({ jan: "4900000000001" }));
     d.storesData.push({ id: "S-001", name: "テスト店舗A", code: "STORE-A", departments: ["本"] });
     const bytes = new TextEncoder().encode(smaregiPurchaseCsv);
-    const result = await importSalesAndPurchases(d, bytes, "2026-12-24T00:00:00Z");
+    const result = await importSalesAndPurchases(d, bytes, "2026-12-24T00:00:00Z", undefined, true);
     expect(result.inserted).toBe(1);
     expect(await d.purchaseCosts.list()).toEqual([{ productId: "P-1", unitCost: 300, arrivedOn: "2026-12-19" }]);
     expect(await d.imports.listPurchaseCsvs()).toEqual([expect.stringContaining("RCV-001")]);

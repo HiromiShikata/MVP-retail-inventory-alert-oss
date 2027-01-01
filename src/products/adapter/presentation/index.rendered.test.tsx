@@ -14,8 +14,10 @@ const rows: Product[] = sampleProducts.map((product) => ({
   targetStock: product.targetStock ?? product.stock,
   safetyStock: product.targetStock ?? product.stock,
   stock: product.stock,
+  recentWeeklySales: Array.from({ length: 12 }, (_, index) => index + 1),
   stockByStore: product.storeInventory?.map((stock) => ({ storeId: stock.storeId, onHand: stock.stock, targetStock: stock.targetStock })),
 }));
+
 
 const layoutProblems = () => {
   const intersects = (a: DOMRect, b: DOMRect) =>
@@ -51,6 +53,99 @@ const clippedStoreLinks = () => {
   return problems;
 };
 
+const desktopListProblems = () => {
+  const header = Array.from(document.querySelectorAll("span")).find((element) => element.textContent === "JAN・店舗内コード");
+  const card = header?.closest("div.rounded-lg");
+  if (!header || !card) return ["product list card is missing"];
+  const frame = card.querySelector<HTMLElement>(".overflow-x-auto");
+  if (!frame) return ["product list horizontal scroll frame is missing"];
+  const frameRect = frame.getBoundingClientRect();
+  const headerRow = header.parentElement;
+  if (!headerRow) return ["product list header is missing"];
+  const problems: string[] = [];
+  const headerCells = Array.from(headerRow.children) as HTMLElement[];
+  const rows = Array.from(card.querySelectorAll<HTMLElement>("button.grid"));
+  frame.scrollLeft = 0;
+  const visibleCells = [headerCells, ...rows.map((row) => Array.from(row.children) as HTMLElement[])];
+  visibleCells.forEach((cells, rowIndex) => cells.forEach((cell, columnIndex) => {
+    const rect = cell.getBoundingClientRect();
+    if (rect.left < frameRect.left - 1 || rect.right > frameRect.right + 1)
+      problems.push(`row ${rowIndex}: column ${columnIndex} is not fully visible`);
+    cell.childNodes.forEach((node) => {
+      if (node.nodeType !== Node.TEXT_NODE || !node.textContent?.trim()) return;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      [...range.getClientRects()].forEach((textRect) => {
+        if (textRect.left < rect.left - 1 || textRect.right > rect.right + 1)
+          problems.push(`row ${rowIndex}: column ${columnIndex} text escapes its cell`);
+      });
+    });
+  }));
+  rows.forEach((row, rowIndex) => {
+    const rowCells = Array.from(row.children).map((cell) => cell.getBoundingClientRect());
+    rowCells.forEach((cell, index) => rowCells.slice(index + 1).forEach((other, otherIndex) => {
+      if (cell.left < other.right - 1 && other.left < cell.right - 1 && cell.top < other.bottom - 1 && other.top < cell.bottom - 1) {
+        problems.push(`row ${rowIndex}: cell ${index} overlaps cell ${index + otherIndex + 1}`);
+      }
+    }));
+  });
+  if (frame.scrollWidth > frame.clientWidth + 1) problems.push("product list scrolls horizontally at 1280px");
+  const janCell = rows[0]?.children[1];
+  const janText = janCell && [...janCell.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && /\d{13}/.test(node.textContent ?? ""));
+  if (janText) {
+    const range = document.createRange();
+    range.selectNodeContents(janText);
+    if (range.getClientRects().length !== 1) problems.push("JAN code wraps onto multiple lines");
+  } else {
+    problems.push("13-digit JAN code is missing");
+  }
+  return problems;
+};
+
+const chartFontSizeProblems = () => {
+  const googleChart = document.querySelector<SVGSVGElement>('svg[aria-label="Google トレンド 週次"]');
+  const recentChart = document.querySelector<SVGSVGElement>('svg[aria-label="直近4週販売数 週次"]');
+  if (!googleChart || !recentChart) return ["required charts are missing"];
+  const screenFontSize = (element: Element, chart: SVGSVGElement) => {
+    const fontSize = Number.parseFloat(getComputedStyle(element).fontSize);
+    const transform = element instanceof SVGGraphicsElement ? element.getScreenCTM() : chart.getScreenCTM();
+    return fontSize * Math.abs(transform?.a ?? 1);
+  };
+  const problems: string[] = [];
+  const googleMessage = googleChart.querySelector("foreignObject div");
+  if (!googleMessage || screenFontSize(googleMessage, googleChart) < 12)
+    problems.push("Google trend not-fetched message is smaller than 12px");
+  googleChart.querySelectorAll("text").forEach((label) => {
+    if ((label.textContent === "100" || label.textContent === "0") && screenFontSize(label, googleChart) < 12)
+      problems.push(`Google trend axis label ${label.textContent} is smaller than 12px`);
+  });
+  const recentLabel = [...recentChart.querySelectorAll("text")].find((label) => label.textContent === "直近");
+  if (!recentLabel || screenFontSize(recentLabel, recentChart) < 12)
+    problems.push("recent label is smaller than 12px");
+  return problems;
+};
+
+const recentChartLabelProblems = () => {
+  const chart = document.querySelector<SVGSVGElement>('svg[aria-label="直近4週販売数 週次"]');
+  const label = [...(chart?.querySelectorAll("text") ?? [])].find((element) => element.textContent === "直近");
+  const baseline = chart?.querySelector<SVGLineElement>('line[aria-label="baseline"]');
+  if (!chart || !label || !baseline) return ["recent chart, label, or baseline is missing"];
+  const chartRect = chart.getBoundingClientRect();
+  const labelRect = label.getBoundingClientRect();
+  const baselineRect = baseline.getBoundingClientRect();
+  const intersects = (a: DOMRect, b: DOMRect) =>
+    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  const problems: string[] = [];
+  if (labelRect.top < baselineRect.bottom)
+    problems.push("recent label is not entirely below the baseline");
+  if (chartRect.left > labelRect.left || labelRect.right > chartRect.right || chartRect.top > labelRect.top || labelRect.bottom > chartRect.bottom)
+    problems.push("recent label is outside the chart svg");
+  chart.querySelectorAll<SVGRectElement>("rect").forEach((bar) => {
+    if (intersects(labelRect, bar.getBoundingClientRect())) problems.push("recent label overlaps a bar");
+  });
+  return problems;
+};
+
 const unlabeledValueCells = () => {
   const header = document.querySelector<HTMLElement>('div[class*="md:grid"][class*="border-b"]');
   const labels = [...(header?.children ?? [])].map((cell) => cell.textContent ?? "");
@@ -77,10 +172,17 @@ describe("products screen rendered in a real browser with the built stylesheet",
       .filter((file) => file.endsWith(".css"))
       .map((file) => readFileSync(join(assets, file), "utf8"))
       .join("\n");
-    html = renderToString(<ProductsPresentation rows={rows} selected={rows[0]} onSelect={() => {}} timePointEnabled={true} />);
+    html = renderToString(
+      <div className="flex">
+        <nav className="hidden w-56 shrink-0 border-r border-border p-3 md:block" aria-label="メニュー" />
+        <main className="min-w-0 flex-1 p-4 md:p-8">
+          <ProductsPresentation rows={rows} selected={rows[0]} onSelect={() => {}} timePointEnabled={true} demandForecast={{ trend: { state: "notFetched", term: "サンプル商品A" }, forecast: { annualDaily: null, regularDaily: null, correction: { state: "noData" }, correctedDaily: null } }} />
+        </main>
+      </div>,
+    );
     browser = await chromium.launch();
     page = await browser.newPage();
-    await page.setContent(`<!doctype html><html><head><style>${css}body{margin:0}#screen{padding:16px}@media (min-width:768px){body{padding-left:224px}#screen{padding:32px}}</style></head><body><main id="screen">${html}</main></body></html>`);
+    await page.setContent(`<!doctype html><html><head><style>${css}body{margin:0}</style></head><body>${html}</body></html>`);
   }, 120000);
   afterAll(async () => {
     await browser?.close();
@@ -149,6 +251,33 @@ describe("products screen rendered in a real browser with the built stylesheet",
     await page.setViewportSize({ width, height });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  it("keeps all ten product columns inside the list frame at 1280px without horizontal scrolling", async () => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    expect(await page.evaluate(desktopListProblems)).toEqual([]);
+  });
+
+  it("does not overflow the viewport horizontally at 400px", async () => {
+    await page.setViewportSize({ width: 400, height: 800 });
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
+  it.each([
+    ["PC 1280x800", 1280, 800],
+    ["phone 400x800", 400, 800],
+  ])("keeps chart labels at least 12 CSS px at %s", async (_label, width, height) => {
+    await page.setViewportSize({ width, height });
+    expect(await page.evaluate(chartFontSizeProblems)).toEqual([]);
+  });
+
+  it.each([
+    ["PC 1280x800", 1280, 800],
+    ["phone 400x800", 400, 800],
+  ])("keeps the recent sales label below the baseline and inside the chart at %s", async (_label, width, height) => {
+    await page.setViewportSize({ width, height });
+    expect(await page.evaluate(recentChartLabelProblems)).toEqual([]);
   });
 
   it.each([

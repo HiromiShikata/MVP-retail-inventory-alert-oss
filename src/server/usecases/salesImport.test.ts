@@ -18,7 +18,7 @@ const createDeps = (onHand?: number) => {
   return deps;
 };
 
-const importCsv = (deps: MemoryDeps, csv: string) => importSalesAndPurchases(deps, new TextEncoder().encode(csv), importedAt);
+const importCsv = (deps: MemoryDeps, csv: string) => importSalesAndPurchases(deps, new TextEncoder().encode(csv), importedAt, undefined, true);
 
 describe("importSalesAndPurchases", () => {
   it("is idempotent for repeated sales bytes", async () => {
@@ -42,7 +42,7 @@ describe("importSalesAndPurchases", () => {
     const result = await importCsv(deps, smaregiSalesCsv);
 
     expect(result.inserted).toBe(2);
-    expect(await deps.sales.list(store.id, product.id)).toEqual([{ storeId: "S-001", productId: "P-001", soldOn: "2026-12-20", quantity: 3 }]);
+    expect(await deps.sales.list(store.id, product.id)).toEqual([{ storeId: "S-001", productId: "P-001", soldOn: "2026-12-20", quantity: 3, amount: 1350 }]);
   });
 
   it("updates stock by purchases minus sales", async () => {
@@ -70,7 +70,7 @@ describe("importSalesAndPurchases", () => {
     await expect(importCsv(deps, smaregiSalesCsv)).rejects.toBe(failure);
     await importCsv(deps, smaregiSalesCsv);
 
-    expect(await deps.sales.list(store.id, product.id)).toEqual([{ storeId: "S-001", productId: "P-001", soldOn: "2026-12-20", quantity: 3 }]);
+    expect(await deps.sales.list(store.id, product.id)).toEqual([{ storeId: "S-001", productId: "P-001", soldOn: "2026-12-20", quantity: 3, amount: 1350 }]);
   });
 
   it("registers an unknown store and product while importing sales", async () => {

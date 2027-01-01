@@ -18,6 +18,9 @@ import type { StockMovement } from "../domain/stockMovements";
 import type { AsOfActionLog } from "../domain/asOf";
 import type { AuditLogActor, AuditLogFilter, AuditLogPage } from "../domain/auditLog";
 import type { Department } from "../../domain/entities";
+import type { GoogleTrendCategoryTerm } from "../domain/googleTrendsTerm";
+import type { DemandRow } from "../domain/demandPlanning";
+export type { GoogleTrendCategoryTerm } from "../domain/googleTrendsTerm";
 export type WikimediaPageviewsResult =
   | { kind: "found"; items: { timestamp: string; views: number }[] }
   | { kind: "articleNotFound" };
@@ -102,6 +105,12 @@ export type NetTrendRepository = {
     fetchedAt: string,
   ): Promise<void>;
 };
+export type GoogleTrendRow = { searchTerm: string; weekStart: string; value: number; fetchedAt: string };
+export interface GoogleTrendsRepository {
+  listByTerm(searchTerm: string): Promise<GoogleTrendRow[]>;
+  listAll(): Promise<GoogleTrendRow[]>;
+  listCategoryTerms(): Promise<GoogleTrendCategoryTerm[]>;
+}
 export interface StockRepository {
   list(storeId?: string, productId?: string): Promise<Stock[]>;
   upsert(value: Stock): Promise<void>;
@@ -128,6 +137,7 @@ export type StockCountRepository = { list(storeId?:string): Promise<StockCount[]
 export interface SalesRepository {
   list(storeId?: string, productId?: string): Promise<Sale[]>;
   listMonthlyTotals(storeId?: string, productId?: string): Promise<MonthlySale[]>;
+  listDemandSales(asOfDate: string): Promise<DemandRow[]>;
   upsert(value: Sale): Promise<void>;
 }
 export type MonthlySale = { storeId: string; productId: string; soldOn: string; quantity: number };
@@ -142,6 +152,7 @@ export interface AlertRepository {
   updateStatus(id: string, status: Alert["status"]): Promise<Alert | undefined>;
   delete(id: string): Promise<void>;
   deleteMany(ids: string[]): Promise<void>;
+  applyDerivedChanges(deletedIds: string[], inserted: Alert[]): Promise<void>;
 }
 export interface OrderRepository {
   list(): Promise<Order[]>;
@@ -194,6 +205,7 @@ export type ImportLineWrite = {
   kind: "sale" | "purchase";
   quantity: number;
   orderedOn: string | null;
+  amount?: number | null;
 };
 export interface ActionLogRepository {
   append(
@@ -238,6 +250,7 @@ export type Deps = {
   orgUnits: OrgUnitDeps;
   netTrend?: NetTrendRepository;
   salesAmounts?: SalesAmountRepository;
+  googleTrends: GoogleTrendsRepository;
   pageviews?: WikimediaPageviews;
   bluesky?: BlueskyPosts;
 };
@@ -297,4 +310,14 @@ export type AuthDeps = {
   };
   loadAccessContextData?(user: User, tenantHeader: string | null): Promise<AccessContextData>;
   twoFactor?: import("./twoFactor").TwoFactorRepository;
+};
+
+export type GoogleTrendsFetchRepository = {
+  listRequests(): Promise<{ taskId: string; searchTerm: string; requestedAt: string }[]>;
+  listTerms(): Promise<string[]>;
+  saveSeries(searchTerm: string, weeks: { weekStart: string; value: number }[], fetchedAt: string): Promise<void>;
+  deleteRequest(taskId: string): Promise<void>;
+  saveRequest(taskId: string, searchTerm: string, requestedAt: string): Promise<void>;
+  saveFailure(searchTerm: string, failedAt: string, reason: string): Promise<void>;
+  listUnresolvedFailures(failedOn: string): Promise<{ searchTerm: string; failedAt: string; reason: string }[]>;
 };

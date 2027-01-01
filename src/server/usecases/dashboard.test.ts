@@ -101,7 +101,7 @@ describe("dashboardForAccess", () => {
     await d.purchaseCosts.apply({ productId: "P-1", unitCost: 300, arrivedOn: "2026-12-10" });
 
     const dashboard = await dashboardForAccess(d, new Date("2026-12-18T00:00:00Z"));
-    const expected = selectPurchaseNowAlerts(await listAlerts(d));
+    const expected = selectPurchaseNowAlerts(await listAlerts(d, undefined, undefined, true));
 
     expect(dashboard.toPurchase.map(({ id }) => id)).toEqual(expected.map(({ id }) => id));
     expect(dashboard.summary.toPurchase.count).toBe(dashboard.toPurchase.length);

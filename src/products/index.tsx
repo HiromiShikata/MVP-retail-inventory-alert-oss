@@ -5,11 +5,12 @@ import {
   useAmountOutlookRows,
   useProductAmountOutlook,
 } from "./adapter/repository/useAmountOutlook";
+import { useDemandForecast } from "./adapter/repository/useDemandForecast";
 import { api } from "../api/client";
 import { selectedAsOfForApi } from "../api/timePoint";
 import ProductsPresentation from "./adapter/presentation";
 import { hashWithProductId, productIdFromHash, selectProduct } from "./selectProduct";
-export default function Products({ storeId = "", timePointEnabled = false }: { storeId?: string; timePointEnabled?: boolean }) {
+export default function Products({ storeId = "", timePointEnabled = false, demandForecastEnabled = false }: { storeId?: string; timePointEnabled?: boolean; demandForecastEnabled?: boolean }) {
   const { rows: allRows } = useProducts();
   const outlookRows = useAmountOutlookRows();
   const rows = storeId
@@ -27,6 +28,7 @@ export default function Products({ storeId = "", timePointEnabled = false }: { s
   const current = asOf ? explicitProduct : selectProduct(rows, selectedProductId);
   const trend = useNetTrend(current?.id ?? null, savedNetTrendTerm);
   const selectedOutlook = useProductAmountOutlook(current?.id ?? null);
+  const demandForecast = useDemandForecast(current?.id ?? null);
   const outlookByProductId = Object.fromEntries(
     outlookRows.map((row) => [row.productId, row]),
   );
@@ -57,6 +59,7 @@ export default function Products({ storeId = "", timePointEnabled = false }: { s
           history.replaceState(null, "", hashWithProductId(location.hash, product.id));
       }}
       netTrendState={trend}
+      demandForecast={demandForecastEnabled ? demandForecast : undefined}
       canEditNetTrendTerm={canEditNetTrendTerm}
       onSaveNetTrendTerm={(term) => {
         if (current)

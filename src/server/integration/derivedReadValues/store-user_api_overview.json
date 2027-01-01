@@ -6,16 +6,16 @@
       "name": "サンプル店舗A",
       "kind": "店舗",
       "parentId": null,
-      "unhandledAlertCount": 18,
-      "lowStockCount": 14
+      "unhandledAlertCount": 15,
+      "lowStockCount": 12
     },
     {
       "id": "OU-S-001-book",
       "name": "book",
       "kind": "部署",
       "parentId": "OU-S-001",
-      "unhandledAlertCount": 11,
-      "lowStockCount": 8
+      "unhandledAlertCount": 8,
+      "lowStockCount": 6
     },
     {
       "id": "OU-S-001-game",

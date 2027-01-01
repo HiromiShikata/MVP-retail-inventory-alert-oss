@@ -1,4 +1,4 @@
-import type { Deps, ImportLineWrite, OrderHistory, MonthlySale, StockImportLine } from "../../usecases/ports";
+import type { Deps, ImportLineWrite, OrderHistory, MonthlySale, StoreWithOrgUnit } from "../../usecases/ports";
 import type { PurchaseReceipt } from "../../../domain/storeProductStock";
 import type {
   Store,
@@ -13,12 +13,13 @@ import type { OrgUnit } from "../../domain/orgTree";
 import type { PurchaseCost } from "../../domain/purchaseCost";
 import { WikimediaPageviews } from "../wikimedia/WikimediaPageviews";
 import { BlueskyPosts } from "../bluesky/BlueskyPosts";
+import type { GoogleTrendCategoryTerm } from "../../domain/googleTrendsTerm";
 import type { NetTrendRepository } from "../../usecases/ports";
 import type { StockMovement } from "../../domain/stockMovements";
 import type { AsOfActionLog } from "../../domain/asOf";
 import type { AuditLogActor, AuditLogFilter, AuditLogPage } from "../../domain/auditLog";
 import type { Department } from "../../../domain/entities";
-import type { SalesAmountRow } from "../../usecases/ports";
+import type { SalesAmountRow, GoogleTrendRow } from "../../usecases/ports";
 
 type MemoryActionRow = {
   id: string;
@@ -34,8 +35,10 @@ type MemoryActionRow = {
 const auditTargetMatches = (row: MemoryActionRow, target: string) =>
   row.target === target || JSON.stringify(row.before).includes(target) || JSON.stringify(row.after).includes(target);
 import type { StockCount, StockDay, StockoutDay } from "../../domain/stockHistory";
+import { demandRowsOf } from "../../domain/demandPlanning";
 export class MemoryDeps implements Deps {
-  constructor(readonly tenantId: string | null = null) {
+  constructor(readonly tenantId: string | null = null, options: { googleTrends?: GoogleTrendRow[] } = {}) {
+    this.googleTrendsData = options.googleTrends ?? [];
     if (tenantId === "A") {
       this.storesData.push({ id: "S", name: "Store", departments: ["book"] });
       this.productsData.push({ id: "P-001", name: "Product", code: "C", jan: "J", department: "book", condition: "new", price: 1, leadTimeDays: 1, safetyStock: 1, targetStock: 1, netTrendTerm: null });
@@ -48,9 +51,9 @@ export class MemoryDeps implements Deps {
   stocks: Stock[] = [];
   stockMovementsData: StockMovement[] = [];
   stockDailyData: StockDay[] = [];
-  stockImportLinesData: StockImportLine[] = [];
-  dailySalesPairs = new Set<string>();
   stockCountsData: StockCount[] = [];
+  dailySalesPairs = new Set<string>();
+  storeOrgUnitsData: { storeId: string; orgUnitId: string }[] = [];
   salesData: Sale[] = [];
   alertsData: Alert[] = [];
   ordersData: Order[] = [];
@@ -59,11 +62,16 @@ export class MemoryDeps implements Deps {
   orgUnitsData: OrgUnit[] = [];
   membershipsData: { userId: string; orgUnitId: string }[] = [];
   orgUnitSettingsData: { orgUnitId: string; key: string; value: string }[] = [];
-  storeOrgUnitsData: { storeId: string; orgUnitId: string }[] = [];
   files = new Map<string, { mime: string; body: ArrayBuffer }>();
   netTrendRows: { productId: string; term: string; weekStart: string; views: number; fetchedAt: string }[] = [];
   articleChecks: { productId: string; term: string; articleFound: boolean; checkedAt: string }[] = [];
   blueskyRows: { productId: string; term: string; weekStart: string; count: number; capped: boolean; fetchedAt: string }[] = [];
+  googleTrendsData: GoogleTrendRow[] = [];
+  googleTrends = {
+    listByTerm: async (searchTerm: string) => this.googleTrendsData.filter((row) => row.searchTerm === searchTerm),
+    listAll: async () => this.googleTrendsData,
+    listCategoryTerms: async (): Promise<GoogleTrendCategoryTerm[]> => this.googleTrendsData.length === 0 ? [] : [{ category: "本・コミック", searchTerm: this.googleTrendsData[0].searchTerm }],
+  };
   stores = {
     list: async () =>
       this.storesData.map((store) => ({
@@ -72,12 +80,10 @@ export class MemoryDeps implements Deps {
           (alert) => alert.storeId === store.id && alert.status === "未対応",
         ).length,
       })),
-    listWithOrgUnit: async () =>
-      this.storesData.map((store) => ({
+    listWithOrgUnit: async (): Promise<StoreWithOrgUnit[]> =>
+      (await this.stores.list()).map((store) => ({
         ...store,
-        orgUnitId:
-          this.storeOrgUnitsData.find((link) => link.storeId === store.id)
-            ?.orgUnitId ?? null,
+        orgUnitId: this.storeOrgUnitsData.find((link) => link.storeId === store.id)?.orgUnitId ?? null,
       })),
     codes: async () =>
       this.storesData.map(({ id, name, code }) => ({
@@ -93,8 +99,7 @@ export class MemoryDeps implements Deps {
     },
     addDepartments: async (storeId: string, departments: Department[]) => {
       const store = this.storesData.find((candidate) => candidate.id === storeId);
-      if (!store) return;
-      store.departments = [...new Set([...store.departments, ...departments])];
+      if (store) store.departments = [...new Set([...store.departments, ...departments])];
     },
     setOrgUnit: async (storeId: string, orgUnitId: string) => {
       const link = this.storeOrgUnitsData.find((value) => value.storeId === storeId);
@@ -147,21 +152,9 @@ export class MemoryDeps implements Deps {
       if (index >= 0) this.stocks[index] = v; else this.stocks.push(v);
       if (/^\d{4}-\d{2}-\d{2}$/.test(v.asOf)) {
         const history = this.stockDailyData.find((row) => row.storeId === v.storeId && row.productId === v.productId && row.date === v.asOf);
-        if (history) history.onHand = v.onHand; else this.stockDailyData.push({ storeId: v.storeId, productId: v.productId, date: v.asOf, onHand: v.onHand });
+        if (history) history.onHand = v.onHand;
+        else this.stockDailyData.push({ storeId: v.storeId, productId: v.productId, date: v.asOf, onHand: v.onHand });
       }
-      const importLineIndex = this.stockImportLinesData.findIndex((line) => line.storeId === v.storeId && line.productId === v.productId && line.asOf === v.asOf);
-      const importLine = { storeId: v.storeId, productId: v.productId, asOf: v.asOf, onHand: v.onHand, inTransit: v.inTransit, onOrder: v.onOrder, backfilled: false };
-      if (importLineIndex >= 0) this.stockImportLinesData[importLineIndex] = importLine;
-      else this.stockImportLinesData.push(importLine);
-    },
-  };
-  stockImportLines = {
-    find: async (storeId: string, productId: string, asOf: string) =>
-      this.stockImportLinesData.find((line) => line.storeId === storeId && line.productId === productId && line.asOf === asOf) ?? null,
-    record: async (line: StockImportLine) => {
-      const index = this.stockImportLinesData.findIndex((current) => current.storeId === line.storeId && current.productId === line.productId && current.asOf === line.asOf);
-      if (index >= 0) this.stockImportLinesData[index] = line;
-      else this.stockImportLinesData.push(line);
     },
   };
   salesAmountsData: SalesAmountRow[] = [];
@@ -173,8 +166,22 @@ export class MemoryDeps implements Deps {
     list: async (storeId?: string, productId?: string, asOf?: string) => this.stockMovementsData.filter((movement) => (!storeId || movement.storeId === storeId) && (!productId || movement.productId === productId) && (!asOf || movement.occurredOn <= asOf)),
     append: async (movement: StockMovement) => { this.stockMovementsData.push(movement); },
   };
-  stockHistory = { listSince: async (date: string) => this.stockDailyData.filter((row) => row.date >= date), listStockoutDays: async (): Promise<StockoutDay[]> => this.stockDailyData.filter((row) => row.onHand <= 0 && (this.dailySalesPairs.has(`${row.storeId}\u0000${row.productId}`) || this.salesData.some((sale) => sale.storeId === row.storeId && sale.productId === row.productId && sale.soldOn.slice(8, 10) !== "01"))).map(({ storeId, productId, date }) => ({ storeId, productId, date })) };
-  stockCounts = { list: async (storeId?: string) => this.stockCountsData.filter((row) => !storeId || row.storeId === storeId), apply: async (input: {storeId:string;productId:string;countedOn:string;countedQuantity:number}) => { const stock = this.stocks.find((row) => row.storeId === input.storeId && row.productId === input.productId); const existing = this.stockCountsData.find((row) => row.storeId === input.storeId && row.productId === input.productId && row.countedOn === input.countedOn); const bookQuantity = existing?.bookQuantity ?? stock?.onHand ?? 0; const count = { ...input, bookQuantity, difference: input.countedQuantity - bookQuantity }; const index = this.stockCountsData.findIndex((row) => row.storeId === input.storeId && row.productId === input.productId && row.countedOn === input.countedOn); if (index >= 0) this.stockCountsData[index] = count; else this.stockCountsData.push(count); await this.stock.upsert({ storeId: input.storeId, productId: input.productId, onHand: input.countedQuantity, inTransit: stock?.inTransit ?? 0, onOrder: stock?.onOrder ?? 0, asOf: stock && stock.asOf > input.countedOn ? stock.asOf : input.countedOn }); } };
+  stockHistory = {
+    listSince: async (date: string) => this.stockDailyData.filter((row) => row.date >= date),
+    listStockoutDays: async (): Promise<StockoutDay[]> => this.stockDailyData.filter((row) => row.onHand <= 0 && (this.dailySalesPairs.has(`${row.storeId}\u0000${row.productId}`) || this.salesData.some((sale) => sale.storeId === row.storeId && sale.productId === row.productId && sale.soldOn.slice(8, 10) !== "01"))).map(({ storeId, productId, date }) => ({ storeId, productId, date })),
+  };
+  stockCounts = {
+    list: async (storeId?: string) => this.stockCountsData.filter((row) => !storeId || row.storeId === storeId),
+    apply: async (input: { storeId: string; productId: string; countedOn: string; countedQuantity: number }) => {
+      const stock = this.stocks.find((row) => row.storeId === input.storeId && row.productId === input.productId);
+      const existing = this.stockCountsData.find((row) => row.storeId === input.storeId && row.productId === input.productId && row.countedOn === input.countedOn);
+      const bookQuantity = existing?.bookQuantity ?? stock?.onHand ?? 0;
+      const count = { ...input, bookQuantity, difference: input.countedQuantity - bookQuantity };
+      const index = this.stockCountsData.findIndex((row) => row.storeId === input.storeId && row.productId === input.productId && row.countedOn === input.countedOn);
+      if (index >= 0) this.stockCountsData[index] = count; else this.stockCountsData.push(count);
+      await this.stock.upsert({ storeId: input.storeId, productId: input.productId, onHand: input.countedQuantity, inTransit: stock?.inTransit ?? 0, onOrder: stock?.onOrder ?? 0, asOf: stock && stock.asOf > input.countedOn ? stock.asOf : input.countedOn });
+    },
+  };
   sales = {
     list: async (storeId?: string, productId?: string) =>
       this.salesData.filter(
@@ -182,6 +189,8 @@ export class MemoryDeps implements Deps {
           (!storeId || x.storeId === storeId) &&
           (!productId || x.productId === productId),
       ),
+    listDemandSales: async (asOfDate: string) =>
+      demandRowsOf(this.salesData, asOfDate, true),
     listMonthlyTotals: async (storeId?: string, productId?: string) => {
       const totals = new Map<string, MonthlySale>();
       for (const sale of this.salesData) {
@@ -219,6 +228,10 @@ export class MemoryDeps implements Deps {
     deleteMany: async (ids: string[]) => {
       const idSet = new Set(ids);
       this.alertsData = this.alertsData.filter((x) => !idSet.has(x.id));
+    },
+    applyDerivedChanges: async (deletedIds: string[], inserted: Alert[]) => {
+      const idSet = new Set(deletedIds);
+      this.alertsData = [...this.alertsData.filter((alert) => !idSet.has(alert.id)), ...inserted];
     },
   };
   historyData: OrderHistory[] = [];
@@ -306,7 +319,6 @@ export class MemoryDeps implements Deps {
       if (input.kind === "purchase") this.purchaseReceiptsData.push({ id: input.sourceKey, storeId: input.storeId, productId: input.productId, orderedOn: input.orderedOn, receivedOn: input.date, quantity: input.quantity, supplierName: null });
       await this.stockMovements.append({ storeId: input.storeId, productId: input.productId, occurredOn: input.date, kind: input.kind, onHandDelta: input.kind === "purchase" ? input.quantity : -input.quantity, inTransitDelta: 0, onOrderDelta: 0 });
       if (input.kind === "sale") {
-        this.dailySalesPairs.add(`${input.storeId}\u0000${input.productId}`);
         const saleIndex = this.salesData.findIndex(
           (row) =>
             row.storeId === input.storeId &&
@@ -318,6 +330,9 @@ export class MemoryDeps implements Deps {
           productId: input.productId,
           soldOn: input.date,
           quantity: (saleIndex >= 0 ? this.salesData[saleIndex].quantity : 0) + input.quantity,
+          amount: saleIndex >= 0 && (this.salesData[saleIndex].amount == null || input.amount == null)
+            ? null
+            : (this.salesData[saleIndex]?.amount ?? 0) + (input.amount ?? 0),
         };
         if (saleIndex >= 0) this.salesData[saleIndex] = sale;
         else this.salesData.push(sale);

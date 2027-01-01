@@ -1,0 +1,232 @@
+[
+  {
+    "id": "V-001",
+    "supplier": "サンプル卸A",
+    "type": "請求書",
+    "date": "2026-12-06",
+    "total": 3600,
+    "status": "読取済み",
+    "storeId": null,
+    "orderId": "O-001",
+    "lines": [
+      {
+        "name": "サンプル商品A",
+        "quantity": 3,
+        "unitPrice": 1200
+      }
+    ]
+  },
+  {
+    "id": "V-002",
+    "supplier": "中古買取（直接買取）",
+    "type": "納品書",
+    "date": "2026-12-07",
+    "total": 34080,
+    "status": "確認待ち",
+    "storeId": null,
+    "orderId": "O-002",
+    "lines": [
+      {
+        "name": "中古 PS5 ソフト・冒険の島",
+        "quantity": 2,
+        "unitPrice": 4040
+      },
+      {
+        "name": "中古トレカ・光の騎士",
+        "quantity": 4,
+        "unitPrice": 6500
+      }
+    ]
+  },
+  {
+    "id": "V-003",
+    "supplier": "サンプル卸B",
+    "type": "請求書",
+    "date": "2026-12-08",
+    "total": 35700,
+    "status": "確定",
+    "storeId": null,
+    "orderId": "O-003",
+    "lines": [
+      {
+        "name": "トレカ 拡張パック・星の守護者",
+        "quantity": 3,
+        "unitPrice": 9100
+      },
+      {
+        "name": "ホビー模型・山岳列車",
+        "quantity": 2,
+        "unitPrice": 4200
+      }
+    ]
+  },
+  {
+    "id": "V-004",
+    "supplier": "サンプル卸C",
+    "type": "納品書",
+    "date": "2026-12-09",
+    "total": 19900,
+    "status": "読取済み",
+    "storeId": null,
+    "orderId": "O-001",
+    "lines": [
+      {
+        "name": "ボールペン 0.5mm 10本・深海色",
+        "quantity": 8,
+        "unitPrice": 800
+      },
+      {
+        "name": "雑貨セット・暮らしの道具",
+        "quantity": 6,
+        "unitPrice": 1500
+      },
+      {
+        "name": "雑誌・季節の便り",
+        "quantity": 5,
+        "unitPrice": 900
+      }
+    ]
+  },
+  {
+    "id": "V-005",
+    "supplier": "サンプル卸A",
+    "type": "請求書",
+    "date": "2026-12-10",
+    "total": 25400,
+    "status": "確認待ち",
+    "storeId": null,
+    "orderId": "O-002",
+    "lines": [
+      {
+        "name": "ガシャポン景品・森の仲間",
+        "quantity": 4,
+        "unitPrice": 500
+      },
+      {
+        "name": "中古ゲーム機・クラシック遊技",
+        "quantity": 3,
+        "unitPrice": 7800
+      }
+    ]
+  },
+  {
+    "id": "V-006",
+    "supplier": "中古買取（直接買取）",
+    "type": "納品書",
+    "date": "2026-12-11",
+    "total": 32600,
+    "status": "確定",
+    "storeId": null,
+    "orderId": "O-003",
+    "lines": [
+      {
+        "name": "ビジネス書・仕事の心得",
+        "quantity": 12,
+        "unitPrice": 1800
+      },
+      {
+        "name": "CD アルバム・夜明けの旋律",
+        "quantity": 5,
+        "unitPrice": 2200
+      }
+    ]
+  },
+  {
+    "id": "V-007",
+    "supplier": "サンプル卸B",
+    "type": "請求書",
+    "date": "2026-12-12",
+    "total": 44380,
+    "status": "読取済み",
+    "storeId": null,
+    "orderId": "O-001",
+    "lines": [
+      {
+        "name": "中古トレカ・光の騎士",
+        "quantity": 3,
+        "unitPrice": 6500
+      },
+      {
+        "name": "ホビー模型・山岳列車",
+        "quantity": 4,
+        "unitPrice": 4200
+      },
+      {
+        "name": "中古 PS5 ソフト・冒険の島",
+        "quantity": 2,
+        "unitPrice": 4040
+      }
+    ]
+  },
+  {
+    "id": "V-008",
+    "supplier": "サンプル卸C",
+    "type": "納品書",
+    "date": "2026-12-13",
+    "total": 41600,
+    "status": "確認待ち",
+    "storeId": null,
+    "orderId": "O-002",
+    "lines": [
+      {
+        "name": "トレカ 拡張パック・星の守護者",
+        "quantity": 2,
+        "unitPrice": 9100
+      },
+      {
+        "name": "中古ゲーム機・クラシック遊技",
+        "quantity": 3,
+        "unitPrice": 7800
+      }
+    ]
+  },
+  {
+    "id": "V-009",
+    "supplier": "サンプル卸A",
+    "type": "請求書",
+    "date": "2026-12-14",
+    "total": 21700,
+    "status": "確定",
+    "storeId": null,
+    "orderId": "O-003",
+    "lines": [
+      {
+        "name": "雑貨セット・暮らしの道具",
+        "quantity": 7,
+        "unitPrice": 1500
+      },
+      {
+        "name": "ビジネス書・仕事の心得",
+        "quantity": 4,
+        "unitPrice": 1800
+      },
+      {
+        "name": "ボールペン 0.5mm 10本・深海色",
+        "quantity": 5,
+        "unitPrice": 800
+      }
+    ]
+  },
+  {
+    "id": "V-010",
+    "supplier": "中古買取（直接買取）",
+    "type": "納品書",
+    "date": "2026-12-15",
+    "total": 29360,
+    "status": "読取済み",
+    "storeId": null,
+    "orderId": "O-001",
+    "lines": [
+      {
+        "name": "中古 PS5 ソフト・冒険の島",
+        "quantity": 4,
+        "unitPrice": 4040
+      },
+      {
+        "name": "CD アルバム・夜明けの旋律",
+        "quantity": 6,
+        "unitPrice": 2200
+      }
+    ]
+  }
+]

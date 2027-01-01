@@ -10,9 +10,9 @@ const deps = () => { const value = new MemoryDeps(); value.storesData.push({ id:
 describe("importSalesAndPurchases purchase receipts", () => {
   it("persists a purchase receipt with orderedOn, skips sales, and remains idempotent", async () => {
     const value = deps();
-    await importSalesAndPurchases(value, bytes(purchaseCsv), "2026-12-22T00:00:00Z");
-    await importSalesAndPurchases(value, bytes(purchaseCsv), "2026-12-23T00:00:00Z");
-    await importSalesAndPurchases(value, bytes(saleCsv), "2026-12-23T00:00:00Z");
+    await importSalesAndPurchases(value, bytes(purchaseCsv), "2026-12-22T00:00:00Z", undefined, true);
+    await importSalesAndPurchases(value, bytes(purchaseCsv), "2026-12-23T00:00:00Z", undefined, true);
+    await importSalesAndPurchases(value, bytes(saleCsv), "2026-12-23T00:00:00Z", undefined, true);
     expect(value.purchaseReceiptsData).toHaveLength(1);
     expect(value.purchaseReceiptsData[0]).toEqual(expect.objectContaining({ id: "smaregi-purchase:RCV-USECASE:4900000000001:1", storeId: "S-1", productId: "P-1", orderedOn: "2026-12-09", receivedOn: "2026-12-19", quantity: 4, supplierName: null }));
     expect(value.stocks[0]?.onHand).toBe(12);

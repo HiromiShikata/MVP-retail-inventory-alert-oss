@@ -20,6 +20,7 @@ export const overviewForAccessAt = async (
   access: AccessContext,
   units: readonly OrgUnit[],
   asOf: string,
+  demandForecastEnabled: boolean,
 ): Promise<Overview> => {
   const [movements, sales] = await Promise.all([
     deps.stockMovements!.list(undefined, undefined, asOf),
@@ -49,7 +50,7 @@ export const overviewForAccessAt = async (
       delete: async () => {},
     },
   } as Deps;
-  const computed = await recomputeAlerts(datedDeps, new Date(`${asOf}T00:00:00Z`));
+  const computed = await recomputeAlerts(datedDeps, new Date(`${asOf}T00:00:00Z`), demandForecastEnabled);
   const reorderPointPairs = new Set(
     computed.alerts
       .filter((alert) => alert.kind === "reorder-point-breach")

@@ -15,8 +15,11 @@ const migration0012 = migration0012Files["../../../migrations/0012_sales_daily_w
 const migration0013 = migrations["../../../migrations/0013_net_trend.sql"] ?? "";
 const migration0014 = migrations["../../../migrations/0014_sales_product_year_aggregate.sql"] ?? "";
 const migration0015 = migrations["../../../migrations/0015_sales_read_model.sql"] ?? "";
-const migration0016PurchaseCosts = migrations["../../../migrations/0016_purchase_costs.sql"] ?? "";
+const migration0016 = migrations["../../../migrations/0016_purchase_costs.sql"] ?? "";
 const migration0019StockMovements = migrations["../../../migrations/0019_stock_movements.sql"] ?? "";
+const migration0020 = migrations["../../../migrations/0029_sales_month_days.sql"] ?? "";
+const migration0021 = migrations["../../../migrations/0030_sales_daily_amount.sql"] ?? "";
+const migration0032 = migrations["../../../migrations/0032_sales_product_year_weeks.sql"] ?? "";
 const tenantId = "T-SAMPLE";
 const database = env.DB;
 
@@ -25,6 +28,10 @@ const applyMigration = async (sql: string) => {
   for (let index = 0; index < statements.length; index += 50) {
     await database.batch(statements.slice(index, index + 50).map((statement) => database.prepare(statement)));
   }
+};
+const applySalesDailyAmountMigration = async () => {
+  const amountColumn = await database.prepare("SELECT name FROM pragma_table_info('sales_daily') WHERE name='amount'").first<{ name: string }>();
+  if (!amountColumn) await applyMigration(migration0021);
 };
 
 const snapshotSales = async (): Promise<MonthlySnapshot[]> => (await database.prepare(`
@@ -60,8 +67,11 @@ describe("sales_daily weekday spread migration", () => {
     await applyMigration(migration0012);
     await applyMigration(migration0014);
     await applyMigration(migration0015);
-    await applyMigration(migration0016PurchaseCosts);
+    await applyMigration(migration0016);
     await applyMigration(migration0019StockMovements);
+    await applyMigration(migration0020);
+    await applySalesDailyAmountMigration();
+    await applyMigration(migration0032);
 
     expect(await database.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='sales_daily_weekday'").first()).not.toBeNull();
     expect(await snapshotSalesRows()).toEqual(beforeRows);
@@ -100,8 +110,11 @@ describe("sales_daily weekday spread migration", () => {
     await applyMigration(migration0013);
     await applyMigration(migration0014);
     await applyMigration(migration0015);
-    await applyMigration(migration0016PurchaseCosts);
+    await applyMigration(migration0016);
     await applyMigration(migration0019StockMovements);
+    await applyMigration(migration0020);
+    await applySalesDailyAmountMigration();
+    await applyMigration(migration0032);
     const dailyRows = async (): Promise<SalesRow[]> => (await database.prepare("SELECT store_id,product_id,sold_on,quantity,tenant_id FROM sales_daily WHERE store_id=? AND product_id=? AND tenant_id=? ORDER BY sold_on")
       .bind("S-001", "P-001", tenantId).all<SalesRow>()).results;
     const weekdayQuantity = async () => (await database.prepare("SELECT quantity FROM sales_daily_weekday WHERE store_id=? AND product_id=? AND tenant_id=? AND sold_on=?")
@@ -112,7 +125,7 @@ describe("sales_daily weekday spread migration", () => {
       "取引明細ID,取引日時,店舗コード,商品コード,商品名,部門名,数量,販売単価,値引き後計",
       "TX-WEEKDAY-001,2026/12/23 09:30:00,S-001,9780000003218,サンプル商品A,本・コミック,2,1200,2400",
     ].join("\n");
-    const result = await importSalesAndPurchases(new D1Deps(database, tenantId), new TextEncoder().encode(csv), "2026-12-23T00:00:00Z");
+    const result = await importSalesAndPurchases(new D1Deps(database, tenantId), new TextEncoder().encode(csv), "2026-12-23T00:00:00Z", undefined, true);
     expect(result.inserted).toBe(1);
     const afterDaily = await dailyRows();
     const isImportedDay = (row: SalesRow) => row.sold_on === "2026-12-23";

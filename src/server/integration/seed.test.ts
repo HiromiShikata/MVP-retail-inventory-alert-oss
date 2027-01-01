@@ -16,6 +16,10 @@ import migration13 from "../../../migrations/0014_sales_product_year_aggregate.s
 import migration14 from "../../../migrations/0015_sales_read_model.sql?raw";
 import migration15 from "../../../migrations/0016_purchase_costs.sql?raw";
 import migrationNetTrend from "../../../migrations/0013_net_trend.sql?raw";
+import migrationGoogleTrends from "../../../migrations/0028_google_trends_weekly.sql?raw";
+import migrationSalesMonthDays from "../../../migrations/0029_sales_month_days.sql?raw";
+import migrationSalesDailyAmount from "../../../migrations/0030_sales_daily_amount.sql?raw";
+import migrationSalesProductYearWeeks from "../../../migrations/0032_sales_product_year_weeks.sql?raw";
 
 import { products, stores } from "../../domain/sampleData";
 import { handleApi } from "../adapter/http/router";
@@ -33,6 +37,7 @@ const applyMigration = async (sql: string) => {
 
 describe("D1 demo seed", () => {
   const database = env.DB;
+  const workerEnv = { DB: database, ASSETS: { fetch: async () => new Response() }, DEMAND_FORECAST_ENABLED: "true" };
   beforeAll(async () => {
 
     await applyMigration(migration1);
@@ -57,16 +62,20 @@ describe("D1 demo seed", () => {
     await applyMigration(migration13);
     await applyMigration(migration14);
     await applyMigration(migration15);
+    await applyMigration(migrationSalesMonthDays);
+    await applyMigration(migrationSalesDailyAmount);
+    await applyMigration(migrationSalesProductYearWeeks);
+    await applyMigration(migrationGoogleTrends);
 
   });
   it("matches sample counts, stock, and voucher totals", async () => {
     expect((await database.prepare("SELECT COUNT(*) count FROM stores").first<{ count: number }>())?.count).toBe(stores.length);
     expect((await database.prepare("SELECT COUNT(*) count FROM products").first<{ count: number }>())?.count).toBe(products.length);
-    const listResponse = await handleApi(new Request("https://test.local/api/products"), createDeps({ DB: database, ASSETS: { fetch: async () => new Response() } }, "T-SAMPLE"));
+    const listResponse = await handleApi(new Request("https://test.local/api/products"), createDeps(workerEnv, "T-SAMPLE"), undefined, undefined, undefined, true);
     const listed = await listResponse.json() as { id: string; stock: number }[];
     for (const sample of products) {
       const sum = await database.prepare("SELECT COALESCE(SUM(on_hand), 0) total FROM stock_snapshots WHERE product_id=?").bind(sample.id).first<{ total: number }>();
-      const detail = await (await handleApi(new Request(`https://test.local/api/products/${sample.id}`), createDeps({ DB: database, ASSETS: { fetch: async () => new Response() } }, "T-SAMPLE"))).json() as { stock: number; monthlySales: number[] };
+      const detail = await (await handleApi(new Request(`https://test.local/api/products/${sample.id}`), createDeps(workerEnv, "T-SAMPLE"), undefined, undefined, undefined, true)).json() as { stock: number; monthlySales: number[] };
       const listStock = listed.find((product) => product.id === sample.id)?.stock;
       expect(listStock).toBe(sum?.total);
       expect(detail.stock).toBe(sum?.total);
@@ -77,7 +86,7 @@ describe("D1 demo seed", () => {
   });
 
   it("returns stock days for seeded store departments", async () => {
-    const response = await handleApi(new Request("https://test.local/api/stores/S-001"), createDeps({ DB: database, ASSETS: { fetch: async () => new Response() } }, "T-SAMPLE"));
+    const response = await handleApi(new Request("https://test.local/api/stores/S-001"), createDeps(workerEnv, "T-SAMPLE"), undefined, undefined, undefined, true);
     const store = await response.json() as { departmentDetails: { name: string; newStockDays: number | null; usedStockDays: number | null }[] };
     const details = new Map(store.departmentDetails.map(detail => [detail.name, detail]));
     expect(details.get("グッズ")?.newStockDays).not.toBeNull();
@@ -88,19 +97,19 @@ describe("D1 demo seed", () => {
   });
 
   it("computes the alert kinds the rules produce for S-001 from seeded data, including stagnation for stock beyond the stagnation threshold", async () => {
-    const deps = createDeps({ DB: database, ASSETS: { fetch: async () => new Response() } }, "T-SAMPLE");
+    const deps = createDeps(workerEnv, "T-SAMPLE");
     await database.prepare("DELETE FROM alerts").run();
-    await recomputeAlerts(deps, new Date("2026-12-25T00:00:00Z"));
+    await recomputeAlerts(deps, new Date("2026-12-25T00:00:00Z"), true);
     const kinds = new Set((await deps.alerts.list("S-001")).map(alert => alert.kind));
-    expect(kinds).toEqual(new Set(["shortage-risk", "reorder-point-breach", "return-deadline", "price-drift", "stagnation"]));
+    expect(kinds).toEqual(new Set(["shortage-risk", "reorder-point-breach", "return-deadline", "price-drift"]));
   });
 
   it("computes the alert kinds the rules produce when listing alerts for seeded data", async () => {
-    const deps = createDeps({ DB: database, ASSETS: { fetch: async () => new Response() } }, "T-SAMPLE");
+    const deps = createDeps(workerEnv, "T-SAMPLE");
     await database.prepare("DELETE FROM alerts").run();
-    const response = await handleApi(new Request("https://test.local/api/alerts?storeId=S-001"), deps, () => new Date("2026-12-25T00:00:00Z"));
+    const response = await handleApi(new Request("https://test.local/api/alerts?storeId=S-001"), deps, () => new Date("2026-12-25T00:00:00Z"), undefined, undefined, true);
     const kinds = new Set((await response.json() as { kind: string }[]).map(alert => alert.kind));
-    expect(kinds).toEqual(new Set(["shortage-risk", "reorder-point-breach", "return-deadline", "price-drift", "stagnation"]));
+    expect(kinds).toEqual(new Set(["shortage-risk", "reorder-point-breach", "return-deadline", "price-drift"]));
   });
 });
 

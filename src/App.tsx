@@ -80,6 +80,7 @@ const screens: Record<
     productId?: string;
     timePointEnabled?: boolean;
     importPurchaseEnabled?: boolean;
+    demandForecastEnabled?: boolean;
   }) => JSX.Element | null
 > = {
   dashboard: Dashboard,
@@ -186,6 +187,7 @@ export function App({
 
   const timePointEnabled = authUser?.timePointEnabled === true;
   const importPurchaseEnabled = authUser?.importPurchaseEnabled === true;
+  const demandForecastEnabled = authUser?.demandForecastEnabled === true;
   const asOf = timePointEnabled && "filters" in route && route.filters ? timePointFromParam(route.filters.asOf) : null;
   setSelectedAsOf(asOf);
   const go = (screen: string) => {
@@ -333,7 +335,7 @@ export function App({
               timePointEnabled={timePointEnabled}
             />
           ) : (
-            <Screen key={`${selectedTenantId}|${asOf ?? ""}`} storeId={storeId} timePointEnabled={timePointEnabled} importPurchaseEnabled={importPurchaseEnabled} />
+            <Screen key={`${selectedTenantId}|${asOf ?? ""}`} storeId={storeId} timePointEnabled={timePointEnabled} importPurchaseEnabled={importPurchaseEnabled} demandForecastEnabled={demandForecastEnabled} />
           )}
         </main>
       </div>

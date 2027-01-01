@@ -6,16 +6,16 @@
       "name": "サンプル店舗A",
       "kind": "店舗",
       "parentId": "OU-T-SAMPLE",
-      "unhandledAlertCount": 18,
-      "lowStockCount": 14
+      "unhandledAlertCount": 15,
+      "lowStockCount": 12
     },
     {
       "id": "OU-S-001-book",
       "name": "book",
       "kind": "部署",
       "parentId": "OU-S-001",
-      "unhandledAlertCount": 11,
-      "lowStockCount": 8
+      "unhandledAlertCount": 8,
+      "lowStockCount": 6
     },
     {
       "id": "OU-S-001-game",
@@ -102,16 +102,16 @@
       "name": "サンプル店舗C",
       "kind": "店舗",
       "parentId": "OU-T-SAMPLE",
-      "unhandledAlertCount": 13,
-      "lowStockCount": 10
+      "unhandledAlertCount": 11,
+      "lowStockCount": 8
     },
     {
       "id": "OU-S-003-book",
       "name": "book",
       "kind": "部署",
       "parentId": "OU-S-003",
-      "unhandledAlertCount": 6,
-      "lowStockCount": 4
+      "unhandledAlertCount": 4,
+      "lowStockCount": 2
     },
     {
       "id": "OU-S-003-cd",
@@ -222,7 +222,7 @@
       "name": "サンプル店舗E",
       "kind": "店舗",
       "parentId": "OU-T-SAMPLE",
-      "unhandledAlertCount": 13,
+      "unhandledAlertCount": 11,
       "lowStockCount": 9
     },
     {
@@ -230,7 +230,7 @@
       "name": "book",
       "kind": "部署",
       "parentId": "OU-S-005",
-      "unhandledAlertCount": 4,
+      "unhandledAlertCount": 3,
       "lowStockCount": 2
     },
     {
@@ -238,7 +238,7 @@
       "name": "game",
       "kind": "部署",
       "parentId": "OU-S-005",
-      "unhandledAlertCount": 2,
+      "unhandledAlertCount": 1,
       "lowStockCount": 0
     },
     {
@@ -286,7 +286,7 @@
       "name": "サンプル店舗F",
       "kind": "店舗",
       "parentId": "OU-T-SAMPLE",
-      "unhandledAlertCount": 13,
+      "unhandledAlertCount": 10,
       "lowStockCount": 7
     },
     {
@@ -294,7 +294,7 @@
       "name": "book",
       "kind": "部署",
       "parentId": "OU-S-006",
-      "unhandledAlertCount": 3,
+      "unhandledAlertCount": 2,
       "lowStockCount": 1
     },
     {
@@ -318,7 +318,7 @@
       "name": "goods",
       "kind": "部署",
       "parentId": "OU-S-006",
-      "unhandledAlertCount": 1,
+      "unhandledAlertCount": 0,
       "lowStockCount": 0
     },
     {
@@ -342,7 +342,7 @@
       "name": "trading-card",
       "kind": "部署",
       "parentId": "OU-S-006",
-      "unhandledAlertCount": 2,
+      "unhandledAlertCount": 1,
       "lowStockCount": 1
     },
     {
@@ -350,7 +350,7 @@
       "name": "サンプル店舗G",
       "kind": "店舗",
       "parentId": "OU-T-SAMPLE",
-      "unhandledAlertCount": 8,
+      "unhandledAlertCount": 7,
       "lowStockCount": 4
     },
     {
@@ -358,7 +358,7 @@
       "name": "book",
       "kind": "部署",
       "parentId": "OU-S-007",
-      "unhandledAlertCount": 3,
+      "unhandledAlertCount": 2,
       "lowStockCount": 1
     },
     {
@@ -406,8 +406,8 @@
       "name": "株式会社サンプル",
       "kind": "会社",
       "parentId": null,
-      "unhandledAlertCount": 83,
-      "lowStockCount": 58
+      "unhandledAlertCount": 72,
+      "lowStockCount": 54
     }
   ]
 }

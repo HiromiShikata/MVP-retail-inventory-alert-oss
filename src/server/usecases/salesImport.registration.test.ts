@@ -9,7 +9,7 @@ import { importSalesAndPurchases } from "./salesImport";
 
 const importedAt = "2026-12-25T00:00:00Z";
 const bytes = (csv: string) => new TextEncoder().encode(csv);
-const importCsv = (deps: MemoryDeps, csv: string) => importSalesAndPurchases(deps, bytes(csv), importedAt);
+const importCsv = (deps: MemoryDeps, csv: string) => importSalesAndPurchases(deps, bytes(csv), importedAt, undefined, true);
 
 const cases = [
   { name: "smaregi sales", csv: smaregiSalesCsv, rows: 2, storeName: "STORE-A", department: "book", price: 500, format: "smaregi-sales" },

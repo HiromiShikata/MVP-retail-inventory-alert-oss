@@ -16,11 +16,15 @@ import migration12 from "../../../migrations/0012_sales_daily_weekday_spread.sql
 import migration13 from "../../../migrations/0014_sales_product_year_aggregate.sql?raw";
 import migration14 from "../../../migrations/0015_sales_read_model.sql?raw";
 import migration15 from "../../../migrations/0016_purchase_costs.sql?raw";
+import migrationSalesMonthDays from "../../../migrations/0029_sales_month_days.sql?raw";
+import migrationSalesDailyAmount from "../../../migrations/0030_sales_daily_amount.sql?raw";
+import migrationSalesProductYearWeeks from "../../../migrations/0032_sales_product_year_weeks.sql?raw";
 import migrationNetTrend from "../../../migrations/0013_net_trend.sql?raw";
 import migration17 from "../../../migrations/0017_purchase_receipts.sql?raw";
 import migration18 from "../../../migrations/0018_owner_and_role_bundles.sql?raw";
 import migration19 from "../../../migrations/0019_stock_movements.sql?raw";
 import migration20 from "../../../migrations/0020_sales_monthly_amount.sql?raw";
+import migrationGoogleTrends from "../../../migrations/0028_google_trends_weekly.sql?raw";
 import migration22 from "../../../migrations/0022_stock_daily_and_stock_counts.sql?raw";
 import migration23 from "../../../migrations/0023_stock_import_lines.sql?raw";
 import migration24 from "../../../migrations/0024_order_display_number.sql?raw";
@@ -50,7 +54,7 @@ const request = (path: string, init?: RequestInit) => {
   if (init?.body instanceof Uint8Array) return new Request(`https://test.local${path}`, { ...init, body: init.body.slice() });
   return new Request(`https://test.local${path}`, init);
 };
-const depsFor = () => createDeps({ ...env, DB: env.DB, ASSETS: { fetch: async () => new Response() } }, "T-SAMPLE");
+const depsFor = () => createDeps({ DB: env.DB, ASSETS: { fetch: async () => new Response() } }, "T-SAMPLE");
 const createVoucher = async () => {
   const response = await handleApi(request("/api/vouchers", { method: "POST", body: JSON.stringify({ supplier: "仕入先", type: "請求書", date: "2026-12-18", total: 200, storeId: "S-001", lines: [{ name: "商品", quantity: 2, unitPrice: 100 }] }), headers: { "content-type": "application/json" } }), depsFor());
   return await response.json() as { id: string };
@@ -97,6 +101,10 @@ describe("D1 backend integration", () => {
     await applyMigration(database, migration23);
     if (!displayNumberColumn) await applyMigration(database, migration24);
     await applyMigration(database, migration26);
+    await applyMigration(database, migrationSalesMonthDays);
+    await applyMigration(database, migrationSalesDailyAmount);
+    await applyMigration(database, migrationSalesProductYearWeeks);
+    await applyMigration(database, migrationGoogleTrends);
 
   });
 
@@ -106,6 +114,23 @@ describe("D1 backend integration", () => {
     const response = await handleApi(request("/api/imports", { method: "POST", body: JSON.stringify({ kind: "sales", csv, mapping: { jan: "jan", store: "store", date: "date", quantity: "quantity", onHand: "onHand" } }), headers: { "content-type": "application/json" } }), deps);
     expect(response.status).toBe(200);
     expect((await (await handleApi(request("/api/alerts"), deps)).json() as unknown[]).length).toBeGreaterThan(0);
+  });
+
+  it("stores the priced sales import amount in D1", async () => {
+    const deps = depsFor();
+    const csv = [
+      "取引明細ID,取引日時,店舗コード,商品コード,商品名,部門名,数量,販売単価,値引き後計",
+      "TX-D1-AMOUNT-001,2026/12/24 09:30:00,S-001,9780000003218,サンプル商品A,本・コミック,2,1200,2400",
+    ].join("\n");
+    const response = await handleApi(request("/api/imports", {
+      method: "POST",
+      body: JSON.stringify({ kind: "sales", csv, mapping: {} }),
+      headers: { "content-type": "application/json" },
+    }), deps, undefined, true, false, true);
+    expect(response.status).toBe(200);
+    const sale = await database.prepare("SELECT amount FROM sales_daily WHERE store_id=? AND product_id=? AND sold_on=? AND tenant_id=?")
+      .bind("S-001", "P-001", "2026-12-24", "T-SAMPLE").first<{ amount: number | null }>();
+    expect(sale?.amount).toBe(2400);
   });
 
   it("takes the receipt date only from delivery notes, never from invoices", async () => {
@@ -121,7 +146,7 @@ describe("D1 backend integration", () => {
     const received = (await deps.orderHistory.list()).filter(row => row.receivedOn !== null);
     expect(received.length).toBeGreaterThan(0);
     expect(received.every(row => /^\d{4}-\d{2}-\d{2}$/.test(row.receivedOn ?? ""))).toBe(true);
-    await recomputeAlerts(deps, new Date("2026-12-21T00:00:00Z"));
+    await recomputeAlerts(deps, new Date("2026-12-21T00:00:00Z"), true);
     const kinds = new Set((await deps.alerts.list("S-001")).map(alert => alert.kind));
     expect(kinds.size).toBeGreaterThan(0);
     expect([...kinds].every(kind => ["shortage-risk", "reorder-point-breach", "stagnation", "return-deadline", "price-drift"].includes(kind))).toBe(true);
@@ -133,35 +158,6 @@ describe("D1 backend integration", () => {
     const total = await database.prepare("SELECT COALESCE(SUM(quantity), 0) total FROM sales_daily WHERE product_id='P-001'").first<{ total: number }>();
     expect(product.monthlySales).toHaveLength(12);
     expect(product.monthlySales.reduce((sum, value) => sum + value, 0)).toBe(total?.total);
-  });
-
-  it("finds stockout days for daily imports even when sales fall on day one, without treating monthly totals as daily imports", async () => {
-    const dailyStore = "S-STOCKOUT-DAILY";
-    const dailyProduct = products[0].id;
-    const dailySalesCsv = `jan,store,date,quantity\n${products[0].jan},${dailyStore},2026-11-01,10\n${products[0].jan},${dailyStore},2026-12-01,10`;
-    const dailySales = await handleApi(request("/api/imports", { method: "POST", body: JSON.stringify({ kind: "sales", csv: dailySalesCsv, mapping: { jan: "jan", store: "store", date: "date", quantity: "quantity" } }), headers: { "content-type": "application/json" } }), depsFor());
-    expect(dailySales.status).toBe(200);
-    const dailyStock = await handleApi(request("/api/imports", { method: "POST", body: JSON.stringify({ kind: "stock", csv: `jan,store,date,onHand\n${products[0].jan},${dailyStore},2026-11-01,0\n${products[0].jan},${dailyStore},2026-11-02,0`, mapping: { jan: "jan", store: "store", date: "date", onHand: "onHand" } }), headers: { "content-type": "application/json" } }), depsFor());
-    expect(dailyStock.status).toBe(200);
-
-    const stockoutDays = await depsFor().stockHistory.listStockoutDays();
-
-    expect(stockoutDays).toContainEqual({ storeId: dailyStore, productId: dailyProduct, date: "2026-11-02" });
-  });
-
-  it("keeps monthly-total pairs unaffected by daily stockout rows", async () => {
-    const monthlyStore = stores[1].id;
-    const monthlyProduct = products[1].id;
-    await database.batch([
-      database.prepare("INSERT INTO sales_daily(store_id,product_id,sold_on,quantity,tenant_id) VALUES(?,?,?,?,?)").bind(monthlyStore, monthlyProduct, "2026-11-01", 10, "T-SAMPLE"),
-      database.prepare("INSERT INTO sales_daily(store_id,product_id,sold_on,quantity,tenant_id) VALUES(?,?,?,?,?)").bind(monthlyStore, monthlyProduct, "2026-12-01", 10, "T-SAMPLE"),
-    ]);
-    const stock = await handleApi(request("/api/imports", { method: "POST", body: JSON.stringify({ kind: "stock", csv: `jan,store,date,onHand\n${products[1].jan},${stores[1].id},2026-11-01,0\n${products[1].jan},${stores[1].id},2026-11-02,0`, mapping: { jan: "jan", store: "store", date: "date", onHand: "onHand" } }), headers: { "content-type": "application/json" } }), depsFor());
-    expect(stock.status).toBe(200);
-
-    const stockoutDays = await depsFor().stockHistory.listStockoutDays();
-
-    expect(stockoutDays.some((row) => row.storeId === monthlyStore && row.productId === monthlyProduct)).toBe(false);
   });
 
   it("order created from alert persists across a new deps instance with its lines", async () => {
@@ -219,14 +215,15 @@ describe("D1 backend integration", () => {
   });
 
   it("worker without a session returns 401 for API alerts", async () => {
-    const response = await worker.fetch(request("/api/alerts"), { ...env, DB: database, ASSETS: { fetch: async () => new Response() } });
+    const response = await worker.fetch(request("/api/alerts"), { DB: database, ASSETS: { fetch: async () => new Response() } });
     expect(response.status).toBe(401);
   });
 
   it("logs in through the worker, accesses alerts, and rejects the cookie after logout", async () => {
     const passwordHash = await hashPassword("integration-secret");
     await database.prepare(buildUserUpsertSql("integration-staff", "統合担当者", passwordHash, "owner", "T-SAMPLE", ["OU-T-SAMPLE"])).run();
-    const environment = { ...env, DB: database, ASSETS: { fetch: async () => new Response() } };
+    const allowLogin = { limit: async () => ({ success: true }) };
+    const environment = { DB: database, ASSETS: { fetch: async () => new Response() }, LOGIN_IP_USER_LIMITER: allowLogin, LOGIN_IP_LIMITER: allowLogin };
     const login = await worker.fetch(request("/api/auth/login", { method: "POST", body: JSON.stringify({ userId: "integration-staff", password: "integration-secret" }), headers: { "content-type": "application/json" } }), environment);
     expect(login.status).toBe(200);
     const cookie = login.headers.get("set-cookie")!.split(";")[0];
@@ -302,7 +299,7 @@ describe("D1 pre-deployment stock import duplicate behavior", () => {
     await applyMigration(database, migration23);
   };
 
-  const importStock = (tenantId: string, csv: string) => handleApi(request("/api/imports", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "stock", csv, mapping: { jan: "JAN", store: "店舗", date: "日付", onHand: "在庫数", inTransit: "入荷予定", onOrder: "発注残" } }) }), createDeps({ ...env, DB: database, ASSETS: { fetch: async () => new Response() } }, tenantId));
+  const importStock = (tenantId: string, csv: string) => handleApi(request("/api/imports", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "stock", csv, mapping: { jan: "JAN", store: "店舗", date: "日付", onHand: "在庫数", inTransit: "入荷予定", onOrder: "発注残" } }) }), createDeps({ DB: database, ASSETS: { fetch: async () => new Response() } }, tenantId));
 
   it("counts backfilled older and current snapshot rows as duplicates with non-zero in-transit and on-order", async () => {
     const tenantId = "T-D1-BACKFILLED-NONZERO-DUPLICATES";

@@ -1,8 +1,8 @@
 export type ImportFormat = "smaregi-sales" | "smaregi-purchase" | "yayoi-sales" | "yayoi-purchase";
-export type ImportLine = { line: number; sourceKey: string; kind: "sale" | "purchase"; storeCode: string; storeName: string; productJan: string; productName: string; department: string; unitPrice: number | null; date: string; orderedOn: string | null; quantity: number };
+export type ImportLine = { line: number; sourceKey: string; kind: "sale" | "purchase"; storeCode: string; storeName: string; productJan: string; productName: string; department: string; unitPrice: number | null; amount: number | null; date: string; orderedOn: string | null; quantity: number };
 export const decodeImportBytes = (bytes: Uint8Array): string => { try { return new TextDecoder("utf-8", { fatal: true }).decode(bytes).replace(/^\uFEFF/, ""); } catch { return new TextDecoder("shift_jis").decode(bytes).replace(/^\uFEFF/, ""); } };
 export const parseCsvRecords = (text: string): string[][] => { const source = text.replace(/^\uFEFF/, ""); const records: string[][] = []; let record: string[] = [], field = "", quoted = false; for (let index = 0; index < source.length; index += 1) { const character = source[index]; if (quoted) { if (character === '"' && source[index + 1] === '"') { field += '"'; index += 1; } else if (character === '"') quoted = false; else field += character; } else if (character === '"' && field === "") quoted = true; else if (character === ",") { record.push(field); field = ""; } else if (character === "\n" || character === "\r") { if (character === "\r" && source[index + 1] === "\n") index += 1; record.push(field); field = ""; if (record.some((value) => value !== "")) records.push(record); record = []; } else field += character; } if (field !== "" || record.length) { record.push(field); if (record.some((value) => value !== "")) records.push(record); } return records; };
-export const detectImportFormat = (records: readonly (readonly string[])[]): ImportFormat | null => { const first = records[0] ?? []; if (first.includes("取引明細ID") && first.includes("値引き後計")) return "smaregi-sales"; if ((first.includes("入荷ID") && first.includes("入荷店舗")) || (first.includes("入荷日") && first.includes("商品コード"))) return "smaregi-purchase"; if (first.length === 58) return "yayoi-sales"; if (first.length === 52) return "yayoi-purchase"; return null; };
+export const detectImportFormat = (records: readonly (readonly string[])[]): ImportFormat | null => { const first = records[0] ?? []; if (first.includes("取引明細ID") && first.includes("取引日時")) return "smaregi-sales"; if ((first.includes("入荷ID") && first.includes("入荷店舗")) || (first.includes("入荷日") && first.includes("商品コード"))) return "smaregi-purchase"; if (first.length === 58) return "yayoi-sales"; if (first.length === 52) return "yayoi-purchase"; return null; };
 const numberValue = (value: string): number | null => { const parsed = Number(value); return value.trim() !== "" && Number.isFinite(parsed) ? parsed : null; };
 const dateValue = (value: string): { date?: string; reason?: string } => { const trimmed = value.trim(); const reiwaYear = /^\d{6}$/.test(trimmed) ? Number(trimmed.slice(0, 2)) : null; if (reiwaYear === 0) return { reason: "日付が不正です" }; const normalized = reiwaYear !== null ? `${2018 + reiwaYear}-${trimmed.slice(2, 4)}-${trimmed.slice(4, 6)}` : /^\d{8}$/.test(trimmed) ? `${trimmed.slice(0, 4)}-${trimmed.slice(4, 6)}-${trimmed.slice(6, 8)}` : trimmed.slice(0, 10).replaceAll("/", "-"); const raw = normalized; if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return { reason: "日付が不正です" }; const [year, month, day] = raw.split("-").map(Number); const date = new Date(Date.UTC(year, month - 1, day)); return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? { date: raw } : { reason: "日付が不正です" }; };
 export const parseImportLines = (
@@ -42,6 +42,7 @@ export const parseImportLines = (
     );
     const quantity = numberValue(value(row, "数量", 23));
     const unitPrice = sale ? numberValue(value(row, "販売単価", 24)) : null;
+    const amount = sale ? numberValue(value(row, "値引き後計", 26)) ?? (unitPrice === null || quantity === null ? null : unitPrice * quantity) : null;
     const orderedOnValue = value(row, "発注日", -1).trim();
     const orderedDate: { date?: string; reason?: string } =
       !sale && orderedOnValue ? dateValue(orderedOnValue) : {};
@@ -84,6 +85,7 @@ export const parseImportLines = (
         productName,
         department,
         unitPrice,
+        amount,
         date: date.date,
         orderedOn: orderedDate.date ?? null,
         quantity,

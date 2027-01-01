@@ -21,7 +21,7 @@ describe("backend use cases", () => {
       const returnDeadline = new Date(Date.UTC(2026, 11, 18 + testCase.days)).toISOString().slice(0, 10);
       deps.productsData.push({ ...product, tradeTerm: testCase.tradeTerm, returnDeadline });
       deps.stocks.push({ ...stock, onHand: 100, inTransit: 0, onOrder: 0 });
-      await recomputeAlerts(deps, new Date("2026-12-18T00:00:00Z"));
+      await recomputeAlerts(deps, new Date("2026-12-18T00:00:00Z"), true);
       expect(deps.alertsData.some(alert => alert.kind === "return-deadline")).toBe(testCase.expected);
     }
   });
@@ -33,6 +33,15 @@ describe("backend use cases", () => {
     const response = await handleApi(req("/api/imports", { method: "POST", body: JSON.stringify({ kind: "sales", csv: "jan,store,date,quantity\n4900000000000,S-1,2026-12-01,1", mapping: { jan: "jan", store: "store", date: "date", quantity: "quantity" } }), headers: { "content-type": "application/json" } }), deps);
     expect(response.status).toBe(200);
     expect(new Set((await deps.alerts.list()).map(alert => `${alert.productId}:${alert.storeId}`)).size).toBe(1);
+  });
+
+  it("persists a null amount for generic sales imports", async () => {
+    const deps = new MemoryDeps();
+    deps.productsData.push(product);
+    const response = await handleApi(req("/api/imports", { method: "POST", body: JSON.stringify({ kind: "sales", csv: "jan,store,date,quantity\n4900000000000,S-1,2026-12-01,1", mapping: { jan: "jan", store: "store", date: "date", quantity: "quantity" } }), headers: { "content-type": "application/json" } }), deps);
+
+    expect(response.status).toBe(200);
+    expect(deps.salesData).toEqual([{ storeId: "S-1", productId: "P-1", soldOn: "2026-12-01", quantity: 1, amount: null }]);
   });
 
   it("maps return policy details from the alert read model", () => {

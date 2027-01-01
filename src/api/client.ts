@@ -1,4 +1,4 @@
-import type { NetTrendView } from "../domain/entities";
+import type { NetTrendView, ProductDemandForecastView } from "../domain/entities";
 import { selectedAsOfForApi } from "./timePoint";
 import type { AuditLogItem } from "../audit-logs/domain/auditLog";
 import type { StoreProductStockView } from "../domain/storeProductStock";
@@ -26,6 +26,7 @@ export type AuthUser = {
   tenantName?: string | null;
   timePointEnabled?: boolean;
   importPurchaseEnabled?: boolean;
+  demandForecastEnabled?: boolean;
   twoFactorAvailable?: boolean;
   auditLogAvailable?: boolean;
 };
@@ -85,6 +86,8 @@ let selectedTenantId: string | null = null;
 export const setSelectedTenantId = (tenantId: string | null): void => {
   selectedTenantId = tenantId;
   prefetched.clear();
+  storesReadKey = undefined;
+  storesReadPromise = undefined;
 };
 
 const withAsOf = (path: string): string => {
@@ -114,6 +117,25 @@ const readOnce = <T>(path: string): Promise<T> => {
 };
 
 const prefetched = new Map<string, Promise<unknown>>();
+type StoreRead = Store & { departments: string | string[] };
+let storesReadKey: string | undefined;
+let storesReadPromise: Promise<StoreRead[]> | undefined;
+const readStores = (): Promise<StoreRead[]> => {
+  const key = prefetchKey(withAsOf("stores"));
+  if (storesReadKey !== key) {
+    storesReadKey = key;
+    storesReadPromise = readOnce<StoreRead[]>("stores");
+  }
+  return storesReadPromise as Promise<StoreRead[]>;
+};
+const storeViews = async (): Promise<Store[]> =>
+  (await readStores()).map((store) => ({
+    ...store,
+    departments:
+      typeof store.departments === "string"
+        ? (JSON.parse(store.departments) as string[])
+        : store.departments,
+  }));
 const tenantFromStorage = (): void => {
   if (!selectedTenantId && typeof localStorage !== "undefined") {
     selectedTenantId = localStorage.getItem("selectedTenantId");
@@ -177,7 +199,9 @@ export const api = {
       withAsOf(`stores/${encodeURIComponent(storeId)}/products/${encodeURIComponent(productId)}/stock`),
     ),
   netTrend: (productId: string) =>
-    request<NetTrendView>(`products/${encodeURIComponent(productId)}/net-trend`),
+    request<NetTrendView>(withAsOf(`products/${encodeURIComponent(productId)}/net-trend`)),
+  demandForecast: (productId: string) =>
+    request<ProductDemandForecastView>(withAsOf(`products/${productId}/demand-forecast`)),
   updateNetTrendTerm: (productId: string, term: string | null) =>
     request<Product>(`products/${encodeURIComponent(productId)}/net-trend-term`, {
       method: "PUT",
@@ -256,21 +280,27 @@ export const api = {
       method: "PATCH",
     }),
   stores: async () => {
-    const stores = await readOnce<Array<Store & { departments: string | string[] }>>(
-      "stores",
+    return storeViews();
+  },
+  products: async (storeId?: string) => {
+    const products = await readOnce<Product[]>(
+      `products${storeId ? `?storeId=${encodeURIComponent(storeId)}` : ""}`,
     );
-    return stores.map((store) => ({
-      ...store,
-      departments:
-        typeof store.departments === "string"
-          ? (JSON.parse(store.departments) as string[])
-          : store.departments,
+    if (!products.some((product) => product.stockByStore)) return products;
+    const stores = await readStores();
+    const storeNameById = new Map(stores.map((store) => [store.id, store.name]));
+    return products.map((product) => ({
+      ...product,
+      ...(product.stockByStore
+        ? {
+            stockByStore: product.stockByStore.map((stock) => ({
+              ...stock,
+              storeName: storeNameById.get(stock.storeId) ?? "",
+            })),
+          }
+        : {}),
     }));
   },
-  products: (storeId?: string) =>
-    readOnce<Product[]>(
-      `products${storeId ? `?storeId=${encodeURIComponent(storeId)}` : ""}`,
-    ),
   prefetch: (path: string) => prefetchRead(path),
   prefetchScreen: (screen: string, storeId = "") => {
     const storeQuery = storeId ? `?storeId=${encodeURIComponent(storeId)}` : "";
@@ -305,7 +335,6 @@ export const api = {
       sellThroughRate: number | null;
       crossRatio: number | null;
       productsWithoutCostCount: number;
-      stockoutRate: number | null;
     }>(
       `alerts/summary${storeId ? `?storeId=${encodeURIComponent(storeId)}` : ""}`,
     ),
@@ -330,7 +359,7 @@ export const api = {
   updateAlert: (id: string, status: Alert["status"]) =>
     request<Alert>(`alerts/${id}`, { ...json({ status }), method: "PATCH" }),
   createOrderFromAlert: (id: string) =>
-    request<Order>(withAsOf(`alerts/${id}/order`), { method: "POST" }),
+    request<Order>(`alerts/${id}/order`, { method: "POST" }),
   transitionOrder: (id: string, to: Order["status"]) =>
     request<Order>(`orders/${id}/transition`, json({ to })),
   importCsv: (

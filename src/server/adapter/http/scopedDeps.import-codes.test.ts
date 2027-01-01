@@ -47,7 +47,7 @@ describe("scoped import store codes", () => {
     const storesBeforeImport = raw.storesData.length;
     const csv = smaregiSalesCsv.replace("STORE-A", "STORE-HIDDEN").split("\n").slice(0, 2).join("\n");
 
-    const result = await importSalesAndPurchases(scoped, new TextEncoder().encode(csv), "2026-12-25T00:00:00Z");
+    const result = await importSalesAndPurchases(scoped, new TextEncoder().encode(csv), "2026-12-25T00:00:00Z", undefined, true);
 
     expect(raw.storesData).toHaveLength(storesBeforeImport);
     expect(result.rejected).toEqual([{ line: 2, reason: "担当範囲外です" }]);

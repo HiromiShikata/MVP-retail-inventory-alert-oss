@@ -439,7 +439,7 @@ jobs:
 
   deploy:
     needs: [ci, integration, unit, e2e]
-    if: github.ref == 'refs/heads/main' && needs.ci.outputs.deploy == 'true' && vars.ACCESS_GATE_CONFIRMED == 'true' && vars.PRODUCTION_DEPLOY_ENABLED == 'true'
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.ci.result == 'success' && needs.integration.result == 'success' && needs.unit.result == 'success' && needs.e2e.result == 'success' && needs.ci.outputs.deploy == 'true' && vars.ACCESS_GATE_CONFIRMED == 'true' && vars.PRODUCTION_DEPLOY_ENABLED == 'true' }}
     runs-on: ubuntu-slim
     timeout-minutes: 7
     permissions:

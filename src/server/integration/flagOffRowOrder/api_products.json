@@ -1,0 +1,5209 @@
+[
+  {
+    "id": "P-001",
+    "name": "サンプル商品A",
+    "code": "C-001",
+    "jan": "9780000003218",
+    "department": "本・コミック",
+    "condition": "new",
+    "price": 1200,
+    "leadTimeDays": 7,
+    "safetyStock": 34.185167706258646,
+    "targetStock": 179.12553948135027,
+    "netTrendTerm": null,
+    "tradeTerm": "新刊委託",
+    "returnDeadline": "2026-12-25",
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 76,
+    "monthlySales": [
+      192,
+      210,
+      180,
+      222,
+      186,
+      204,
+      234,
+      174,
+      198,
+      216,
+      180,
+      180
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 6.50958904109589,
+    "sellThroughRate": 0.9690048939641109,
+    "stockByStore": [
+      {
+        "storeId": "S-003",
+        "onHand": 0,
+        "targetStock": 13
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 0,
+        "targetStock": 13
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 3,
+        "targetStock": 13
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 7,
+        "targetStock": 13
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 11,
+        "targetStock": 13
+      },
+      {
+        "storeId": "S-002",
+        "onHand": 22,
+        "targetStock": 13
+      },
+      {
+        "storeId": "S-001",
+        "onHand": 33,
+        "targetStock": 13
+      }
+    ],
+    "weeklySales": [
+      42,
+      48,
+      48,
+      48,
+      48,
+      42,
+      42,
+      42,
+      42,
+      42,
+      42,
+      48
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-002",
+    "name": "ビジネス書・仕事の心得",
+    "code": "C-002",
+    "jan": "9780000003294",
+    "department": "本・コミック",
+    "condition": "new",
+    "price": 1900,
+    "leadTimeDays": 7,
+    "safetyStock": 29.227336141149017,
+    "targetStock": 138.10238666027166,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 272,
+    "monthlySales": [
+      144,
+      162,
+      132,
+      174,
+      138,
+      156,
+      186,
+      126,
+      150,
+      168,
+      132,
+      132
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 4.931506849315069,
+    "sellThroughRate": 0.8687258687258688,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 34,
+        "targetStock": 56
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 46,
+        "targetStock": 56
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 42,
+        "targetStock": 56
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 46,
+        "targetStock": 56
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 50,
+        "targetStock": 56
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 54,
+        "targetStock": 56
+      }
+    ],
+    "weeklySales": [
+      24,
+      42,
+      42,
+      42,
+      24,
+      42,
+      42,
+      24,
+      18,
+      36,
+      42,
+      36
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-003",
+    "name": "中古 PS5 ソフト・冒険の島",
+    "code": "U-003",
+    "jan": "4900000000100",
+    "department": "game",
+    "condition": "used",
+    "price": 4400,
+    "leadTimeDays": 7,
+    "safetyStock": 41.49840355938557,
+    "targetStock": 221.11455599665015,
+    "netTrendTerm": "PlayStation 5",
+    "tradeTerm": "中古買取",
+    "returnDeadline": null,
+    "marketPrice": 3500,
+    "marketSource": "中古相場（社内参照）",
+    "marketDate": "2026-12-01",
+    "stock": 445,
+    "monthlySales": [
+      238,
+      259,
+      224,
+      273,
+      231,
+      252,
+      287,
+      217,
+      245,
+      266,
+      224,
+      224
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 8.054794520547945,
+    "sellThroughRate": 0.8685376661742984,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 51,
+        "targetStock": 73
+      },
+      {
+        "storeId": "S-002",
+        "onHand": 55,
+        "targetStock": 73
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 63,
+        "targetStock": 73
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 63,
+        "targetStock": 73
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 67,
+        "targetStock": 73
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 71,
+        "targetStock": 73
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 75,
+        "targetStock": 73
+      }
+    ],
+    "weeklySales": [
+      56,
+      63,
+      56,
+      56,
+      56,
+      56,
+      56,
+      49,
+      49,
+      56,
+      49,
+      56
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-004",
+    "name": "トレカ 拡張パック・星の守護者",
+    "code": "C-004",
+    "jan": "4900000000101",
+    "department": "trading-card",
+    "condition": "new",
+    "price": 9400,
+    "leadTimeDays": 7,
+    "safetyStock": 49.34705411786034,
+    "targetStock": 276.2989407035842,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 560,
+    "monthlySales": [
+      301,
+      322,
+      287,
+      336,
+      294,
+      315,
+      350,
+      280,
+      308,
+      329,
+      287,
+      287
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 10.126027397260273,
+    "sellThroughRate": 0.868421052631579,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 68,
+        "targetStock": 90
+      },
+      {
+        "storeId": "S-002",
+        "onHand": 72,
+        "targetStock": 90
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 76,
+        "targetStock": 90
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 80,
+        "targetStock": 90
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 84,
+        "targetStock": 90
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 88,
+        "targetStock": 90
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 92,
+        "targetStock": 90
+      }
+    ],
+    "weeklySales": [
+      70,
+      77,
+      70,
+      70,
+      70,
+      70,
+      70,
+      63,
+      63,
+      70,
+      70,
+      70
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-005",
+    "name": "ボールペン 0.5mm 10本・深海色",
+    "code": "C-005",
+    "jan": "4900000000102",
+    "department": "stationery",
+    "condition": "new",
+    "price": 800,
+    "leadTimeDays": 7,
+    "safetyStock": 46.29389682170601,
+    "targetStock": 263.3649111087357,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 566,
+    "monthlySales": [
+      288,
+      306,
+      276,
+      318,
+      282,
+      300,
+      330,
+      270,
+      294,
+      312,
+      276,
+      276
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 9.665753424657535,
+    "sellThroughRate": 0.8617489008304836,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 85,
+        "targetStock": 107
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 89,
+        "targetStock": 107
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 93,
+        "targetStock": 107
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 97,
+        "targetStock": 107
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 97,
+        "targetStock": 107
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 105,
+        "targetStock": 107
+      }
+    ],
+    "weeklySales": [
+      60,
+      84,
+      72,
+      60,
+      60,
+      78,
+      60,
+      60,
+      60,
+      78,
+      60,
+      66
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-006",
+    "name": "雑貨セット・暮らしの道具",
+    "code": "C-006",
+    "jan": "4900000000103",
+    "department": "goods",
+    "condition": "new",
+    "price": 1600,
+    "leadTimeDays": 7,
+    "safetyStock": 54.64677112160949,
+    "targetStock": 316.7994369786005,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 664,
+    "monthlySales": [
+      348,
+      366,
+      336,
+      378,
+      342,
+      360,
+      390,
+      330,
+      354,
+      372,
+      336,
+      336
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 11.638356164383561,
+    "sellThroughRate": 0.8648208469055375,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 102,
+        "targetStock": 124
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 106,
+        "targetStock": 124
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 110,
+        "targetStock": 124
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 114,
+        "targetStock": 124
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 118,
+        "targetStock": 124
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 114,
+        "targetStock": 124
+      }
+    ],
+    "weeklySales": [
+      66,
+      90,
+      90,
+      84,
+      66,
+      84,
+      84,
+      84,
+      66,
+      78,
+      84,
+      96
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-007",
+    "name": "中古トレカ・光の騎士",
+    "code": "U-007",
+    "jan": "4900000000104",
+    "department": "trading-card",
+    "condition": "used",
+    "price": 3600,
+    "leadTimeDays": 7,
+    "safetyStock": 73.87384492677245,
+    "targetStock": 432.3138819248835,
+    "netTrendTerm": null,
+    "tradeTerm": "中古買取",
+    "returnDeadline": null,
+    "marketPrice": 3500,
+    "marketSource": "中古相場（社内参照）",
+    "marketDate": "2026-12-01",
+    "stock": 905,
+    "monthlySales": [
+      476,
+      497,
+      462,
+      511,
+      469,
+      490,
+      525,
+      455,
+      483,
+      504,
+      462,
+      462
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 15.87945205479452,
+    "sellThroughRate": 0.8649455305178332,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 119,
+        "targetStock": 141
+      },
+      {
+        "storeId": "S-002",
+        "onHand": 123,
+        "targetStock": 141
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 127,
+        "targetStock": 141
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 131,
+        "targetStock": 141
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 135,
+        "targetStock": 141
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 139,
+        "targetStock": 141
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 131,
+        "targetStock": 141
+      }
+    ],
+    "weeklySales": [
+      105,
+      112,
+      112,
+      112,
+      112,
+      112,
+      105,
+      105,
+      105,
+      105,
+      105,
+      119
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-008",
+    "name": "ホビー模型・山岳列車",
+    "code": "C-008",
+    "jan": "4900000000105",
+    "department": "hobby",
+    "condition": "new",
+    "price": 4500,
+    "leadTimeDays": 7,
+    "safetyStock": 8.651786157733392,
+    "targetStock": 34.42441763111662,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 42,
+    "monthlySales": [
+      34,
+      40,
+      30,
+      44,
+      32,
+      38,
+      48,
+      28,
+      36,
+      42,
+      30,
+      30
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 1.1835616438356165,
+    "sellThroughRate": 0.9113924050632911,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 15,
+        "targetStock": 37
+      },
+      {
+        "storeId": "S-002",
+        "onHand": 27,
+        "targetStock": 37
+      }
+    ],
+    "weeklySales": [
+      8,
+      14,
+      10,
+      6,
+      6,
+      10,
+      6,
+      6,
+      6,
+      12,
+      6,
+      6
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-009",
+    "name": "雑誌・季節の便り",
+    "code": "C-009",
+    "jan": "4900000000136",
+    "department": "magazine",
+    "condition": "new",
+    "price": 900,
+    "leadTimeDays": 7,
+    "safetyStock": 28.17173073120774,
+    "targetStock": 128.03045093633807,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 256,
+    "monthlySales": [
+      132,
+      150,
+      120,
+      162,
+      126,
+      144,
+      174,
+      114,
+      138,
+      156,
+      120,
+      120
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 4.536986301369863,
+    "sellThroughRate": 0.8661087866108786,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 32,
+        "targetStock": 54
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 36,
+        "targetStock": 54
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 44,
+        "targetStock": 54
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 44,
+        "targetStock": 54
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 48,
+        "targetStock": 54
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 52,
+        "targetStock": 54
+      }
+    ],
+    "weeklySales": [
+      24,
+      42,
+      42,
+      36,
+      18,
+      42,
+      36,
+      18,
+      18,
+      36,
+      42,
+      24
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-010",
+    "name": "CD アルバム・夜明けの旋律",
+    "code": "C-010",
+    "jan": "4900000000106",
+    "department": "cd",
+    "condition": "new",
+    "price": 2300,
+    "leadTimeDays": 7,
+    "safetyStock": 5.5852606125935855,
+    "targetStock": 28.990628382276164,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 61,
+    "monthlySales": [
+      31,
+      34,
+      29,
+      36,
+      30,
+      33,
+      38,
+      28,
+      32,
+      35,
+      29,
+      29
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 1.0520547945205478,
+    "sellThroughRate": 0.8629213483146068,
+    "stockByStore": [
+      {
+        "storeId": "S-003",
+        "onHand": 61,
+        "targetStock": 71
+      }
+    ],
+    "weeklySales": [
+      7,
+      8,
+      8,
+      8,
+      7,
+      7,
+      7,
+      7,
+      7,
+      6,
+      7,
+      8
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-011",
+    "name": "ガシャポン景品・森の仲間",
+    "code": "C-011",
+    "jan": "4900000000107",
+    "department": "gashapon",
+    "condition": "new",
+    "price": 700,
+    "leadTimeDays": 7,
+    "safetyStock": 11.85668673125302,
+    "targetStock": 63.17558742761432,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 4,
+    "monthlySales": [
+      68,
+      74,
+      64,
+      78,
+      66,
+      72,
+      82,
+      62,
+      70,
+      76,
+      64,
+      64
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 2.3013698630136985,
+    "sellThroughRate": 0.995260663507109,
+    "stockByStore": [
+      {
+        "storeId": "S-005",
+        "onHand": 4,
+        "targetStock": 14
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 0,
+        "targetStock": 14
+      }
+    ],
+    "weeklySales": [
+      16,
+      18,
+      16,
+      16,
+      16,
+      16,
+      16,
+      14,
+      14,
+      16,
+      14,
+      16
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-012",
+    "name": "中古ゲーム機・クラシック遊技",
+    "code": "U-012",
+    "jan": "4900000000108",
+    "department": "game",
+    "condition": "used",
+    "price": 8400,
+    "leadTimeDays": 7,
+    "safetyStock": 56.88216844975276,
+    "targetStock": 325.91026316744063,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 661,
+    "monthlySales": [
+      357,
+      378,
+      343,
+      392,
+      350,
+      371,
+      406,
+      336,
+      364,
+      385,
+      343,
+      343
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 11.967123287671233,
+    "sellThroughRate": 0.868562338437065,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 83,
+        "targetStock": 105
+      },
+      {
+        "storeId": "S-002",
+        "onHand": 87,
+        "targetStock": 105
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 91,
+        "targetStock": 105
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 95,
+        "targetStock": 105
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 95,
+        "targetStock": 105
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 103,
+        "targetStock": 105
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 107,
+        "targetStock": 105
+      }
+    ],
+    "weeklySales": [
+      70,
+      98,
+      98,
+      77,
+      70,
+      98,
+      84,
+      70,
+      70,
+      91,
+      91,
+      77
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-013",
+    "name": "コミック新刊・雨上がりの街",
+    "code": "C-013",
+    "jan": "9780000004161",
+    "department": "本・コミック",
+    "condition": "new",
+    "price": 1200,
+    "leadTimeDays": 7,
+    "safetyStock": 52.94559057726323,
+    "targetStock": 306.08192612026204,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 672,
+    "monthlySales": [
+      336,
+      354,
+      324,
+      366,
+      330,
+      348,
+      378,
+      318,
+      342,
+      360,
+      324,
+      324
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 11.243835616438357,
+    "sellThroughRate": 0.8592964824120602,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 112,
+        "targetStock": 122
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 104,
+        "targetStock": 122
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 108,
+        "targetStock": 122
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 112,
+        "targetStock": 122
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 116,
+        "targetStock": 122
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 120,
+        "targetStock": 122
+      }
+    ],
+    "weeklySales": [
+      60,
+      84,
+      84,
+      84,
+      72,
+      84,
+      84,
+      78,
+      60,
+      78,
+      84,
+      90
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-014",
+    "name": "ビジネス書・経営の地図",
+    "code": "C-014",
+    "jan": "9780000004246",
+    "department": "本・コミック",
+    "condition": "new",
+    "price": 1900,
+    "leadTimeDays": 7,
+    "safetyStock": 60.69274050768596,
+    "targetStock": 354.40256246364993,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 770,
+    "monthlySales": [
+      390,
+      408,
+      378,
+      420,
+      384,
+      402,
+      432,
+      372,
+      396,
+      414,
+      378,
+      378
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 13.01917808219178,
+    "sellThroughRate": 0.8605577689243028,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 117,
+        "targetStock": 139
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 129,
+        "targetStock": 139
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 125,
+        "targetStock": 139
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 129,
+        "targetStock": 139
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 133,
+        "targetStock": 139
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 137,
+        "targetStock": 139
+      }
+    ],
+    "weeklySales": [
+      84,
+      96,
+      90,
+      90,
+      90,
+      90,
+      90,
+      90,
+      90,
+      84,
+      90,
+      102
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-015",
+    "name": "中古 PS5 ソフト・砂漠の遺跡",
+    "code": "U-015",
+    "jan": "4900000000109",
+    "department": "game",
+    "condition": "used",
+    "price": 4440,
+    "leadTimeDays": 7,
+    "safetyStock": 29.127178636480583,
+    "targetStock": 103.55281074383544,
+    "netTrendTerm": "PlayStation 5",
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 187,
+    "monthlySales": [
+      98,
+      119,
+      84,
+      133,
+      91,
+      112,
+      147,
+      77,
+      105,
+      126,
+      84,
+      84
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 3.452054794520548,
+    "sellThroughRate": 0.8707671043538355,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 25,
+        "targetStock": 35
+      },
+      {
+        "storeId": "S-002",
+        "onHand": 17,
+        "targetStock": 35
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 21,
+        "targetStock": 35
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 25,
+        "targetStock": 35
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 29,
+        "targetStock": 35
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 33,
+        "targetStock": 35
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 37,
+        "targetStock": 35
+      }
+    ],
+    "weeklySales": [
+      28,
+      42,
+      21,
+      21,
+      21,
+      21,
+      21,
+      21,
+      14,
+      21,
+      21,
+      21
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-016",
+    "name": "トレカ 拡張パック・サンプル探検隊",
+    "code": "C-016",
+    "jan": "4900000000110",
+    "department": "trading-card",
+    "condition": "new",
+    "price": 9400,
+    "leadTimeDays": 7,
+    "safetyStock": 34.09855883134052,
+    "targetStock": 161.11945110365028,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 302,
+    "monthlySales": [
+      168,
+      189,
+      154,
+      203,
+      161,
+      182,
+      217,
+      147,
+      175,
+      196,
+      154,
+      154
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 5.7534246575342465,
+    "sellThroughRate": 0.8742714404662781,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 30,
+        "targetStock": 52
+      },
+      {
+        "storeId": "S-002",
+        "onHand": 42,
+        "targetStock": 52
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 38,
+        "targetStock": 52
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 42,
+        "targetStock": 52
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 46,
+        "targetStock": 52
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 50,
+        "targetStock": 52
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 54,
+        "targetStock": 52
+      }
+    ],
+    "weeklySales": [
+      28,
+      49,
+      49,
+      49,
+      28,
+      49,
+      49,
+      28,
+      21,
+      42,
+      49,
+      42
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-017",
+    "name": "ボールペン 0.5mm 10本・若葉色",
+    "code": "C-017",
+    "jan": "4900000000111",
+    "department": "stationery",
+    "condition": "new",
+    "price": 800,
+    "leadTimeDays": 7,
+    "safetyStock": 32.85155620569179,
+    "targetStock": 168.77559766679119,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 338,
+    "monthlySales": [
+      180,
+      198,
+      168,
+      210,
+      174,
+      192,
+      222,
+      162,
+      186,
+      204,
+      168,
+      168
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 6.115068493150685,
+    "sellThroughRate": 0.8684824902723736,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 47,
+        "targetStock": 69
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 51,
+        "targetStock": 69
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 55,
+        "targetStock": 69
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 59,
+        "targetStock": 69
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 59,
+        "targetStock": 69
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 67,
+        "targetStock": 69
+      }
+    ],
+    "weeklySales": [
+      42,
+      48,
+      48,
+      42,
+      42,
+      42,
+      42,
+      42,
+      36,
+      36,
+      42,
+      48
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-018",
+    "name": "雑貨セット・台所の工夫",
+    "code": "C-018",
+    "jan": "4900000000112",
+    "department": "goods",
+    "condition": "new",
+    "price": 1600,
+    "leadTimeDays": 7,
+    "safetyStock": 39.220518160332006,
+    "targetStock": 215.71804603439654,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 436,
+    "monthlySales": [
+      234,
+      252,
+      222,
+      264,
+      228,
+      246,
+      276,
+      216,
+      240,
+      258,
+      222,
+      222
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 7.890410958904109,
+    "sellThroughRate": 0.8685162846803377,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 64,
+        "targetStock": 86
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 68,
+        "targetStock": 86
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 72,
+        "targetStock": 86
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 76,
+        "targetStock": 86
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 80,
+        "targetStock": 86
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 76,
+        "targetStock": 86
+      }
+    ],
+    "weeklySales": [
+      54,
+      60,
+      60,
+      54,
+      54,
+      54,
+      54,
+      48,
+      48,
+      54,
+      54,
+      54
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-019",
+    "name": "中古トレカ・銀河の魔術師",
+    "code": "U-019",
+    "jan": "4900000000113",
+    "department": "trading-card",
+    "condition": "used",
+    "price": 6900,
+    "leadTimeDays": 7,
+    "safetyStock": 54.00954629199034,
+    "targetStock": 307.25906296019167,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 647,
+    "monthlySales": [
+      336,
+      357,
+      322,
+      371,
+      329,
+      350,
+      385,
+      315,
+      343,
+      364,
+      322,
+      322
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 11.276712328767124,
+    "sellThroughRate": 0.8641612429141298,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 81,
+        "targetStock": 103
+      },
+      {
+        "storeId": "S-002",
+        "onHand": 85,
+        "targetStock": 103
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 89,
+        "targetStock": 103
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 93,
+        "targetStock": 103
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 93,
+        "targetStock": 103
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 101,
+        "targetStock": 103
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 105,
+        "targetStock": 103
+      }
+    ],
+    "weeklySales": [
+      70,
+      98,
+      84,
+      70,
+      70,
+      91,
+      70,
+      70,
+      70,
+      91,
+      70,
+      77
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-020",
+    "name": "ホビー模型・港町の風景",
+    "code": "C-020",
+    "jan": "4900000000114",
+    "department": "hobby",
+    "condition": "new",
+    "price": 4500,
+    "leadTimeDays": 7,
+    "safetyStock": 18.21559037386983,
+    "targetStock": 105.59981232620015,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 208,
+    "monthlySales": [
+      116,
+      122,
+      112,
+      126,
+      114,
+      120,
+      130,
+      110,
+      118,
+      124,
+      112,
+      112
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 3.8794520547945206,
+    "sellThroughRate": 0.8719211822660099,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 98,
+        "targetStock": 120
+      },
+      {
+        "storeId": "S-002",
+        "onHand": 110,
+        "targetStock": 120
+      }
+    ],
+    "weeklySales": [
+      22,
+      30,
+      30,
+      28,
+      22,
+      28,
+      28,
+      28,
+      22,
+      26,
+      28,
+      32
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-021",
+    "name": "雑誌・暮らしの特集",
+    "code": "C-021",
+    "jan": "4900000000137",
+    "department": "magazine",
+    "condition": "new",
+    "price": 900,
+    "leadTimeDays": 7,
+    "safetyStock": 34.185167706258646,
+    "targetStock": 179.12553948135027,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 32,
+    "monthlySales": [
+      192,
+      210,
+      180,
+      222,
+      186,
+      204,
+      234,
+      174,
+      198,
+      216,
+      180,
+      180
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 6.50958904109589,
+    "sellThroughRate": 0.9867109634551495,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 0,
+        "targetStock": 15
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 0,
+        "targetStock": 15
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 5,
+        "targetStock": 15
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 5,
+        "targetStock": 15
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 9,
+        "targetStock": 15
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 13,
+        "targetStock": 15
+      }
+    ],
+    "weeklySales": [
+      42,
+      48,
+      48,
+      48,
+      48,
+      42,
+      42,
+      42,
+      42,
+      42,
+      42,
+      48
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-022",
+    "name": "CD アルバム・月夜の記憶",
+    "code": "C-022",
+    "jan": "4900000000115",
+    "department": "cd",
+    "condition": "new",
+    "price": 2300,
+    "leadTimeDays": 7,
+    "safetyStock": 4.116766069470469,
+    "targetStock": 13.997638368164665,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 23,
+    "monthlySales": [
+      13,
+      16,
+      11,
+      18,
+      12,
+      15,
+      20,
+      10,
+      14,
+      17,
+      11,
+      11
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 0.4602739726027397,
+    "sellThroughRate": 0.8795811518324608,
+    "stockByStore": [
+      {
+        "storeId": "S-003",
+        "onHand": 23,
+        "targetStock": 33
+      }
+    ],
+    "weeklySales": [
+      4,
+      5,
+      3,
+      3,
+      3,
+      3,
+      3,
+      2,
+      2,
+      3,
+      3,
+      3
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-023",
+    "name": "ガシャポン景品・空飛ぶ動物",
+    "code": "C-023",
+    "jan": "4900000000116",
+    "department": "gashapon",
+    "condition": "new",
+    "price": 700,
+    "leadTimeDays": 7,
+    "safetyStock": 9.390576910402581,
+    "targetStock": 42.67681697877936,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 72,
+    "monthlySales": [
+      44,
+      50,
+      40,
+      54,
+      42,
+      48,
+      58,
+      38,
+      46,
+      52,
+      40,
+      40
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 1.5123287671232877,
+    "sellThroughRate": 0.8846153846153846,
+    "stockByStore": [
+      {
+        "storeId": "S-005",
+        "onHand": 40,
+        "targetStock": 50
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 32,
+        "targetStock": 50
+      }
+    ],
+    "weeklySales": [
+      8,
+      14,
+      14,
+      12,
+      6,
+      14,
+      12,
+      6,
+      6,
+      12,
+      14,
+      8
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-024",
+    "name": "中古ゲーム機・未来の対戦",
+    "code": "U-024",
+    "jan": "4900000000117",
+    "department": "game",
+    "condition": "used",
+    "price": 8400,
+    "leadTimeDays": 7,
+    "safetyStock": 39.0968242881551,
+    "targetStock": 202.93439867593312,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 403,
+    "monthlySales": [
+      217,
+      238,
+      203,
+      252,
+      210,
+      231,
+      266,
+      196,
+      224,
+      245,
+      203,
+      203
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 7.364383561643836,
+    "sellThroughRate": 0.8696214817211259,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 45,
+        "targetStock": 67
+      },
+      {
+        "storeId": "S-002",
+        "onHand": 49,
+        "targetStock": 67
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 57,
+        "targetStock": 67
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 57,
+        "targetStock": 67
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 61,
+        "targetStock": 67
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 65,
+        "targetStock": 67
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 69,
+        "targetStock": 67
+      }
+    ],
+    "weeklySales": [
+      49,
+      56,
+      56,
+      56,
+      49,
+      49,
+      49,
+      49,
+      49,
+      42,
+      49,
+      56
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-025",
+    "name": "コミック新刊・風の向こう",
+    "code": "C-025",
+    "jan": "9780000005113",
+    "department": "本・コミック",
+    "condition": "new",
+    "price": 1200,
+    "leadTimeDays": 7,
+    "safetyStock": 37.73114351433083,
+    "targetStock": 205.21234107440316,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 444,
+    "monthlySales": [
+      222,
+      240,
+      210,
+      252,
+      216,
+      234,
+      264,
+      204,
+      228,
+      246,
+      210,
+      210
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 7.495890410958904,
+    "sellThroughRate": 0.8603773584905661,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 74,
+        "targetStock": 84
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 66,
+        "targetStock": 84
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 70,
+        "targetStock": 84
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 74,
+        "targetStock": 84
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 78,
+        "targetStock": 84
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 82,
+        "targetStock": 84
+      }
+    ],
+    "weeklySales": [
+      54,
+      54,
+      54,
+      54,
+      54,
+      48,
+      48,
+      48,
+      48,
+      48,
+      48,
+      54
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-026",
+    "name": "ビジネス書・組織の作法",
+    "code": "C-026",
+    "jan": "9780000005199",
+    "department": "本・コミック",
+    "condition": "new",
+    "price": 1900,
+    "leadTimeDays": 7,
+    "safetyStock": 45.48311677272883,
+    "targetStock": 258.0459659027625,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 542,
+    "monthlySales": [
+      282,
+      300,
+      270,
+      312,
+      276,
+      294,
+      324,
+      264,
+      288,
+      306,
+      270,
+      270
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 9.468493150684932,
+    "sellThroughRate": 0.864432216108054,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 79,
+        "targetStock": 101
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 91,
+        "targetStock": 101
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 87,
+        "targetStock": 101
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 91,
+        "targetStock": 101
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 95,
+        "targetStock": 101
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 99,
+        "targetStock": 101
+      }
+    ],
+    "weeklySales": [
+      60,
+      84,
+      66,
+      60,
+      60,
+      72,
+      60,
+      60,
+      60,
+      72,
+      60,
+      66
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-027",
+    "name": "中古 PS5 ソフト・雪原の戦線",
+    "code": "U-027",
+    "jan": "4900000000118",
+    "department": "game",
+    "condition": "used",
+    "price": 4440,
+    "leadTimeDays": 7,
+    "safetyStock": 61.76985567347377,
+    "targetStock": 357.0955804736391,
+    "netTrendTerm": "PlayStation 5",
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 748,
+    "monthlySales": [
+      392,
+      413,
+      378,
+      427,
+      385,
+      406,
+      441,
+      371,
+      399,
+      420,
+      378,
+      378
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 13.117808219178082,
+    "sellThroughRate": 0.8648843930635838,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 96,
+        "targetStock": 118
+      },
+      {
+        "storeId": "S-002",
+        "onHand": 100,
+        "targetStock": 118
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 104,
+        "targetStock": 118
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 108,
+        "targetStock": 118
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 112,
+        "targetStock": 118
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 108,
+        "targetStock": 118
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 120,
+        "targetStock": 118
+      }
+    ],
+    "weeklySales": [
+      70,
+      98,
+      98,
+      98,
+      84,
+      98,
+      98,
+      91,
+      70,
+      91,
+      98,
+      105
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-028",
+    "name": "トレカ 拡張パック・炎の戦士",
+    "code": "C-028",
+    "jan": "4900000000119",
+    "department": "trading-card",
+    "condition": "new",
+    "price": 9400,
+    "leadTimeDays": 7,
+    "safetyStock": 70.80819725896696,
+    "targetStock": 413.4696562075916,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 863,
+    "monthlySales": [
+      455,
+      476,
+      441,
+      490,
+      448,
+      469,
+      504,
+      434,
+      462,
+      483,
+      441,
+      441
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 15.189041095890412,
+    "sellThroughRate": 0.8653035742157016,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 113,
+        "targetStock": 135
+      },
+      {
+        "storeId": "S-002",
+        "onHand": 117,
+        "targetStock": 135
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 121,
+        "targetStock": 135
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 125,
+        "targetStock": 135
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 129,
+        "targetStock": 135
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 133,
+        "targetStock": 135
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 125,
+        "targetStock": 135
+      }
+    ],
+    "weeklySales": [
+      98,
+      112,
+      105,
+      105,
+      105,
+      105,
+      105,
+      105,
+      105,
+      98,
+      105,
+      119
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-029",
+    "name": "ボールペン 0.5mm 10本・夕焼け色",
+    "code": "C-029",
+    "jan": "4900000000120",
+    "department": "stationery",
+    "condition": "new",
+    "price": 800,
+    "leadTimeDays": 7,
+    "safetyStock": 24.11130993278959,
+    "targetStock": 69.87204825396638,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 110,
+    "monthlySales": [
+      60,
+      78,
+      48,
+      90,
+      54,
+      72,
+      102,
+      42,
+      66,
+      84,
+      48,
+      48
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 2.16986301369863,
+    "sellThroughRate": 0.8780487804878049,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 9,
+        "targetStock": 31
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 13,
+        "targetStock": 31
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 17,
+        "targetStock": 31
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 21,
+        "targetStock": 31
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 21,
+        "targetStock": 31
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 29,
+        "targetStock": 31
+      }
+    ],
+    "weeklySales": [
+      18,
+      18,
+      18,
+      18,
+      18,
+      12,
+      12,
+      12,
+      6,
+      12,
+      12,
+      12
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-030",
+    "name": "雑貨セット・旅支度",
+    "code": "C-030",
+    "jan": "4900000000121",
+    "department": "goods",
+    "condition": "new",
+    "price": 1600,
+    "leadTimeDays": 7,
+    "safetyStock": 27.207686266732573,
+    "targetStock": 118.05007615787065,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 208,
+    "monthlySales": [
+      120,
+      138,
+      108,
+      150,
+      114,
+      132,
+      162,
+      102,
+      126,
+      144,
+      108,
+      108
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 4.142465753424657,
+    "sellThroughRate": 0.8790697674418605,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 26,
+        "targetStock": 48
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 30,
+        "targetStock": 48
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 34,
+        "targetStock": 48
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 38,
+        "targetStock": 48
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 42,
+        "targetStock": 48
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 38,
+        "targetStock": 48
+      }
+    ],
+    "weeklySales": [
+      24,
+      42,
+      42,
+      24,
+      18,
+      42,
+      24,
+      18,
+      18,
+      36,
+      36,
+      18
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-031",
+    "name": "中古トレカ・森の精霊",
+    "code": "U-031",
+    "jan": "4900000000122",
+    "department": "trading-card",
+    "condition": "used",
+    "price": 6900,
+    "leadTimeDays": 7,
+    "safetyStock": 41.49840355938557,
+    "targetStock": 221.11455599665015,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 39,
+    "monthlySales": [
+      238,
+      259,
+      224,
+      273,
+      231,
+      252,
+      287,
+      217,
+      245,
+      266,
+      224,
+      224
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 8.054794520547945,
+    "sellThroughRate": 0.9869083585095669,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 0,
+        "targetStock": 13
+      },
+      {
+        "storeId": "S-002",
+        "onHand": 0,
+        "targetStock": 13
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 3,
+        "targetStock": 13
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 3,
+        "targetStock": 13
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 7,
+        "targetStock": 13
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 11,
+        "targetStock": 13
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 15,
+        "targetStock": 13
+      }
+    ],
+    "weeklySales": [
+      56,
+      63,
+      56,
+      56,
+      56,
+      56,
+      56,
+      49,
+      49,
+      56,
+      49,
+      56
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-032",
+    "name": "ホビー模型・宇宙探査船",
+    "code": "C-032",
+    "jan": "4900000000123",
+    "department": "hobby",
+    "condition": "new",
+    "price": 4500,
+    "leadTimeDays": 7,
+    "safetyStock": 13.073506053444001,
+    "targetStock": 71.90601534479885,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 132,
+    "monthlySales": [
+      78,
+      84,
+      74,
+      88,
+      76,
+      82,
+      92,
+      72,
+      80,
+      86,
+      74,
+      74
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 2.6301369863013697,
+    "sellThroughRate": 0.8791208791208791,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 60,
+        "targetStock": 82
+      },
+      {
+        "storeId": "S-002",
+        "onHand": 72,
+        "targetStock": 82
+      }
+    ],
+    "weeklySales": [
+      18,
+      20,
+      20,
+      18,
+      18,
+      18,
+      18,
+      16,
+      16,
+      18,
+      18,
+      18
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-033",
+    "name": "雑誌・食卓の時間",
+    "code": "C-033",
+    "jan": "4900000000138",
+    "department": "magazine",
+    "condition": "new",
+    "price": 900,
+    "leadTimeDays": 7,
+    "safetyStock": 43.08462387326178,
+    "targetStock": 242.12297753230695,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 526,
+    "monthlySales": [
+      264,
+      282,
+      252,
+      294,
+      258,
+      276,
+      306,
+      246,
+      270,
+      288,
+      252,
+      252
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 8.876712328767123,
+    "sellThroughRate": 0.8603292618162507,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 77,
+        "targetStock": 99
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 81,
+        "targetStock": 99
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 89,
+        "targetStock": 99
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 89,
+        "targetStock": 99
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 93,
+        "targetStock": 99
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 97,
+        "targetStock": 99
+      }
+    ],
+    "weeklySales": [
+      60,
+      72,
+      60,
+      60,
+      60,
+      60,
+      60,
+      60,
+      54,
+      60,
+      60,
+      66
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-034",
+    "name": "CD アルバム・春の歌声",
+    "code": "C-034",
+    "jan": "4900000000124",
+    "department": "cd",
+    "condition": "new",
+    "price": 2300,
+    "leadTimeDays": 7,
+    "safetyStock": 8.543034970479534,
+    "targetStock": 49.229702508647286,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 106,
+    "monthlySales": [
+      54,
+      57,
+      52,
+      59,
+      53,
+      56,
+      61,
+      51,
+      55,
+      58,
+      52,
+      52
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 1.8082191780821917,
+    "sellThroughRate": 0.8616187989556136,
+    "stockByStore": [
+      {
+        "storeId": "S-003",
+        "onHand": 106,
+        "targetStock": 116
+      }
+    ],
+    "weeklySales": [
+      10,
+      14,
+      14,
+      14,
+      10,
+      14,
+      14,
+      11,
+      10,
+      13,
+      14,
+      13
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-035",
+    "name": "ガシャポン景品・海辺の生き物",
+    "code": "C-035",
+    "jan": "4900000000125",
+    "department": "gashapon",
+    "condition": "new",
+    "price": 700,
+    "leadTimeDays": 7,
+    "safetyStock": 19.940430626199966,
+    "targetStock": 116.34098289252259,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 238,
+    "monthlySales": [
+      128,
+      134,
+      124,
+      138,
+      126,
+      132,
+      142,
+      122,
+      130,
+      136,
+      124,
+      124
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 4.273972602739726,
+    "sellThroughRate": 0.8676307007786429,
+    "stockByStore": [
+      {
+        "storeId": "S-005",
+        "onHand": 123,
+        "targetStock": 133
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 115,
+        "targetStock": 133
+      }
+    ],
+    "weeklySales": [
+      28,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      30,
+      28,
+      28,
+      30,
+      34
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-036",
+    "name": "中古ゲーム機・懐かしの名作",
+    "code": "U-036",
+    "jan": "4900000000126",
+    "department": "game",
+    "condition": "used",
+    "price": 8400,
+    "leadTimeDays": 7,
+    "safetyStock": 79.02912476111764,
+    "targetStock": 463.76679184170615,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 992,
+    "monthlySales": [
+      511,
+      532,
+      497,
+      546,
+      504,
+      525,
+      560,
+      490,
+      518,
+      539,
+      497,
+      497
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 17.03013698630137,
+    "sellThroughRate": 0.8623751387347391,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 140,
+        "targetStock": 150
+      },
+      {
+        "storeId": "S-002",
+        "onHand": 132,
+        "targetStock": 150
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 136,
+        "targetStock": 150
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 140,
+        "targetStock": 150
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 144,
+        "targetStock": 150
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 148,
+        "targetStock": 150
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 152,
+        "targetStock": 150
+      }
+    ],
+    "weeklySales": [
+      112,
+      119,
+      119,
+      119,
+      119,
+      119,
+      119,
+      112,
+      112,
+      119,
+      112,
+      126
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-037",
+    "name": "コミック新刊・星降る夜",
+    "code": "C-037",
+    "jan": "9780000006066",
+    "department": "本・コミック",
+    "condition": "new",
+    "price": 1200,
+    "leadTimeDays": 7,
+    "safetyStock": 26.34525605682238,
+    "targetStock": 108.17131563396819,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 216,
+    "monthlySales": [
+      108,
+      126,
+      96,
+      138,
+      102,
+      120,
+      150,
+      90,
+      114,
+      132,
+      96,
+      96
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 3.747945205479452,
+    "sellThroughRate": 0.8636363636363636,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 36,
+        "targetStock": 46
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 28,
+        "targetStock": 46
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 32,
+        "targetStock": 46
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 36,
+        "targetStock": 46
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 40,
+        "targetStock": 46
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 44,
+        "targetStock": 46
+      }
+    ],
+    "weeklySales": [
+      24,
+      42,
+      36,
+      18,
+      18,
+      36,
+      18,
+      18,
+      18,
+      36,
+      24,
+      18
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-038",
+    "name": "ビジネス書・成長の習慣",
+    "code": "C-038",
+    "jan": "9780000006141",
+    "department": "本・コミック",
+    "condition": "new",
+    "price": 1900,
+    "leadTimeDays": 7,
+    "safetyStock": 30.96171988551738,
+    "targetStock": 153.3612658756284,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 314,
+    "monthlySales": [
+      162,
+      180,
+      150,
+      192,
+      156,
+      174,
+      204,
+      144,
+      168,
+      186,
+      150,
+      150
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 5.523287671232877,
+    "sellThroughRate": 0.8652360515021459,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 41,
+        "targetStock": 63
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 53,
+        "targetStock": 63
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 49,
+        "targetStock": 63
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 53,
+        "targetStock": 63
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 57,
+        "targetStock": 63
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 61,
+        "targetStock": 63
+      }
+    ],
+    "weeklySales": [
+      24,
+      42,
+      42,
+      42,
+      42,
+      42,
+      42,
+      42,
+      18,
+      36,
+      42,
+      48
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-039",
+    "name": "中古 PS5 ソフト・古城の秘密",
+    "code": "U-039",
+    "jan": "4900000000127",
+    "department": "game",
+    "condition": "used",
+    "price": 4440,
+    "leadTimeDays": 7,
+    "safetyStock": 44.01966743338597,
+    "targetStock": 239.41439792013702,
+    "netTrendTerm": "PlayStation 5",
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 490,
+    "monthlySales": [
+      259,
+      280,
+      245,
+      294,
+      252,
+      273,
+      308,
+      238,
+      266,
+      287,
+      245,
+      245
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 8.745205479452055,
+    "sellThroughRate": 0.8669201520912547,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 58,
+        "targetStock": 80
+      },
+      {
+        "storeId": "S-002",
+        "onHand": 62,
+        "targetStock": 80
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 66,
+        "targetStock": 80
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 70,
+        "targetStock": 80
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 74,
+        "targetStock": 80
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 78,
+        "targetStock": 80
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 82,
+        "targetStock": 80
+      }
+    ],
+    "weeklySales": [
+      63,
+      63,
+      63,
+      63,
+      63,
+      56,
+      56,
+      56,
+      56,
+      56,
+      56,
+      63
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-040",
+    "name": "トレカ 拡張パック・大地の勇者",
+    "code": "C-040",
+    "jan": "4900000000128",
+    "department": "trading-card",
+    "condition": "new",
+    "price": 9400,
+    "leadTimeDays": 7,
+    "safetyStock": 53.0636362348503,
+    "targetStock": 301.05362688655623,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 605,
+    "monthlySales": [
+      329,
+      350,
+      315,
+      364,
+      322,
+      343,
+      378,
+      308,
+      336,
+      357,
+      315,
+      315
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 11.046575342465754,
+    "sellThroughRate": 0.8695277118826827,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 75,
+        "targetStock": 97
+      },
+      {
+        "storeId": "S-002",
+        "onHand": 79,
+        "targetStock": 97
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 83,
+        "targetStock": 97
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 87,
+        "targetStock": 97
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 87,
+        "targetStock": 97
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 95,
+        "targetStock": 97
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 99,
+        "targetStock": 97
+      }
+    ],
+    "weeklySales": [
+      70,
+      98,
+      77,
+      70,
+      70,
+      84,
+      70,
+      70,
+      70,
+      84,
+      70,
+      77
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-041",
+    "name": "ボールペン 0.5mm 10本・朝露色",
+    "code": "C-041",
+    "jan": "4900000000129",
+    "department": "stationery",
+    "condition": "new",
+    "price": 800,
+    "leadTimeDays": 7,
+    "safetyStock": 34.185167706258646,
+    "targetStock": 179.12553948135027,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 20,
+    "monthlySales": [
+      192,
+      210,
+      180,
+      222,
+      186,
+      204,
+      234,
+      174,
+      198,
+      216,
+      180,
+      180
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 6.50958904109589,
+    "sellThroughRate": 0.991652754590985,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 0,
+        "targetStock": 14
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 0,
+        "targetStock": 14
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 0,
+        "targetStock": 14
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 4,
+        "targetStock": 14
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 4,
+        "targetStock": 14
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 12,
+        "targetStock": 14
+      }
+    ],
+    "weeklySales": [
+      42,
+      48,
+      48,
+      48,
+      48,
+      42,
+      42,
+      42,
+      42,
+      42,
+      42,
+      48
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-042",
+    "name": "雑貨セット・休日の小物",
+    "code": "C-042",
+    "jan": "4900000000130",
+    "department": "goods",
+    "condition": "new",
+    "price": 1600,
+    "leadTimeDays": 7,
+    "safetyStock": 57.22172152922896,
+    "targetStock": 332.8988828572083,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 706,
+    "monthlySales": [
+      366,
+      384,
+      354,
+      396,
+      360,
+      378,
+      408,
+      348,
+      372,
+      390,
+      354,
+      354
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 12.23013698630137,
+    "sellThroughRate": 0.8634429400386847,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 109,
+        "targetStock": 131
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 113,
+        "targetStock": 131
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 117,
+        "targetStock": 131
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 121,
+        "targetStock": 131
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 125,
+        "targetStock": 131
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 121,
+        "targetStock": 131
+      }
+    ],
+    "weeklySales": [
+      66,
+      90,
+      90,
+      90,
+      78,
+      84,
+      84,
+      84,
+      84,
+      78,
+      84,
+      96
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-043",
+    "name": "中古トレカ・天空の竜",
+    "code": "U-043",
+    "jan": "4900000000131",
+    "department": "trading-card",
+    "condition": "used",
+    "price": 6900,
+    "leadTimeDays": 7,
+    "safetyStock": 76.96068427368873,
+    "targetStock": 451.1792993212863,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 978,
+    "monthlySales": [
+      497,
+      518,
+      483,
+      532,
+      490,
+      511,
+      546,
+      476,
+      504,
+      525,
+      483,
+      483
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 16.56986301369863,
+    "sellThroughRate": 0.860802732707088,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 138,
+        "targetStock": 148
+      },
+      {
+        "storeId": "S-002",
+        "onHand": 130,
+        "targetStock": 148
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 134,
+        "targetStock": 148
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 138,
+        "targetStock": 148
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 142,
+        "targetStock": 148
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 146,
+        "targetStock": 148
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 150,
+        "targetStock": 148
+      }
+    ],
+    "weeklySales": [
+      105,
+      119,
+      119,
+      119,
+      112,
+      112,
+      112,
+      112,
+      112,
+      112,
+      112,
+      126
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-044",
+    "name": "ホビー模型・森林鉄道",
+    "code": "C-044",
+    "jan": "4900000000132",
+    "department": "hobby",
+    "condition": "new",
+    "price": 4500,
+    "leadTimeDays": 7,
+    "safetyStock": 9.069228755577523,
+    "targetStock": 39.35002538595688,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 56,
+    "monthlySales": [
+      40,
+      46,
+      36,
+      50,
+      38,
+      44,
+      54,
+      34,
+      42,
+      48,
+      36,
+      36
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 1.3808219178082193,
+    "sellThroughRate": 0.9,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 22,
+        "targetStock": 44
+      },
+      {
+        "storeId": "S-002",
+        "onHand": 34,
+        "targetStock": 44
+      }
+    ],
+    "weeklySales": [
+      8,
+      14,
+      14,
+      8,
+      6,
+      14,
+      8,
+      6,
+      6,
+      12,
+      12,
+      6
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-045",
+    "name": "雑誌・手仕事の記録",
+    "code": "C-045",
+    "jan": "4900000000139",
+    "department": "magazine",
+    "condition": "new",
+    "price": 900,
+    "leadTimeDays": 7,
+    "safetyStock": 30.364954940474913,
+    "targetStock": 148.2563357735898,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 298,
+    "monthlySales": [
+      156,
+      174,
+      144,
+      186,
+      150,
+      168,
+      198,
+      138,
+      162,
+      180,
+      144,
+      144
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 5.326027397260274,
+    "sellThroughRate": 0.8670829616413916,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 39,
+        "targetStock": 61
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 43,
+        "targetStock": 61
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 51,
+        "targetStock": 61
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 51,
+        "targetStock": 61
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 55,
+        "targetStock": 61
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 59,
+        "targetStock": 61
+      }
+    ],
+    "weeklySales": [
+      24,
+      42,
+      42,
+      42,
+      36,
+      42,
+      42,
+      36,
+      18,
+      36,
+      42,
+      48
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-046",
+    "name": "CD アルバム・遠い日の音",
+    "code": "C-046",
+    "jan": "4900000000133",
+    "department": "cd",
+    "condition": "new",
+    "price": 2300,
+    "leadTimeDays": 7,
+    "safetyStock": 6.0466516954666805,
+    "targetStock": 32.457462903146684,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 68,
+    "monthlySales": [
+      35,
+      38,
+      33,
+      40,
+      34,
+      37,
+      42,
+      32,
+      36,
+      39,
+      33,
+      33
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 1.1835616438356165,
+    "sellThroughRate": 0.864,
+    "stockByStore": [
+      {
+        "storeId": "S-003",
+        "onHand": 68,
+        "targetStock": 78
+      }
+    ],
+    "weeklySales": [
+      8,
+      9,
+      9,
+      8,
+      8,
+      8,
+      8,
+      8,
+      7,
+      8,
+      8,
+      8
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-047",
+    "name": "ガシャポン景品・街角の動物",
+    "code": "C-047",
+    "jan": "4900000000134",
+    "department": "gashapon",
+    "condition": "new",
+    "price": 700,
+    "leadTimeDays": 7,
+    "safetyStock": 14.36154129108726,
+    "targetStock": 80.70765917743566,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 162,
+    "monthlySales": [
+      88,
+      94,
+      84,
+      98,
+      86,
+      92,
+      102,
+      82,
+      90,
+      96,
+      84,
+      84
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 2.958904109589041,
+    "sellThroughRate": 0.8695652173913043,
+    "stockByStore": [
+      {
+        "storeId": "S-005",
+        "onHand": 85,
+        "targetStock": 95
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 77,
+        "targetStock": 95
+      }
+    ],
+    "weeklySales": [
+      20,
+      24,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      18,
+      20,
+      20,
+      22
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-048",
+    "name": "中古ゲーム機・新時代の遊技",
+    "code": "U-048",
+    "jan": "4900000000135",
+    "department": "game",
+    "condition": "used",
+    "price": 8400,
+    "leadTimeDays": 7,
+    "safetyStock": 59.80124479335673,
+    "targetStock": 344.607917560531,
+    "netTrendTerm": null,
+    "tradeTerm": null,
+    "returnDeadline": null,
+    "marketPrice": null,
+    "marketSource": null,
+    "marketDate": null,
+    "stock": 706,
+    "monthlySales": [
+      378,
+      399,
+      364,
+      413,
+      371,
+      392,
+      427,
+      357,
+      385,
+      406,
+      364,
+      364
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 12.657534246575343,
+    "sellThroughRate": 0.8674427337589186,
+    "stockByStore": [
+      {
+        "storeId": "S-001",
+        "onHand": 90,
+        "targetStock": 112
+      },
+      {
+        "storeId": "S-002",
+        "onHand": 94,
+        "targetStock": 112
+      },
+      {
+        "storeId": "S-003",
+        "onHand": 98,
+        "targetStock": 112
+      },
+      {
+        "storeId": "S-004",
+        "onHand": 102,
+        "targetStock": 112
+      },
+      {
+        "storeId": "S-005",
+        "onHand": 106,
+        "targetStock": 112
+      },
+      {
+        "storeId": "S-006",
+        "onHand": 102,
+        "targetStock": 112
+      },
+      {
+        "storeId": "S-007",
+        "onHand": 114,
+        "targetStock": 112
+      }
+    ],
+    "weeklySales": [
+      70,
+      98,
+      98,
+      98,
+      70,
+      98,
+      98,
+      77,
+      70,
+      91,
+      98,
+      91
+    ],
+    "weeklySalesStartDates": [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14"
+    ],
+    "unitCost": null
+  },
+  {
+    "id": "P-ZZ2",
+    "name": "追加商品2",
+    "code": "C-ZZ2",
+    "jan": "0000000000002",
+    "department": "本・コミック",
+    "condition": "new",
+    "price": 1000,
+    "leadTimeDays": 7,
+    "safetyStock": 0,
+    "targetStock": 0,
+    "netTrendTerm": null,
+    "tradeTerm": "新刊委託",
+    "returnDeadline": "2026-12-25",
+    "marketPrice": 900,
+    "marketSource": "テスト",
+    "marketDate": "2026-12-01",
+    "stock": 0,
+    "monthlySales": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 0,
+    "sellThroughRate": null,
+    "stockByStore": [],
+    "unitCost": null
+  },
+  {
+    "id": "P-ZZ1",
+    "name": "追加商品1",
+    "code": "C-ZZ1",
+    "jan": "0000000000001",
+    "department": "本・コミック",
+    "condition": "new",
+    "price": 1100,
+    "leadTimeDays": 7,
+    "safetyStock": 0,
+    "targetStock": 0,
+    "netTrendTerm": null,
+    "tradeTerm": "新刊委託",
+    "returnDeadline": "2026-12-25",
+    "marketPrice": 950,
+    "marketSource": "テスト",
+    "marketDate": "2026-12-01",
+    "stock": 0,
+    "monthlySales": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "salesMonths": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06",
+      "2026-07",
+      "2026-08",
+      "2026-09",
+      "2026-10",
+      "2026-11",
+      "2026-12"
+    ],
+    "averageDailySales": 0,
+    "sellThroughRate": null,
+    "stockByStore": [],
+    "unitCost": null
+  }
+]

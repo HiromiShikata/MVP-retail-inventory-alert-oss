@@ -1,4 +1,5 @@
 import { env } from "cloudflare:test";
+import { D1Deps } from "../adapter/d1";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { handleApi } from "../adapter/http/router";
 import { createDeps } from "../composition";
@@ -49,11 +50,7 @@ const seed = async (tenantId: string, storeIds: string[], productIds: string[]) 
 };
 
 const seedSales = async (tenantId: string, storeId: string, productId: string, sales: [string, number][]) => {
-  await database.batch(sales.flatMap(([soldOn, quantity]) => [
-    database.prepare("INSERT INTO sales_daily(store_id,product_id,sold_on,quantity,tenant_id) VALUES(?,?,?,?,?)").bind(storeId, productId, soldOn, quantity, tenantId),
-    database.prepare("INSERT INTO sales_daily_weekday(store_id,product_id,sold_on,quantity,tenant_id) VALUES(?,?,?,?,?)").bind(storeId, productId, soldOn, quantity, tenantId),
-  ]));
-  await database.prepare("INSERT INTO sales_product_year SELECT product_id,substr(sold_on,1,4),tenant_id,SUM(quantity),json_group_array(json_object('storeId',store_id,'productId',product_id,'soldOn',sold_on,'quantity',quantity) ORDER BY rowid) FROM sales_daily_weekday WHERE tenant_id=? AND product_id=? GROUP BY product_id,substr(sold_on,1,4),tenant_id").bind(tenantId, productId).run();
+  for (const [soldOn, quantity] of sales) await new D1Deps(database, tenantId).sales.upsert({ storeId, productId, soldOn, quantity });
 };
 
 const recomputeAlertsThroughStockImport = async (tenantId: string, storeId: string) => {
@@ -195,7 +192,8 @@ describe("D1 alert stockout and import behavior", () => {
     const tenantId = "T-SECOND-BREAKDOWN";
     await seed(tenantId, ["S-SECOND-BREAKDOWN"], ["P-SECOND-BREAKDOWN"]);
     await database.prepare("INSERT INTO stock_snapshots(store_id,product_id,on_hand,in_transit,on_order,as_of,tenant_id) VALUES(?,?,?,?,?,?,?)").bind("S-SECOND-BREAKDOWN", "P-SECOND-BREAKDOWN", 3, 4, 2, "2026-12-25", tenantId).run();
-    await seedSales(tenantId, "S-SECOND-BREAKDOWN", "P-SECOND-BREAKDOWN", [["2026-12-20", 100]]);
+    await database.prepare("UPDATE products SET target_stock=100 WHERE tenant_id=? AND id=?").bind(tenantId, "P-SECOND-BREAKDOWN").run();
+    await seedSales(tenantId, "S-SECOND-BREAKDOWN", "P-SECOND-BREAKDOWN", [["2026-12-20", 10000]]);
     const deps = createDeps({ DB: database, ASSETS: { fetch: async () => new Response() } }, tenantId);
     for (const [date, quantity] of [["2026-12-23", 2], ["2026-12-24", 1]])
       await handleApi(request("/api/imports", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ kind: "stocktake", csv: `JAN,店舗,実在庫数,棚卸日\n4900000000001,S-SECOND-BREAKDOWN,${quantity},${date}`, mapping: { jan: "JAN", store: "店舗", countedQuantity: "実在庫数", countedOn: "棚卸日" } }) }), deps);
@@ -219,18 +217,23 @@ describe("D1 alert stockout and import behavior", () => {
     await seed(salesStockoutTenant, ["S-SECOND-DEMAND-SALE-OUT"], ["P-SECOND-DEMAND-SALE-OUT"]);
     await seed(monthlyBaseTenant, ["S-SECOND-DEMAND-MONTH-BASE"], ["P-SECOND-DEMAND-MONTH-BASE"]);
     await seed(monthlyStockoutTenant, ["S-SECOND-DEMAND-MONTH-OUT"], ["P-SECOND-DEMAND-MONTH-OUT"]);
+    for (const tenantId of [baselineTenant, stockoutTenant, salesBaseTenant, salesStockoutTenant, monthlyBaseTenant, monthlyStockoutTenant])
+      await database.prepare("UPDATE products SET target_stock=100 WHERE tenant_id=?").bind(tenantId).run();
     for (const [tenantId, suffix] of [[baselineTenant, "BASE"], [stockoutTenant, "OUT"], [salesBaseTenant, "SALE-BASE"], [salesStockoutTenant, "SALE-OUT"], [monthlyBaseTenant, "MONTH-BASE"], [monthlyStockoutTenant, "MONTH-OUT"]]) {
       await database.prepare("INSERT INTO stock_snapshots(store_id,product_id,on_hand,in_transit,on_order,as_of,tenant_id) VALUES(?,?,?,?,?,?,?)").bind(`S-SECOND-DEMAND-${suffix}`, `P-SECOND-DEMAND-${suffix}`, 0, 0, 0, "2026-12-25", tenantId).run();
     }
     await database.prepare("INSERT INTO stock_daily(tenant_id,store_id,product_id,stock_date,on_hand) VALUES(?,?,?,?,?)").bind(stockoutTenant, "S-SECOND-DEMAND-OUT", "P-SECOND-DEMAND-OUT", "2026-12-02", 0).run();
     await database.prepare("INSERT INTO stock_daily(tenant_id,store_id,product_id,stock_date,on_hand) VALUES(?,?,?,?,?)").bind(salesStockoutTenant, "S-SECOND-DEMAND-SALE-OUT", "P-SECOND-DEMAND-SALE-OUT", "2026-12-02", 0).run();
     await database.prepare("INSERT INTO stock_daily(tenant_id,store_id,product_id,stock_date,on_hand) VALUES(?,?,?,?,?)").bind(monthlyStockoutTenant, "S-SECOND-DEMAND-MONTH-OUT", "P-SECOND-DEMAND-MONTH-OUT", "2026-12-02", 0).run();
-    await seedSales(baselineTenant, "S-SECOND-DEMAND-BASE", "P-SECOND-DEMAND-BASE", [["2026-12-01", 10], ["2026-12-03", 10]]);
-    await seedSales(stockoutTenant, "S-SECOND-DEMAND-OUT", "P-SECOND-DEMAND-OUT", [["2026-12-01", 10], ["2026-12-03", 10]]);
-    await seedSales(salesBaseTenant, "S-SECOND-DEMAND-SALE-BASE", "P-SECOND-DEMAND-SALE-BASE", [["2026-12-01", 10], ["2026-12-02", 10], ["2026-12-03", 10]]);
-    await seedSales(salesStockoutTenant, "S-SECOND-DEMAND-SALE-OUT", "P-SECOND-DEMAND-SALE-OUT", [["2026-12-01", 10], ["2026-12-02", 10], ["2026-12-03", 10]]);
-    await seedSales(monthlyBaseTenant, "S-SECOND-DEMAND-MONTH-BASE", "P-SECOND-DEMAND-MONTH-BASE", [["2026-11-01", 10], ["2026-12-01", 10]]);
-    await seedSales(monthlyStockoutTenant, "S-SECOND-DEMAND-MONTH-OUT", "P-SECOND-DEMAND-MONTH-OUT", [["2026-11-01", 10], ["2026-12-01", 10]]);
+    await seedSales(baselineTenant, "S-SECOND-DEMAND-BASE", "P-SECOND-DEMAND-BASE", [["2026-12-01", 10000], ["2026-12-03", 10000]]);
+    await seedSales(stockoutTenant, "S-SECOND-DEMAND-OUT", "P-SECOND-DEMAND-OUT", [["2026-12-01", 20000], ["2026-12-03", 20000]]);
+    await seedSales(salesBaseTenant, "S-SECOND-DEMAND-SALE-BASE", "P-SECOND-DEMAND-SALE-BASE", [["2026-12-01", 10000], ["2026-12-02", 10000], ["2026-12-03", 10000]]);
+    await seedSales(salesStockoutTenant, "S-SECOND-DEMAND-SALE-OUT", "P-SECOND-DEMAND-SALE-OUT", [["2026-12-01", 10000], ["2026-12-02", 10000], ["2026-12-03", 10000]]);
+    await seedSales(monthlyBaseTenant, "S-SECOND-DEMAND-MONTH-BASE", "P-SECOND-DEMAND-MONTH-BASE", [["2026-11-01", 10000], ["2026-12-01", 10000]]);
+    await seedSales(monthlyStockoutTenant, "S-SECOND-DEMAND-MONTH-OUT", "P-SECOND-DEMAND-MONTH-OUT", [["2026-11-01", 10000], ["2026-12-01", 10000]]);
+    await database.batch([
+      database.prepare("DELETE FROM sales_daily_imports WHERE tenant_id IN (?,?)").bind(monthlyBaseTenant, monthlyStockoutTenant),
+    ]);
     await recomputeAlertsThroughStockImport(baselineTenant, "S-SECOND-DEMAND-BASE");
     await recomputeAlertsThroughStockImport(stockoutTenant, "S-SECOND-DEMAND-OUT");
     await recomputeAlertsThroughStockImport(salesBaseTenant, "S-SECOND-DEMAND-SALE-BASE");

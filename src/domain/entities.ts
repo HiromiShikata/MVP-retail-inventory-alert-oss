@@ -25,8 +25,15 @@ export type Product = {
   leadTimeDays?: number;
   storeInventory?: StoreInventory[];
   netTrendTerm?: string | null;
+  recent4WeeksSales?: number;
+  previous4WeeksSales?: number;
+  recentWeeklySales?: number[];
 };
 export type NetTrendView = { state: "noValues"; term: string } | { state: "ok"; term: string; weeks: { weekStart: string; views: number }[] | null; posts: { weekStart: string; count: number; capped: boolean }[]; changeRatePercent: number | null };
+export type GoogleTrendView = { state: "noTerm" } | { state: "notFetched"; term: string } | { state: "noData"; term: string } | { state: "ok"; term: string; fetchedAt: string; weeks: { weekStart: string; value: number }[] };
+export type DemandCorrectionView = { state: "noData" } | { state: "ok"; factor: number };
+export type ProductDemandForecastView = { trend: GoogleTrendView; forecast: { annualDaily: number | null; regularDaily: number | null; saleWeeksUnpriced?: boolean; correction: DemandCorrectionView; correctedDaily: number | null } };
+export type AlertView = { recent4WeeksSales: number; previous4WeeksSales: number };
 export type StoreInventory = { storeId: string; stock: number; dailySales: number; inTransit: number; onOrder: number; targetStock: number };
 export type Store = { id: string; name: string; departments: Department[] };
 export type InventoryAlert = { id: string; kind: AlertKind; productId: string; storeId: string; status: "未対応" | "対応中" | "対応済み"; createdAt?: string };

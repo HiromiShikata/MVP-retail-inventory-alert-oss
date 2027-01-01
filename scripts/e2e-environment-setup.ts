@@ -5,6 +5,8 @@ import { webcrypto } from "node:crypto";
 import { promisify } from "node:util";
 import { createServer } from "node:net";
 import type { TestProject } from "vitest/node";
+import { readFile } from "node:fs/promises";
+import { googleTrendsCsvSql } from "./google-trends-csv-to-sql";
 
 const run = promisify(execFile);
 const logTiming = (label: string, operationStartedAt: number, globalSetupStartedAt: number) => {
@@ -67,12 +69,16 @@ const seed = async (persistTo: string) => {
       ];
     }),
   ].join(" ");
-  await run("npx", ["wrangler", "d1", "execute", "DB", "--local", "--persist-to", persistTo, "--command", sql]);
+  const demandForecastUser = `INSERT INTO users (id, display_name, password_hash, role_id, tenant_id) VALUES ('fictional-demand-owner', 'Fictional Demand Owner', ${quote(hash)}, 'owner', 'T-SAMPLE') ON CONFLICT(id) DO UPDATE SET password_hash=${quote(hash)}, disabled_at=NULL, role_id='owner', tenant_id='T-SAMPLE';`;
+  const trendCsv = await readFile(new URL("../data/google-trends/e2e-manga-sample.csv", import.meta.url), "utf8");
+  const trendSql = googleTrendsCsvSql([{ csvText: trendCsv, fetchedAt: "2026-12-31T00:00:00.000Z" }]);
+  const seedSql = `${sql} ${demandForecastUser} ${trendSql}`;
+  await run("npx", ["wrangler", "d1", "execute", "DB", "--local", "--persist-to", persistTo, "--command", seedSql]);
 };
 
-const startWorker = async (saasEnabled: boolean, persistTo: string, globalSetupStartedAt: number) => {
+const startWorker = async (saasEnabled: boolean, demandForecastEnabled: boolean, persistTo: string, globalSetupStartedAt: number) => {
   const port = await freePort();
-  const workerProcess = spawn("npx", ["wrangler", "dev", "--local", "--persist-to", persistTo, "--var", `SAAS_ENABLED:${String(saasEnabled)}`, "--port", String(port)], { detached: true, stdio: "ignore" });
+  const workerProcess = spawn("npx", ["wrangler", "dev", "--local", "--persist-to", persistTo, "--var", `SAAS_ENABLED:${String(saasEnabled)}`, "--var", `DEMAND_FORECAST_ENABLED:${String(demandForecastEnabled)}`, "--port", String(port)], { detached: true, stdio: "ignore" });
   await timeOperation(`worker start SAAS_ENABLED:${String(saasEnabled)}`, () => expectWorker(port), globalSetupStartedAt);
   return { connection: { port }, process: workerProcess, persistTo };
 };
@@ -104,19 +110,18 @@ const stopWorker = async (workerProcess: ChildProcess) => {
 export default async ({ provide }: TestProject) => {
   const globalSetupStartedAt = performance.now();
   await timeOperation("vite build", () => run("npx", ["vite", "build"]), globalSetupStartedAt);
-  const persistTos = [
-    mkdtempSync(`${tmpdir()}/retail-inventory-alert-e2e-`),
-    mkdtempSync(`${tmpdir()}/retail-inventory-alert-e2e-`),
-  ];
+  const persistTos = Array.from({ length: 3 }, () => mkdtempSync(`${tmpdir()}/retail-inventory-alert-e2e-`));
   await timeOperation("migrations", () => run("npx", ["wrangler", "d1", "migrations", "apply", "DB", "--local", "--persist-to", persistTos[0]]), globalSetupStartedAt);
   await timeOperation("seed", () => seed(persistTos[0]), globalSetupStartedAt);
-  cpSync(persistTos[0], persistTos[1], { recursive: true });
+  persistTos.slice(1).forEach((persistTo) => cpSync(persistTos[0], persistTo, { recursive: true }));
   const startedWorkers = [
-    await startWorker(true, persistTos[0], globalSetupStartedAt),
-    await startWorker(false, persistTos[1], globalSetupStartedAt),
+    await startWorker(true, false, persistTos[0], globalSetupStartedAt),
+    await startWorker(false, false, persistTos[1], globalSetupStartedAt),
+    await startWorker(true, true, persistTos[2], globalSetupStartedAt),
   ];
   provide("saasOnWorker", startedWorkers[0].connection);
   provide("saasOffWorker", startedWorkers[1].connection);
+  provide("demandForecastOnWorker", startedWorkers[2].connection);
   return async () => {
     await Promise.all(startedWorkers.map(({ process: workerProcess }) => stopWorker(workerProcess)));
     persistTos.forEach((persistTo) => rmSync(persistTo, { recursive: true, force: true }));

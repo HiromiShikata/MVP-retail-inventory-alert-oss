@@ -11,7 +11,7 @@ const tenantId = "T-SAMPLE";
 const request = (path: string) => new Request(`https://test.local${path}`);
 
 const applyMigrations = async (database: D1Database) => {
-  for (const sql of Object.entries(migrations).sort(([left], [right]) => left.localeCompare(right)).map(([, value]) => value)) {
+  for (const sql of [...Object.entries(migrations).sort(([left], [right]) => left.localeCompare(right)).map(([, value]) => value)]) {
     const statements = sql.split(";").map(value => value.trim()).filter(Boolean);
     for (let index = 0; index < statements.length; index += 50) {
       await database.batch(statements.slice(index, index + 50).map(statement => database.prepare(statement)));
@@ -25,20 +25,11 @@ const normalize = (value: unknown) => {
   text = text.replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/gi, () => `UUID-${index++}`);
   return JSON.parse(text) as unknown;
 };
-const addNetTrendTerms = (value: unknown): unknown => {
-  if (Array.isArray(value)) return value.map(addNetTrendTerms);
-  if (!value || typeof value !== "object") return value;
-  const record = value as Record<string, unknown>;
-  const normalized = Object.fromEntries(Object.entries(record).map(([key, entry]) => [key, addNetTrendTerms(entry)]));
-  if (typeof record.id === "string" && typeof record.name === "string" && "department" in record && "condition" in record) {
-    normalized.netTrendTerm = record.name.includes("PS5") ? "PlayStation 5" : null;
-  }
-  return normalized;
-};
 const endpointKey = (path: string) => path.replaceAll("/", "_").replace(/^_/, "");
 
 describe("row order of list responses", () => {
   const database = env.DB;
+  const workerEnv = { DB: database, ASSETS: { fetch: async () => new Response() }, DEMAND_FORECAST_ENABLED: "true" };
 
   beforeAll(async () => {
     await applyMigrations(database);
@@ -57,7 +48,7 @@ describe("row order of list responses", () => {
 
   const invoke = async (path: string, clock: string) => {
     vi.setSystemTime(new Date(clock));
-    const response = await (await import("../adapter/http/router")).handleApi(request(path), createDeps({ DB: database, ASSETS: { fetch: async () => new Response() } }, tenantId));
+    const response = await (await import("../adapter/http/router")).handleApi(request(path), createDeps(workerEnv, tenantId), undefined, undefined, undefined, true);
     const body = await response.json();
     expect(response.status).toBe(200);
     return normalize(body);
@@ -75,7 +66,7 @@ describe("row order of list responses", () => {
       const actual = await invoke(path, clock);
       const fixture = Object.entries(fixtures).find(([name]) => basename(name, ".json") === endpointKey(path));
       expect(fixture).toBeDefined();
-      expect(actual).toEqual(addNetTrendTerms(JSON.parse(fixture![1])));
+      expect(actual).toEqual(JSON.parse(fixture![1]));
     }
   });
 });

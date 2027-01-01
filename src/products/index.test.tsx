@@ -22,6 +22,15 @@ vi.mock("../api/client", () => ({
   api: {
     me: apiMeMock,
     updateNetTrendTerm: vi.fn(),
+    demandForecast: vi.fn().mockResolvedValue({
+      trend: { state: "noTerm" },
+      forecast: {
+        annualDaily: null,
+        regularDaily: null,
+        correction: { state: "noData" },
+        correctedDaily: null,
+      },
+    }),
   },
 }));
 vi.mock("./adapter/presentation", () => ({

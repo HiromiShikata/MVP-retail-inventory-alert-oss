@@ -128,6 +128,7 @@ describe("worker request handler", () => {
       displayName: "担当者",
       timePointEnabled: false,
       importPurchaseEnabled: false,
+      demandForecastEnabled: false,
     });
   });
 

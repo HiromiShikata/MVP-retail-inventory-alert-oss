@@ -87,10 +87,12 @@ describe("sales read budgets", () => {
     await database.prepare(buildUserUpsertSql("sales-read-budget-user", "Sales read budget", await hashPassword("sales-read-budget-password"), "scoped-admin", tenantId, ["OU-S-001"])).run();
     await database.prepare(buildUserUpsertSql("weekly-sales-tenant-admin", "Weekly sales tenant admin", await hashPassword("weekly-sales-tenant-admin-password"), "owner", tenantId, ["OU-T-SAMPLE"])).run();
     await database.prepare(buildUserUpsertSql("weekly-sales-single-store", "Weekly sales single store", await hashPassword("weekly-sales-single-store-password"), "scoped-admin", tenantId, ["OU-S-001"])).run();
-    const login = await worker.fetch(request("/api/auth/login", { method: "POST", body: JSON.stringify({ userId: "sales-read-budget-user", password: "sales-read-budget-password" }), headers: { "content-type": "application/json" } }), { ...env, DB: database, ASSETS: { fetch: async () => new Response() } });
+    const allowLogin = { limit: async () => ({ success: true }) };
+    const testEnv = { ...env, DB: database, ASSETS: { fetch: async () => new Response() }, LOGIN_IP_USER_LIMITER: allowLogin, LOGIN_IP_LIMITER: allowLogin };
+    const login = await worker.fetch(request("/api/auth/login", { method: "POST", body: JSON.stringify({ userId: "sales-read-budget-user", password: "sales-read-budget-password" }), headers: { "content-type": "application/json" } }), testEnv);
     cookie = login.headers.get("set-cookie")!.split(";")[0];
     const loginAs = async (userId: string, password: string) => {
-      const response = await worker.fetch(request("/api/auth/login", { method: "POST", body: JSON.stringify({ userId, password }), headers: { "content-type": "application/json" } }), { ...env, DB: database, ASSETS: { fetch: async () => new Response() } });
+      const response = await worker.fetch(request("/api/auth/login", { method: "POST", body: JSON.stringify({ userId, password }), headers: { "content-type": "application/json" } }), testEnv);
       return response.headers.get("set-cookie")!.split(";")[0];
     };
     tenantAdminCookie = await loginAs("weekly-sales-tenant-admin", "weekly-sales-tenant-admin-password");

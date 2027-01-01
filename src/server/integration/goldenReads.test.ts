@@ -14,7 +14,7 @@ const tenantId = "T-SAMPLE";
 const request = (path: string, init?: RequestInit) => new Request(`https://test.local${path}`, init);
 
 const applyMigrations = async (database: D1Database) => {
-  for (const sql of Object.entries(migrations).sort(([left], [right]) => left.localeCompare(right)).map(([, value]) => value)) {
+  for (const sql of [...Object.entries(migrations).sort(([left], [right]) => left.localeCompare(right)).map(([, value]) => value)]) {
     const statements = sql.split(";").map(value => value.trim()).filter(Boolean);
     for (let index = 0; index < statements.length; index += 50) {
       await database.batch(statements.slice(index, index + 50).map(statement => database.prepare(statement)));
@@ -28,25 +28,17 @@ const normalize = (value: unknown) => {
   text = text.replace(/[0-9a-f]{8}-[0-9a-f-]{27,}/gi, () => `UUID-${index++}`);
   return JSON.parse(text) as unknown;
 };
-const addNetTrendTerms = (value: unknown): unknown => {
-  if (Array.isArray(value)) return value.map(addNetTrendTerms);
-  if (!value || typeof value !== "object") return value;
-  const record = value as Record<string, unknown>;
-  const normalized = Object.fromEntries(Object.entries(record).map(([key, entry]) => [key, addNetTrendTerms(entry)]));
-  if (typeof record.id === "string" && typeof record.name === "string" && "department" in record && "condition" in record) {
-    normalized.netTrendTerm = record.name.includes("PS5") ? "PlayStation 5" : null;
-  }
-  return normalized;
-};
 const endpointKey = (path: string) => path.replaceAll("/", "_").replace(/^_/, "").replaceAll("?", "_").replaceAll("=", "-");
 
 describe("golden D1 response bodies", () => {
   const database = env.DB;
+  const allowLogin = { limit: async () => ({ success: true }) };
+  const workerEnv = { DB: database, ASSETS: { fetch: async () => new Response() }, DEMAND_FORECAST_ENABLED: "true", LOGIN_IP_USER_LIMITER: allowLogin, LOGIN_IP_LIMITER: allowLogin };
   let cookie = "";
   beforeAll(async () => {
     await applyMigrations(database);
     await database.prepare(buildUserUpsertSql("golden-reads-user", "Golden reads", await hashPassword("golden-reads-password"), "scoped-admin", tenantId, ["OU-S-001"])).run();
-    const login = await worker.fetch(request("/api/auth/login", { method: "POST", body: JSON.stringify({ userId: "golden-reads-user", password: "golden-reads-password" }), headers: { "content-type": "application/json" } }), { ...env, DB: database, ASSETS: { fetch: async () => new Response() } });
+    const login = await worker.fetch(request("/api/auth/login", { method: "POST", body: JSON.stringify({ userId: "golden-reads-user", password: "golden-reads-password" }), headers: { "content-type": "application/json" } }), workerEnv);
     cookie = login.headers.get("set-cookie")!.split(";")[0];
   });
 
@@ -65,8 +57,8 @@ describe("golden D1 response bodies", () => {
     vi.setSystemTime(new Date(clock ?? clocks[path]));
     const init = path === "/api/overview" ? { headers: { cookie } } : undefined;
     const response = path === "/api/overview"
-      ? await worker.fetch(request(path, init), { ...env, DB: database, ASSETS: { fetch: async () => new Response() } })
-      : await (await import("../adapter/http/router")).handleApi(request(path), (await import("../composition")).createDeps({ ...env, DB: database, ASSETS: { fetch: async () => new Response() } }, tenantId));
+      ? await worker.fetch(request(path, init), workerEnv)
+      : await (await import("../adapter/http/router")).handleApi(request(path), (await import("../composition")).createDeps(workerEnv, tenantId), undefined, undefined, undefined, true);
     const body = await response.json();
     expect(response.status).toBe(200);
     return body;
@@ -80,7 +72,7 @@ describe("golden D1 response bodies", () => {
         fixture: "api_alerts_summary_storeId-S-002_older-sales",
         clock: "2026-12-21T12:09:00.000Z",
         setup: async () => {
-          const deps = createDeps({ ...env, DB: database, ASSETS: { fetch: async () => new Response() } }, tenantId);
+          const deps = createDeps(workerEnv, tenantId);
           await deps.sales.upsert({ storeId: "S-002", productId: "P-003", soldOn: "2024-03-01", quantity: 7 });
           const existing = await database.prepare("SELECT quantity FROM sales_daily WHERE store_id=? AND product_id=? AND sold_on=? AND tenant_id=?").bind("S-002", "P-003", "2026-11-15", tenantId).first<{ quantity: number }>();
           await deps.sales.upsert({ storeId: "S-002", productId: "P-003", soldOn: "2026-11-15", quantity: (existing?.quantity ?? 0) + 3 });
@@ -107,7 +99,7 @@ describe("golden D1 response bodies", () => {
       const actual = normalize(await invoke(path, typeof entry === "string" ? undefined : entry.clock));
       const file = Object.entries(golden).find(([name]) => basename(name, ".json") === fixture);
       expect(file).toBeDefined();
-      expect(actual).toEqual(addNetTrendTerms(JSON.parse(file![1])));
+      expect(actual).toEqual(JSON.parse(file![1]));
     }
   });
 });

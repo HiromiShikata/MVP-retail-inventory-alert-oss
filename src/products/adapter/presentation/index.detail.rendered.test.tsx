@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 const weeklySalesStartDates = ["2026-09-28", "2026-10-05", "2026-10-12", "2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30", "2026-12-07", "2026-12-14"];
 const rows = Array.from({ length: 48 }, (_, index) => ({
   id: `P-${index + 1}`, name: `商品 ${index + 1}`, jan: `JAN-${index + 1}`, code: `CODE-${index + 1}`, department: "book", condition: "new", price: 100, stock: 2, leadTimeDays: 1, safetyStock: 1, targetStock: 3,
-  monthlySales: Array.from({ length: 12 }, () => 1), salesMonths: Array.from({ length: 12 }, (_, monthIndex) => `2026-${String(monthIndex + 1).padStart(2, "0")}`), weeklySales: [3, 3, 4, 11, 0, 7, 8, 11, 10, 13, 12, 31], weeklySalesStartDates, stockByStore: [{ storeId: "S-1", onHand: 4, targetStock: 6 }, ...Array.from({ length: 11 }, (_, storeIndex) => ({ storeId: `STORE-${String(storeIndex + 2).padStart(2, "0")}`, onHand: storeIndex + 1, targetStock: 6 }))]
+  monthlySales: Array.from({ length: 12 }, () => 1), salesMonths: Array.from({ length: 12 }, (_, monthIndex) => `2026-${String(monthIndex + 1).padStart(2, "0")}`), weeklySales: [3, 3, 4, 11, 0, 7, 8, 11, 10, 13, 12, 31], weeklySalesStartDates, stockByStore: [{ storeId: "S-1", storeName: "サンプル店舗A", onHand: 4, targetStock: 6 }, ...Array.from({ length: 11 }, (_, storeIndex) => ({ storeId: `STORE-${String(storeIndex + 2).padStart(2, "0")}`, onHand: storeIndex + 1, targetStock: 6 }))]
 }));
 
 describe("products presentation in a real browser with the built stylesheet", () => {
@@ -67,7 +67,7 @@ describe("products presentation in a real browser with the built stylesheet", ()
         for (let current: Element | null = node; current; current = current.parentElement) values.push(current);
         return values;
       };
-      const stock = Array.from(document.querySelectorAll("a")).find(link => link.textContent === "S-1 · 4点");
+      const stock = Array.from(document.querySelectorAll("a")).find(link => link.textContent === "サンプル店舗A 4点" && !link.closest("button"));
       const trade = Array.from(document.querySelectorAll("p")).find(paragraph => paragraph.textContent === "取引条件 新品");
       if (!stock || !trade) return null;
       const headingRect = element.getBoundingClientRect();
@@ -144,8 +144,14 @@ describe("products presentation in a real browser with the built stylesheet", ()
   it("keeps the pressed product heading visible after delayed detail growth", async () => {
     const page = await openProducts({ width: 400, height: 800 }, true);
     await page.getByRole("button", { name: /商品 48/ }).click();
-    await page.waitForFunction(() => document.body.dataset.detailState === "short" && (document.querySelector("h3")?.closest("div.rounded-lg")?.querySelectorAll("a").length ?? 0) === 0 && document.querySelectorAll("rect").length === 0, undefined, { timeout: 3000 });
-    const shortDetailHeight = await page.getByRole("heading", { name: "商品 48" }).evaluate(element => element.closest("div.rounded-lg")?.getBoundingClientRect().height ?? 0);
+    const shortDetailHeightHandle = await page.waitForFunction(() => {
+      const heading = document.querySelector("h3");
+      const panel = heading?.closest("div.rounded-lg");
+      if (document.body.dataset.detailState !== "short" || heading?.textContent?.trim() !== "商品 商品 48" || !panel || panel.querySelectorAll("a").length !== 0 || document.querySelectorAll("rect").length !== 0) return 0;
+      return panel.getBoundingClientRect().height;
+    }, undefined, { timeout: 3000 });
+    const shortDetailHeight = await shortDetailHeightHandle.jsonValue();
+    await shortDetailHeightHandle.dispose();
     await page.waitForFunction(() => document.body.dataset.detailState === "full" && document.querySelectorAll("[role='img']").length >= 2 && (document.querySelector("h3")?.closest("div.rounded-lg")?.querySelectorAll("a").length ?? 0) >= 3, undefined, { timeout: 3000 });
     const fullDetail = await page.getByRole("heading", { name: "商品 48" }).evaluate((element, height) => {
       const panel = element.closest("div.rounded-lg");

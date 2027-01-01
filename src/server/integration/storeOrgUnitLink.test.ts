@@ -14,6 +14,7 @@ import migration13 from "../../../migrations/0013_net_trend.sql?raw";
 import migration14 from "../../../migrations/0014_sales_product_year_aggregate.sql?raw";
 import migration15 from "../../../migrations/0015_sales_read_model.sql?raw";
 import migration26 from "../../../migrations/0026_audit_log_actor.sql?raw";
+import migration32 from "../../../migrations/0032_sales_product_year_weeks.sql?raw";
 import { D1Deps } from "../adapter/d1";
 import { handleApi } from "../adapter/http/router";
 import { scopeDeps } from "../adapter/http/scopedDeps";
@@ -54,6 +55,7 @@ describe("D1 store org unit linking", () => {
     await applyMigration(migration14);
     await applyMigration(migration15);
     await applyMigration(migration26);
+    await applyMigration(migration32);
 
     await env.DB.prepare("INSERT OR IGNORE INTO tenants (id,name,created_at) VALUES ('T-SAMPLE','SAMPLE','2026-12-20')").run();
     await env.DB.prepare("INSERT OR IGNORE INTO tenants (id,name,created_at) VALUES ('T-OTHER-INTEGRATION','Other tenant','2026-12-20')").run();

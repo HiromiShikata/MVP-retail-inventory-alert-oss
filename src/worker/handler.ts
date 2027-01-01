@@ -34,6 +34,7 @@ type HandlerContext = {
   assets: { fetch: (request: Request) => Promise<Response> };
   timePointEnabled?: boolean;
   importPurchaseEnabled?: boolean;
+  demandForecastEnabled?: boolean;
   saasEnabled?: boolean;
   tenantDataExport?: TenantDataExportPort;
   now: () => Date;
@@ -170,6 +171,7 @@ const handleApiRequest = async (
         displayName: sessionUser.displayName,
         timePointEnabled,
         importPurchaseEnabled: context.importPurchaseEnabled === true,
+        demandForecastEnabled: context.demandForecastEnabled === true,
         ...(context.saasEnabled === true ? { twoFactorAvailable: true, auditLogAvailable: true } : {}),
       });
     return json({
@@ -182,6 +184,7 @@ const handleApiRequest = async (
       tenantName: tenant?.name ?? null,
       timePointEnabled,
       importPurchaseEnabled: context.importPurchaseEnabled === true,
+      demandForecastEnabled: context.demandForecastEnabled === true,
       ...(context.saasEnabled === true ? { twoFactorAvailable: true, auditLogAvailable: true } : {}),
     });
   }
@@ -225,7 +228,7 @@ const handleApiRequest = async (
     return json({ error: "Not found" }, 404);
   if (typeof context.api === "function") return context.api(request);
   if (!context.depsForTenant && context.api)
-    return handleApi(request, context.api, context.now, context.timePointEnabled === true, context.importPurchaseEnabled === true);
+    return handleApi(request, context.api, context.now, context.timePointEnabled === true, context.importPurchaseEnabled === true, context.demandForecastEnabled === true);
   try {
     const access = await resolveAccessContext(
       context.auth,
@@ -281,6 +284,7 @@ const handleApiRequest = async (
             access,
             access.orgUnits ?? (await context.auth.orgUnits?.listAll()) ?? [],
             parsedAsOf.asOf,
+            context.demandForecastEnabled === true,
           ),
           200,
         );
@@ -293,7 +297,7 @@ const handleApiRequest = async (
         200,
       );
     }
-    return handleApi(request, scoped, context.now, context.timePointEnabled === true, context.importPurchaseEnabled === true);
+    return handleApi(request, scoped, context.now, context.timePointEnabled === true, context.importPurchaseEnabled === true, context.demandForecastEnabled === true);
   } catch (error) {
     if (error instanceof ForbiddenError)
       return json({ error: "権限がありません" }, 403);
