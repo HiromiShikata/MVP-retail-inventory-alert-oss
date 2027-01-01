@@ -6,7 +6,11 @@ export type TotpEnrollment = {
   secret: string;
   enabledAt: string | null;
 };
-export type LoginChallenge = { userId: string; expiresAt: string };
+export type LoginChallenge = {
+  userId: string;
+  expiresAt: string;
+  ssoIssued?: boolean;
+};
 export interface TwoFactorRepository {
   getEnrollment(userId: string): Promise<TotpEnrollment | undefined>;
   savePendingEnrollment(userId: string, secret: string): Promise<void>;
@@ -63,6 +67,7 @@ export const issueLoginChallenge = async (
   repository: TwoFactorRepository,
   user: TotpUser,
   now: Date,
+  ssoIssued = false,
 ): Promise<LoginChallengeIssue> => {
   const enrollment = await repository.getEnrollment(user.id);
   const required =
@@ -76,6 +81,7 @@ export const issueLoginChallenge = async (
     expiresAt: new Date(
       now.getTime() + LOGIN_CHALLENGE_LIFETIME_SECONDS * 1000,
     ).toISOString(),
+    ssoIssued,
   });
   if (enrollment?.enabledAt) return { kind: "verify", challengeToken };
   const secret = createTotpSecret();

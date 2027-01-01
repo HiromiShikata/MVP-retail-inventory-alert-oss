@@ -155,7 +155,10 @@ export const handleTwoFactorChallenge = async (
     new Date(challenge.expiresAt).getTime() <= context.now().getTime()
   )
     return json({ error: "ログインをやり直してください" }, 410);
-  if (await isSsoRequiredForUser(context.sso, user, context.saasEnabled))
+  if (
+    !challenge.ssoIssued &&
+    (await isSsoRequiredForUser(context.sso, user, context.saasEnabled))
+  )
     return json({ error: SSO_REQUIRED_ERROR }, 403);
   const pending = path.endsWith("/enroll");
   const result = await verifyLoginChallenge(

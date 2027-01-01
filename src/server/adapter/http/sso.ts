@@ -14,6 +14,7 @@ import type { AuthDeps, Deps, User } from "../../usecases/ports";
 import type { OidcClient, SsoRepository } from "../../usecases/sso";
 import type { SecretCipher } from "../../usecases/sso";
 import type { AuthRateLimits } from "./rateLimit";
+import { issueLoginChallenge } from "../../usecases/twoFactor";
 const json = (value: unknown, status = 200) =>
   new Response(JSON.stringify(value), {
     status,
@@ -37,7 +38,9 @@ export type SsoHttpContext = {
   saasEnabled?: boolean;
   sessionUser: User | null;
   loginSession: (user: User) => Promise<Response>;
-  depsForTenant?: (tenantId: string) => Pick<Deps, "actions">;
+  depsForTenant?: (tenantId: string) =>
+    | Pick<Deps, "actions">
+    | { actions: { append: (...values: unknown[]) => Promise<unknown> } };
   secretCipher?: SecretCipher | null;
   ssoAllowLoopbackIssuer?: boolean;
   reportError?: (error: unknown) => void;
@@ -112,6 +115,44 @@ export const handleSsoRequest = async (
       redirectUri: `${url.origin}/api/sso/callback`,
     });
     if (result.kind === "ok") {
+      let challenge;
+      try {
+        if (!context.auth.twoFactor)
+          throw new Error("two-factor repository unavailable");
+        challenge = await issueLoginChallenge(
+          context.auth.twoFactor,
+          result.user,
+          context.now(),
+          true,
+        );
+      } catch (error) {
+        context.reportError?.(error);
+        return new Response(null, {
+          status: 302,
+          headers: {
+            location: "/?ssoError=two-factor",
+            "set-cookie": expiredStateCookie,
+          },
+        });
+      }
+      if (challenge.kind !== "not-required") {
+        const challengeBody =
+          challenge.kind === "verify"
+            ? { twoFactor: "verify", challengeToken: challenge.challengeToken }
+            : {
+                twoFactor: "enroll",
+                challengeToken: challenge.challengeToken,
+                secret: challenge.secret,
+                otpauthUri: challenge.otpauthUri,
+              };
+        return new Response(null, {
+          status: 302,
+          headers: {
+            location: `/#ssoTwoFactor=${encodeURIComponent(JSON.stringify(challengeBody))}`,
+            "set-cookie": expiredStateCookie,
+          },
+        });
+      }
       const response = await context.loginSession(result.user);
       const headers = new Headers(response.headers);
       headers.set("location", "/");

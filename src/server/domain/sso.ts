@@ -88,6 +88,10 @@ export const pkceChallengeS256 = async (verifier: string): Promise<string> =>
       await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)),
     ),
   );
+const isSingleDirectoryEntraIssuer = (issuer: string): boolean =>
+  /^https:\/\/login\.microsoftonline\.com\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/v2\.0$/i.test(
+    issuer,
+  );
 export const validateIdTokenClaims = (
   claims: Record<string, unknown>,
   expected: {
@@ -124,7 +128,10 @@ export const validateIdTokenClaims = (
   if (claims.nonce !== expected.nonce) return { ok: false, reason: "nonce" };
   if (typeof claims.email !== "string" || !claims.email.trim())
     return { ok: false, reason: "email" };
-  if (claims.email_verified !== true)
+  if (
+    claims.email_verified !== true &&
+    !(claims.email_verified === undefined && isSingleDirectoryEntraIssuer(expected.issuer))
+  )
     return { ok: false, reason: "email-not-verified" };
   return { ok: true, email: normalizeEmail(claims.email) };
 };

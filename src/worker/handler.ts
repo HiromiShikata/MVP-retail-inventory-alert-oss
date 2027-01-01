@@ -39,7 +39,9 @@ type ApiHandler = (request: Request) => Promise<Response>;
 type HandlerContext = {
   auth: AuthDeps;
   api?: Deps | ApiHandler;
-  depsForTenant?: (tenantId: string) => Deps;
+  depsForTenant?: (tenantId: string) =>
+    | Deps
+    | { actions: { append: (...values: unknown[]) => Promise<unknown> } };
   assets: { fetch: (request: Request) => Promise<Response> };
   timePointEnabled?: boolean;
   importPurchaseEnabled?: boolean;
@@ -94,7 +96,12 @@ const sessionCookie = (token: string, maxAge: number): string =>
 const loginSessionToken = async (context: HandlerContext, user: NonNullable<Awaited<ReturnType<AuthDeps["users"]["get"]>>>) => {
   const token = createSessionToken();
   await context.auth.sessions.create(await hashSessionToken(token), { userId: user.id, expiresAt: new Date(context.now().getTime() + SESSION_LIFETIME_SECONDS * 1000).toISOString() });
-  if (context.saasEnabled === true) await context.auth.actions?.append("login", user.id, null, null, { tenantId: user.tenantId ?? null, userId: user.id, name: user.displayName });
+  if (context.saasEnabled === true) {
+    const actions = user.tenantId && context.depsForTenant
+      ? context.depsForTenant(user.tenantId).actions
+      : context.auth.actions;
+    await actions?.append("login", user.id, null, null, { tenantId: user.tenantId ?? null, userId: user.id, name: user.displayName });
+  }
   return token;
 };
 const loginSession = async (context: HandlerContext, user: NonNullable<Awaited<ReturnType<AuthDeps["users"]["get"]>>>) => {
@@ -285,7 +292,7 @@ const handleApiRequest = async (
     if (request.method === "GET" && path === "/api/audit-logs") {
       const query = new URL(request.url).searchParams;
       return json(
-        await listAuditLogs(access, context.depsForTenant!(access.tenantId), {
+        await listAuditLogs(access, context.depsForTenant!(access.tenantId) as Deps, {
           kind: query.get("kind") ?? undefined,
           actorUserId: query.get("actorUserId") ?? undefined,
           target: query.get("target") ?? undefined,
@@ -304,7 +311,7 @@ const handleApiRequest = async (
             (access.user.roleId === "owner" || access.visibleNodeIds.has(unit.id)),
         ),
       );
-    const deps = context.depsForTenant!(access.tenantId);
+    const deps = context.depsForTenant!(access.tenantId) as Deps;
     if (request.method === "GET" && /^\/api\/(alerts|products|dashboard|inventory)(\/|$)/.test(path))
       await rebuildPurchaseCostsFromImports(deps, new Date().toISOString());
     const scoped = scopeDeps(deps, access, context.saasEnabled === true);

@@ -123,19 +123,21 @@ export class D1TwoFactorRepository implements TwoFactorRepository {
   async createChallenge(tokenHash: string, challenge: LoginChallenge) {
     await this.db
       .prepare(
-        "INSERT INTO login_challenges(token_hash,user_id,expires_at) VALUES(?,?,?)",
+        "INSERT INTO login_challenges(token_hash,user_id,expires_at,sso_issued) VALUES(?,?,?,?)",
       )
-      .bind(tokenHash, challenge.userId, challenge.expiresAt)
+      .bind(tokenHash, challenge.userId, challenge.expiresAt, challenge.ssoIssued ? 1 : 0)
       .run();
   }
   async getChallenge(tokenHash: string) {
     const row = await this.db
       .prepare(
-        "SELECT user_id userId,expires_at expiresAt FROM login_challenges WHERE token_hash=?",
+        "SELECT user_id userId,expires_at expiresAt,sso_issued ssoIssued FROM login_challenges WHERE token_hash=?",
       )
       .bind(tokenHash)
-      .first<LoginChallenge>();
-    return row ?? undefined;
+      .first<Omit<LoginChallenge, "ssoIssued"> & { ssoIssued: number }>();
+    return row
+      ? { ...row, ssoIssued: row.ssoIssued === 1 }
+      : undefined;
   }
   async deleteChallenge(tokenHash: string) {
     const result = (await this.db

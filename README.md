@@ -16,3 +16,5 @@ Tenant Owners configure an issuer, client ID and client secret for OIDC single s
 The endpoints are `GET`, `PUT` and `DELETE /api/tenant-sso` with `x-tenant-id`, `POST /api/sso/start`, `GET /api/sso/callback`, and `GET /api/sso/status`. They exist only when `SAAS_ENABLED` is `"true"`.
 
 For local development only, `SSO_LOOPBACK_ISSUER_ALLOWED_FOR_LOCAL_DEVELOPMENT` permits loopback issuers.
+
+When two-factor authentication is required after SSO, the challenge is returned in the URL fragment `#ssoTwoFactor=...`; Microsoft Entra ID tokens without `email_verified` are accepted only for a single-directory issuer.
