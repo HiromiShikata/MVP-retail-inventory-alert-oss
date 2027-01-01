@@ -1,0 +1,39 @@
+name: measure-temporary
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  measure:
+    name: measure (${{ matrix.variant }} ${{ matrix.shard }})
+    runs-on: ubuntu-slim
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [before, after]
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 4
+      - if: ${{ matrix.variant == 'before' }}
+        run: |
+          git checkout HEAD~2 -- src/server/domain/demandPlanning.ts src/server/domain/salesTrend.ts src/server/domain/salesWindow.ts src/server/usecases/alerts.ts
+          rm src/server/domain/isoDate.ts
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1
+          cache: npm
+      - run: npm ci
+      - run: bash scripts/chromium-with-system-libraries.sh install "$HOME/.cache/chromium-system-libraries.tar"
+      - name: breakdown
+        run: npx vitest run --config vitest.e2e.config.ts e2e/zzMeasure.e2e.ts
+      - name: repeat the two checks
+        run: |
+          for i in 1 2 3 4 5; do
+            npx vitest run --config vitest.e2e.config.ts e2e/demandForecast.e2e.ts e2e/auditLogs.e2e.ts --reporter=json --outputFile="$RUNNER_TEMP/r.json" > /dev/null 2>&1 || true
+            jq -r --arg i "$i" '.testResults[] | . as $f | .assertionResults[] | "RESULT run=\($i) file=\($f.name|split("/")|last) status=\(.status) ms=\(.duration//0|floor) title=\(.title) msg=\((.failureMessages[0]//"")|gsub("\u001b\\[[0-9;]*m";"")|split("\n")|.[0:3]|join(" / ")|.[0:300])"' "$RUNNER_TEMP/r.json"
+          done
