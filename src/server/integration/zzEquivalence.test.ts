@@ -158,7 +158,7 @@ describe("products list response computation", () => {
           userId: "scale-read-user",
           password: "scale-read-password",
         }),
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", "CF-Connecting-IP": "192.0.2.1" },
       }),
       workerEnv,
     );

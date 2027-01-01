@@ -50,7 +50,7 @@ const settingsNav = [
   { label: "ロール", screen: "roles", icon: ShieldCheck },
   { label: "監査ログ", screen: "audit-logs", icon: ShieldCheck },
 ];
-const prefetchedScreenPaths = ["dashboard", "alerts", "inventory", "products"];
+const prefetchedScreenPaths = ["dashboard", "products", "alerts", "inventory"];
 const timePointChoices = (() => {
   const now = new Date();
   const currentPeriod = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}`;
