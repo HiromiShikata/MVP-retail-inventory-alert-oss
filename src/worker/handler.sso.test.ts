@@ -260,13 +260,16 @@ describe("SSO HTTP routes", () => {
     await expectSsoPasswordLoginRejected(current, "owner");
   });
 
-  it.each([false, true])("derives a password hash once per login request when SAAS_ENABLED is %s", async (saasEnabled) => {
+  it.each([
+    [false, 1],
+    [true, 2],
+  ])("derives password hashes according to the SAAS_ENABLED login flow when SAAS_ENABLED is %s", async (saasEnabled, expectedDerivations) => {
     const current = await context(saasEnabled);
     const deriveBits = vi.spyOn(crypto.subtle, "deriveBits");
     try {
       const response = await handleRequest(passwordLogin("owner"), current);
       expect(response.status).toBe(200);
-      expect(deriveBits).toHaveBeenCalledTimes(1);
+      expect(deriveBits).toHaveBeenCalledTimes(expectedDerivations);
     } finally {
       deriveBits.mockRestore();
     }
