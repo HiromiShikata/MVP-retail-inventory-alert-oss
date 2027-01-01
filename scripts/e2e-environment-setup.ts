@@ -1,6 +1,7 @@
 import { execFile, spawn, type ChildProcess } from "node:child_process";
-import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { webcrypto } from "node:crypto";
 import { promisify } from "node:util";
 import { createServer } from "node:net";
@@ -87,7 +88,8 @@ const seed = async (persistTo: string) => {
 
 const startWorker = async (saasEnabled: boolean, demandForecastEnabled: boolean, persistTo: string, globalSetupStartedAt: number) => {
   const port = await freePort();
-  const workerProcess = spawn("npx", ["wrangler", "dev", "--local", "--persist-to", persistTo, "--var", `SAAS_ENABLED:${String(saasEnabled)}`, "--var", `DEMAND_FORECAST_ENABLED:${String(demandForecastEnabled)}`, "--var", "RATE_LIMITS_DISABLED_FOR_LOCAL_DEVELOPMENT:true", "--var", "SSO_LOOPBACK_ISSUER_ALLOWED_FOR_LOCAL_DEVELOPMENT:true", "--var", "SSO_SECRET_ENCRYPTION_KEY:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--port", String(port)], { detached: true, stdio: "ignore" });
+  writeFileSync(join(persistTo, "sso-local.env"), "SSO_LOOPBACK_ISSUER_ALLOWED_FOR_LOCAL_DEVELOPMENT=true\nSSO_SECRET_ENCRYPTION_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\n");
+  const workerProcess = spawn("npx", ["wrangler", "dev", "--local", "--persist-to", persistTo, "--var", `SAAS_ENABLED:${String(saasEnabled)}`, "--var", `DEMAND_FORECAST_ENABLED:${String(demandForecastEnabled)}`, "--env-file", join(persistTo, "sso-local.env"), "--port", String(port)], { detached: true, stdio: "ignore" });
   await timeOperation(`worker start SAAS_ENABLED:${String(saasEnabled)}`, () => expectWorker(port), globalSetupStartedAt);
   return { connection: { port }, process: workerProcess, persistTo };
 };
