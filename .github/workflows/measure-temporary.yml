@@ -40,3 +40,27 @@ jobs:
             grep TIMING "$RUNNER_TEMP/out.txt" | sed "s/^/run=$i /" || true
             jq -r --arg i "$i" '.testResults[] | . as $f | .assertionResults[] | "RESULT run=\($i) file=\($f.name|split("/")|last) status=\(.status) ms=\(.duration//0|floor) title=\(.title) at=\([(.failureMessages[0]//"")|scan("demandForecast.e2e.ts:[0-9]+")]|join(",")) msg=\((.failureMessages[0]//"")|gsub("\u001b\\[[0-9;]*m";"")|split("\n")|.[0:3]|join(" / ")|.[0:300])"' "$RUNNER_TEMP/r.json"
           done
+  equivalence:
+    name: equivalence (${{ matrix.variant }})
+    runs-on: ubuntu-slim
+    timeout-minutes: 14
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [before, after]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - if: ${{ matrix.variant == 'before' }}
+        run: |
+          git checkout 0089f07 -- src/server/domain src/server/usecases
+          rm src/server/domain/isoDate.ts
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run --config vitest.integration.config.ts src/server/integration/zzEquivalence.test.ts
