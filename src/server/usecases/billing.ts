@@ -66,7 +66,8 @@ export const startCheckout = async (
     throw new BillingConfigurationError("STRIPE_PRICE_ID must be a fixed-amount monthly recurring price");
   const record = await deps.repository.findByTenantId(input.tenantId);
   if (record === null) throw new BillingNotFoundError("tenant not found");
-  if (record.state.billing !== null && record.state.contractEndedAt === null) throw new BillingSubscriptionExistsError();
+  if (record.state.billing !== null && (record.state.contractEndedAt === null || record.state.billing.status === "active" || record.state.billing.status === "payment_failed"))
+    throw new BillingSubscriptionExistsError();
   const session = await deps.stripe.createCheckoutSession({
     priceId,
     taxRateId,
