@@ -26,6 +26,10 @@ export class InMemoryTenantBilling implements TenantBillingRepository {
     return this.processedEventIds.has(eventId);
   }
 
+  async recordIgnoredEvent(eventId: string): Promise<void> {
+    this.processedEventIds.add(eventId);
+  }
+
   async saveTransition(input: TenantBillingTransitionInput): Promise<void> {
     if (this.processedEventIds.has(input.eventId)) throw new Error(`event ${input.eventId} already processed`);
     const stored = this.states.get(input.tenantId)?.billing?.lastEventCreated ?? null;

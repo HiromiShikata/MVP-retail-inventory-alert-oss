@@ -15,5 +15,6 @@ export interface TenantBillingRepository {
   findByTenantId(tenantId: string): Promise<TenantBillingRecord | null>;
   findBySubscriptionId(stripeSubscriptionId: string): Promise<TenantBillingRecord | null>;
   hasProcessedEvent(eventId: string): Promise<boolean>;
+  recordIgnoredEvent(eventId: string, at: string): Promise<void>;
   saveTransition(input: TenantBillingTransitionInput): Promise<void>;
 }

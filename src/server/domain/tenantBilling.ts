@@ -38,7 +38,7 @@ export const BILLING_AUDIT_KINDS = [
   "billing.payment_failed",
   "billing.cancel_scheduled",
   "billing.ended",
-  "billing.duplicate_subscription_canceled",
+  "billing.duplicate_subscription",
 ] as const;
 export type BillingAuditKind = (typeof BILLING_AUDIT_KINDS)[number];
 
@@ -54,11 +54,26 @@ export class BillingSubscriptionExistsError extends Error {}
 export class ConcurrentBillingUpdateError extends Error {}
 export class UnknownStripeRecordError extends Error {}
 
+export const STRIPE_SUBSCRIPTION_STATUSES = [
+  "incomplete",
+  "incomplete_expired",
+  "trialing",
+  "active",
+  "past_due",
+  "canceled",
+  "unpaid",
+  "paused",
+] as const;
+export type StripeSubscriptionStatus = (typeof STRIPE_SUBSCRIPTION_STATUSES)[number];
+
+export const isStripeSubscriptionStatus = (value: string): value is StripeSubscriptionStatus =>
+  (STRIPE_SUBSCRIPTION_STATUSES as readonly string[]).includes(value);
+
 const unchanged = (state: TenantBillingState): BillingTransition => ({ state, auditKinds: [], applied: false });
 
-export const applyBillingEvent = (current: TenantBillingState, event: BillingEvent): BillingTransition => {
+export const applyBillingEvent = (current: TenantBillingState, event: BillingEvent, observedStatus: TenantBillingStatus | null = null): BillingTransition => {
   if (event.type === "checkout_completed" && current.billing !== null && current.contractEndedAt === null && current.billing.stripeSubscriptionId !== event.stripeSubscriptionId) {
-    return { state: current, auditKinds: ["billing.duplicate_subscription_canceled"], applied: false };
+    return { state: current, auditKinds: ["billing.duplicate_subscription"], applied: false };
   }
   const lastEventCreated = current.billing?.lastEventCreated ?? 0;
   if (event.createdSeconds < lastEventCreated) return unchanged(current);
@@ -67,7 +82,7 @@ export const applyBillingEvent = (current: TenantBillingState, event: BillingEve
       const billing: TenantBilling = {
         stripeCustomerId: event.stripeCustomerId,
         stripeSubscriptionId: event.stripeSubscriptionId,
-        status: "active",
+        status: observedStatus ?? "active",
         paidPeriodEnd: null,
         cancelAtPeriodEnd: false,
         lastEventCreated: event.createdSeconds,
@@ -85,7 +100,7 @@ export const applyBillingEvent = (current: TenantBillingState, event: BillingEve
         state: {
           billing: {
             ...current.billing,
-            status: "active",
+            status: observedStatus ?? "active",
             paidPeriodEnd: event.paidPeriodEnd ?? current.billing.paidPeriodEnd,
             lastEventCreated: event.createdSeconds,
           },
@@ -100,7 +115,7 @@ export const applyBillingEvent = (current: TenantBillingState, event: BillingEve
       const wasActive = current.billing.status === "active";
       return {
         state: {
-          billing: { ...current.billing, status: "payment_failed", lastEventCreated: event.createdSeconds },
+          billing: { ...current.billing, status: observedStatus ?? "payment_failed", lastEventCreated: event.createdSeconds },
           contractEndedAt: current.contractEndedAt,
         },
         auditKinds: wasActive ? ["billing.payment_failed"] : [],
@@ -114,6 +129,7 @@ export const applyBillingEvent = (current: TenantBillingState, event: BillingEve
         state: {
           billing: {
             ...current.billing,
+            status: observedStatus ?? current.billing.status,
             cancelAtPeriodEnd: event.cancelAtPeriodEnd,
             paidPeriodEnd: event.currentPeriodEnd ?? current.billing.paidPeriodEnd,
             lastEventCreated: event.createdSeconds,
@@ -128,7 +144,7 @@ export const applyBillingEvent = (current: TenantBillingState, event: BillingEve
       if (current.billing === null) throw new UnknownStripeRecordError("billing row missing for subscription.deleted");
       return {
         state: {
-          billing: { ...current.billing, status: "canceled", lastEventCreated: event.createdSeconds },
+          billing: { ...current.billing, status: observedStatus ?? "canceled", lastEventCreated: event.createdSeconds },
           contractEndedAt: event.endedAt,
         },
         auditKinds: current.contractEndedAt === null ? ["billing.ended"] : [],

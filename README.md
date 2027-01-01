@@ -19,3 +19,5 @@ Set `SAAS_ENABLED` to `"true"` in `wrangler.jsonc` to enable Stripe monthly prep
 - `STRIPE_WEBHOOK_SECRET`: the signing secret of the webhook endpoint `/api/billing/webhook`
 
 A missing secret fails the billing request that needs it and is logged. Tenants without a `tenant_billing` row are not affected by billing state.
+
+When a subscription ends, its end date starts the 90-day tenant data retention period. A new Checkout or a paid invoice before deletion clears the end date, so the deletion clock does not continue from the earlier end. A duplicate paid Checkout is recorded for audit and is not cancelled automatically; the owner handles it manually.

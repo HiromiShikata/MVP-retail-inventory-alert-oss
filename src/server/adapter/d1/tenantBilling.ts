@@ -54,6 +54,10 @@ export class D1TenantBilling implements TenantBillingRepository {
     return row !== null;
   }
 
+  async recordIgnoredEvent(eventId: string, at: string): Promise<void> {
+    await this.db.prepare("INSERT OR IGNORE INTO stripe_processed_events (event_id, processed_at) VALUES (?, ?)").bind(eventId, at).run();
+  }
+
   async saveTransition(input: TenantBillingTransitionInput): Promise<void> {
     const { tenantId, eventId, expectedLastEventCreated, state, auditKinds, at } = input;
     const guard = "EXISTS (SELECT 1 FROM stripe_processed_events WHERE event_id = ? AND processed_at = ?)";

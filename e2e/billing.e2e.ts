@@ -4,7 +4,7 @@ import { getWorker } from "./workerContext";
 
 const password = process.env.E2E_SHARED_PASSWORD ?? "";
 if (password === "") throw new Error("E2E_SHARED_PASSWORD is set by the e2e global setup");
-const ownerId = "fictional-owner";
+const ownerId = "fictional-billing-owner";
 
 const login = async (page: Page) => {
   await page.getByLabel("ID").fill(ownerId);

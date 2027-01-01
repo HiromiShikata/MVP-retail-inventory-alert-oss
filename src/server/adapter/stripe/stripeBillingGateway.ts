@@ -1,4 +1,5 @@
-import type { StripeBillingGateway, StripePrice } from "../../usecases/billing";
+import { isStripeSubscriptionStatus } from "../../domain/tenantBilling";
+import type { StripeBillingGateway, StripePrice, StripeSubscription } from "../../usecases/billing";
 
 const STRIPE_API_BASE = "https://api.stripe.com/v1";
 export const STRIPE_API_VERSION = "2026-12-16.endive";
@@ -32,6 +33,19 @@ export class StripeHttpBillingGateway implements StripeBillingGateway {
       interval: typeof recurring.interval === "string" ? recurring.interval : null,
       unitAmount: typeof price.unit_amount === "number" ? price.unit_amount : null,
       currency: typeof price.currency === "string" ? price.currency : "",
+    };
+  }
+
+  async retrieveSubscription(subscriptionId: string): Promise<StripeSubscription> {
+    const subscription = asObject(await this.call("GET", `/subscriptions/${encodeURIComponent(subscriptionId)}`));
+    const { id, status, current_period_end: currentPeriodEnd, cancel_at_period_end: cancelAtPeriodEnd } = subscription;
+    if (typeof id !== "string" || typeof status !== "string" || !isStripeSubscriptionStatus(status) || typeof cancelAtPeriodEnd !== "boolean")
+      throw new StripeApiError(502, "Stripe returned an unexpected subscription");
+    return {
+      id,
+      status,
+      currentPeriodEnd: typeof currentPeriodEnd === "number" ? new Date(currentPeriodEnd * 1000).toISOString() : null,
+      cancelAtPeriodEnd,
     };
   }
 

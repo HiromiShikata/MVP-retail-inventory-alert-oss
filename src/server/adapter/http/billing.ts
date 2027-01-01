@@ -5,6 +5,7 @@ import {
   BillingConfigurationError,
   BillingNotFoundError,
   isTenantUsable,
+  UnknownStripeRecordError,
 } from "../../domain/tenantBilling";
 import { applyStripeBillingEvent, openCustomerPortal, startCheckout, type CheckoutDeps, type StripeBillingGateway } from "../../usecases/billing";
 import { D1TenantBilling } from "../d1/tenantBilling";
@@ -129,5 +130,12 @@ export const handleStripeWebhook = async (request: Request, deps: BillingHttpDep
     throw error;
   }
   if (event === null) return json({ received: true, result: "ignored" });
-  return json({ received: true, result: await applyStripeBillingEvent(deps, event) });
+  try {
+    return json({ received: true, result: await applyStripeBillingEvent(deps, event) });
+  } catch (error) {
+    if (!(error instanceof UnknownStripeRecordError)) throw error;
+    await deps.repository.recordIgnoredEvent(event.eventId, deps.now().toISOString());
+    console.warn(JSON.stringify({ level: "warn", message: "ignored billing event for unknown subscription", eventType: event.type }));
+    return json({ received: true, result: "ignored" });
+  }
 };
