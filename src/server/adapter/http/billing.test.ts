@@ -1,8 +1,9 @@
 import { createHmac } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BillingConfigurationError } from "../../domain/tenantBilling";
 import { InMemoryTenantBilling } from "../../usecases/tenantBillingInMemory";
-import { handleStripeWebhook, type BillingHttpDeps } from "./billing";
+import { handleBillingApi, handleStripeWebhook, type BillingHttpDeps } from "./billing";
+import { StripeHttpBillingGateway } from "../stripe/stripeBillingGateway";
 
 const SECRET = "whsec_http_test";
 const NOW_SECONDS = 1_800_000_000;
@@ -70,5 +71,81 @@ describe("handleStripeWebhook", () => {
     const body = JSON.stringify({ id: "evt_other", type: "charge.refunded", created: NOW_SECONDS, data: { object: { id: "ch_1" } } });
     const response = await handleStripeWebhook(signedRequest(body), deps(repository));
     expect(await response.json()).toEqual({ received: true, result: "ignored" });
+  });
+});
+
+const LEAK = "sk_test_LEAKCHECK";
+const owner = { tenantId: "T-1", roleId: "owner" };
+const checkoutRequest = () => new Request("https://app.test/api/billing/checkout", { method: "POST" });
+const portalRequest = () => new Request("https://app.test/api/billing/portal", { method: "POST" });
+const rejectingStripeFetch = async () =>
+  new Response(JSON.stringify({ error: { message: `Invalid API Key provided: ${LEAK}` } }), { status: 401, headers: { "content-type": "application/json" } });
+const subscribedRepository = async () => {
+  const repository = new InMemoryTenantBilling(["T-1"]);
+  await repository.saveTransition({
+    tenantId: "T-1",
+    eventId: "evt_subscribed",
+    expectedLastEventCreated: null,
+    state: { billing: { stripeCustomerId: "cus_1", stripeSubscriptionId: "sub_1", status: "active", paidPeriodEnd: null, cancelAtPeriodEnd: false, lastEventCreated: 1 }, contractEndedAt: null },
+    auditKinds: [],
+    at: "2027-01-10T00:00:00.000Z",
+  });
+  return repository;
+};
+
+describe("handleBillingApi answers a Stripe failure with a fixed message", () => {
+  let output: string[];
+  beforeEach(() => {
+    output = [];
+    vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
+      output.push(JSON.stringify(args));
+    });
+    vi.spyOn(console, "log").mockImplementation((...args: unknown[]) => {
+      output.push(JSON.stringify(args));
+    });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("answers 502 without the Stripe text when the Stripe adapter gets a rejected price lookup", async () => {
+    const repository = new InMemoryTenantBilling(["T-1"]);
+    const stripe = new StripeHttpBillingGateway(() => "sk_test_UNIT_ONLY", rejectingStripeFetch);
+    const response = await handleBillingApi(checkoutRequest(), owner, { ...deps(repository), stripe });
+    expect(response?.status).toBe(502);
+    const text = await response!.text();
+    expect(text).not.toContain("LEAKCHECK");
+    expect(text).toMatch(/[\u3040-\u30ff\u4e00-\u9fff]/);
+    expect(output.join("")).not.toContain("LEAKCHECK");
+  });
+
+  it("answers 502 without the gateway text when a fake checkout gateway throws it", async () => {
+    const repository = new InMemoryTenantBilling(["T-1"]);
+    const base = deps(repository);
+    const stripe = {
+      ...base.stripe,
+      retrievePrice: async () => {
+        throw new Error(`No such price: '${LEAK}'`);
+      },
+    };
+    const response = await handleBillingApi(checkoutRequest(), owner, { ...base, stripe });
+    expect(response?.status).toBe(502);
+    expect(await response!.text()).not.toContain("LEAKCHECK");
+    expect(output.join("")).not.toContain("LEAKCHECK");
+  });
+
+  it("answers 502 without the gateway text when the customer portal call fails", async () => {
+    const repository = await subscribedRepository();
+    const base = deps(repository);
+    const stripe = {
+      ...base.stripe,
+      createPortalSession: async () => {
+        throw new Error(`No such customer: ${LEAK}`);
+      },
+    };
+    const response = await handleBillingApi(portalRequest(), owner, { ...base, stripe });
+    expect(response?.status).toBe(502);
+    expect(await response!.text()).not.toContain("LEAKCHECK");
+    expect(output.join("")).not.toContain("LEAKCHECK");
   });
 });

@@ -45,6 +45,26 @@ describe("handleBillingApi checkout route", () => {
   });
 });
 
+describe("handleBillingApi checkout refuses a second subscription", () => {
+  it.each([
+    { name: "an active subscription", status: "active" as const, contractEndedAt: null },
+    { name: "a payment-failed subscription", status: "payment_failed" as const, contractEndedAt: null },
+    { name: "an active row that is marked as ended", status: "active" as const, contractEndedAt: "2027-01-01T00:00:00.000Z" },
+  ])("answers 409 for $name and creates no Checkout session", async ({ status, contractEndedAt }) => {
+    const repository = new InMemoryTenantBilling(["T-1"]);
+    await repository.saveTransition({ tenantId: "T-1", eventId: "evt_existing", expectedLastEventCreated: null, state: { billing: { stripeCustomerId: "cus_1", stripeSubscriptionId: "sub_1", status, paidPeriodEnd: null, cancelAtPeriodEnd: false, lastEventCreated: 1 }, contractEndedAt }, auditKinds: [], at: "2027-01-10T00:00:00.000Z" });
+    let sessionsCreated = 0;
+    const base = deps(repository);
+    const withCountingCheckout = { ...base, stripe: { ...base.stripe, createCheckoutSession: async () => {
+      sessionsCreated += 1;
+      return { url: "https://checkout.stripe.com/c/pay/cs_should_not_exist" };
+    } } };
+    const response = await handleBillingApi(checkoutRequest(), { tenantId: "T-1", roleId: "owner" }, withCountingCheckout);
+    expect(response?.status).toBe(409);
+    expect(sessionsCreated).toBe(0);
+  });
+});
+
 describe("handleBillingApi portal route", () => {
   const portalRequest = (method = "POST") => new Request("https://app.test/api/billing/portal", { method });
   it("answers the Owner of a subscribed tenant with the portal URL", async () => {

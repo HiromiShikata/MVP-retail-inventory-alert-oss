@@ -1,6 +1,10 @@
 import { createHmac } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { StripeHttpBillingGateway } from "../server/adapter/stripe/stripeBillingGateway";
+import { MemoryAuthDeps } from "../server/adapter/memory/auth";
+import { hashPassword } from "../server/domain/passwordHash";
 import type { AuthDeps } from "../server/usecases/ports";
+import { loginUser } from "../server/usecases/auth";
 import { InMemoryTenantBilling } from "../server/usecases/tenantBillingInMemory";
 import { handleRequest } from "./handler";
 
@@ -33,5 +37,61 @@ describe("billing webhook route", () => {
     expect(response.status).not.toBe(200);
     expect(repository.processedEventIds.size).toBe(0);
     expect(repository.states.get("T-1")?.billing).toBeNull();
+  });
+});
+
+const LEAK = "sk_test_LEAKCHECK";
+const NOW = new Date(NOW_SECONDS * 1000);
+let ownerPasswordHash = "";
+const rejectingStripeFetch = async () =>
+  new Response(JSON.stringify({ error: { message: `Invalid API Key provided: ${LEAK}` } }), { status: 401, headers: { "content-type": "application/json" } });
+
+describe("billing Stripe failure in the worker handler", () => {
+  let output: string[];
+  beforeAll(async () => {
+    ownerPasswordHash = await hashPassword("secret");
+  });
+  beforeEach(() => {
+    output = [];
+    vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
+      output.push(args.map(value => (typeof value === "string" ? value : JSON.stringify(value))).join(" "));
+    });
+    vi.spyOn(console, "log").mockImplementation((...args: unknown[]) => {
+      output.push(args.map(value => (typeof value === "string" ? value : JSON.stringify(value))).join(" "));
+    });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("answers 502 with no Stripe text and logs the status code only", async () => {
+    const auth = new MemoryAuthDeps();
+    auth.addTenant({ id: "T-1", name: "Tenant 1" });
+    auth.addRole("owner", "owner", []);
+    await auth.users.upsert({ id: "owner-user", displayName: "Owner", passwordHash: ownerPasswordHash, disabled: false, roleId: "owner", tenantId: "T-1" });
+    const login = await loginUser(auth, { userId: "owner-user", password: "secret" }, NOW);
+    const repository = new InMemoryTenantBilling(["T-1"]);
+    const context = {
+      auth,
+      assets: { fetch: async () => new Response("asset") },
+      now: () => NOW,
+      saasEnabled: true,
+      billing: {
+        repository,
+        now: () => NOW,
+        webhookSecret: () => SECRET,
+        priceId: () => "price_monthly",
+        taxRateId: () => "txr_test",
+        stripe: new StripeHttpBillingGateway(() => "sk_test_UNIT_ONLY", rejectingStripeFetch),
+      },
+    };
+    const request = new Request("https://example.test/api/billing/checkout", { method: "POST", headers: { cookie: `session=${login!.sessionToken}` } });
+    const response = await handleRequest(request, context);
+    const text = await response.text();
+    expect(text).not.toContain("LEAKCHECK");
+    expect(response.status).toBe(502);
+    const logged = output.join("\n");
+    expect(logged).toContain("502");
+    expect(logged).not.toContain("LEAKCHECK");
   });
 });

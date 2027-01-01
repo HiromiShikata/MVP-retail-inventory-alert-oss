@@ -62,6 +62,18 @@ describe("startCheckout", () => {
     expect(sessions).toHaveLength(0);
   });
 
+  it.each([
+    { name: "an active row", status: "active" as const, contractEndedAt: null },
+    { name: "a payment-failed row", status: "payment_failed" as const, contractEndedAt: null },
+    { name: "an active row that is marked as ended", status: "active" as const, contractEndedAt: "2027-01-01T00:00:00.000Z" },
+  ])("refuses a second paid subscription for $name before any Checkout session is created", async ({ status, contractEndedAt }) => {
+    const repository = new InMemoryTenantBilling(["T-1"]);
+    await repository.saveTransition({ tenantId: "T-1", eventId: "evt_existing", expectedLastEventCreated: null, state: { billing: { ...activeState.billing!, status }, contractEndedAt }, auditKinds: [], at: NOW.toISOString() });
+    const { stripe, sessions } = fakeStripe();
+    await expect(startCheckout(deps(repository, stripe), owner)).rejects.toBeInstanceOf(BillingSubscriptionExistsError);
+    expect(sessions).toHaveLength(0);
+  });
+
   it("refuses a tenant that does not exist", async () => {
     const { stripe } = fakeStripe();
     await expect(startCheckout(deps(new InMemoryTenantBilling([]), stripe), owner)).rejects.toBeInstanceOf(BillingNotFoundError);
