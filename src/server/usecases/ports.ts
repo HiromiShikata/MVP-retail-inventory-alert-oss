@@ -16,7 +16,11 @@ import type { PermissionId } from "../domain/permissions";
 import type { Placement } from "../domain/placement";
 import type { StockMovement } from "../domain/stockMovements";
 import type { AsOfActionLog } from "../domain/asOf";
-import type { AuditLogActor, AuditLogFilter, AuditLogPage } from "../domain/auditLog";
+import type {
+  AuditLogActor,
+  AuditLogFilter,
+  AuditLogPage,
+} from "../domain/auditLog";
 import type { Department } from "../../domain/entities";
 import type { GoogleTrendCategoryTerm } from "../domain/googleTrendsTerm";
 import type { DemandRow } from "../domain/demandPlanning";
@@ -41,9 +45,16 @@ export interface StoreRepository {
   list(): Promise<Store[]>;
   listWithOrgUnit?(): Promise<StoreWithOrgUnit[]>;
   codes(): Promise<{ id: string; name: string; code: string | null }[]>;
-  codesForImport(): Promise<{ id: string; name: string; code: string | null }[]>;
+  codesForImport(): Promise<
+    { id: string; name: string; code: string | null }[]
+  >;
   get(id: string): Promise<Store | undefined>;
-  create(store: { id: string; name: string; code: string; orgUnitId?: string }): Promise<void>;
+  create(store: {
+    id: string;
+    name: string;
+    code: string;
+    orgUnitId?: string;
+  }): Promise<void>;
   addDepartments(storeId: string, departments: Department[]): Promise<void>;
   setOrgUnit(storeId: string, orgUnitId: string): Promise<void>;
 }
@@ -67,7 +78,6 @@ export interface ProductRepository {
     term: string | null,
   ): Promise<Product | undefined>;
   getNetTrendProduct?(id: string): Promise<Product | undefined>;
-
 }
 export type NetTrendRepository = {
   listWeekly(
@@ -116,7 +126,11 @@ export interface StockRepository {
   upsert(value: Stock): Promise<void>;
 }
 export interface StockMovementRepository {
-  list(storeId?: string, productId?: string, asOf?: string): Promise<StockMovement[]>;
+  list(
+    storeId?: string,
+    productId?: string,
+    asOf?: string,
+  ): Promise<StockMovement[]>;
   append(value: StockMovement): Promise<void>;
 }
 export type StockImportLine = {
@@ -129,19 +143,46 @@ export type StockImportLine = {
   backfilled: boolean;
 };
 export interface StockImportLineRepository {
-  find(storeId: string, productId: string, asOf: string): Promise<StockImportLine | null>;
+  find(
+    storeId: string,
+    productId: string,
+    asOf: string,
+  ): Promise<StockImportLine | null>;
   record(line: StockImportLine): Promise<void>;
 }
-export type StockHistoryRepository = { listSince(date:string): Promise<StockDay[]>; listStockoutDays(): Promise<StockoutDay[]> };
-export type StockCountRepository = { list(storeId?:string): Promise<StockCount[]>; apply(input:{storeId:string;productId:string;countedOn:string;countedQuantity:number}): Promise<void> };
+export type StockHistoryRepository = {
+  listSince(date: string): Promise<StockDay[]>;
+  listStockoutDays(): Promise<StockoutDay[]>;
+};
+export type StockCountRepository = {
+  list(storeId?: string): Promise<StockCount[]>;
+  apply(input: {
+    storeId: string;
+    productId: string;
+    countedOn: string;
+    countedQuantity: number;
+  }): Promise<void>;
+};
 export interface SalesRepository {
   list(storeId?: string, productId?: string): Promise<Sale[]>;
   listMonthlyTotals(storeId?: string, productId?: string): Promise<MonthlySale[]>;
   listDemandSales(asOfDate: string): Promise<DemandRow[]>;
   upsert(value: Sale): Promise<void>;
 }
-export type MonthlySale = { storeId: string; productId: string; soldOn: string; quantity: number };
-export type SalesAmountRow = { storeId: string; productId: string; period: string; amount: number; unit: "yen" | "million_yen"; source: string | null };
+export type MonthlySale = {
+  storeId: string;
+  productId: string;
+  soldOn: string;
+  quantity: number;
+};
+export type SalesAmountRow = {
+  storeId: string;
+  productId: string;
+  period: string;
+  amount: number;
+  unit: "yen" | "million_yen";
+  source: string | null;
+};
 export interface SalesAmountRepository {
   listMonthly(storeId?: string, productId?: string): Promise<SalesAmountRow[]>;
 }
@@ -194,7 +235,9 @@ export type ImportLineScope = {
   productId: string;
   department: string;
 };
-export interface PurchaseReceiptRepository { list(storeId: string, productId: string): Promise<PurchaseReceipt[]>; }
+export interface PurchaseReceiptRepository {
+  list(storeId: string, productId: string): Promise<PurchaseReceipt[]>;
+}
 export type ImportLineWrite = {
   sourceKey: string;
   format: ImportFormat;
@@ -267,6 +310,7 @@ export type User = {
   disabled: boolean;
   roleId?: string;
   tenantId?: string | null;
+  email?: string;
 };
 export type SessionRecord = { userId: string; expiresAt: string };
 export type AccessContextData = {
@@ -279,6 +323,7 @@ export type AccessContextData = {
 export interface UserRepository {
   get(id: string): Promise<User | undefined>;
   upsert(user: User): Promise<void>;
+  findByTenantAndEmail?(tenantId: string, email: string): Promise<User[]>;
 }
 export interface SessionRepository {
   create(tokenHash: string, record: SessionRecord): Promise<void>;
@@ -290,10 +335,9 @@ export type AuthDeps = {
   users: UserRepository;
   actions?: ActionLogRepository;
   sessions: SessionRepository & {
-    getUser?(tokenHash: string): Promise<
-      | { record: SessionRecord; user: User }
-      | undefined
-    >;
+    getUser?(
+      tokenHash: string,
+    ): Promise<{ record: SessionRecord; user: User } | undefined>;
   };
   roles?: {
     permissionsOf(roleId: string): Promise<PermissionId[]>;
@@ -308,7 +352,10 @@ export type AuthDeps = {
     affiliatedUnitIds(userId: string): Promise<string[]>;
     placement(tenantId: string): Promise<Placement>;
   };
-  loadAccessContextData?(user: User, tenantHeader: string | null): Promise<AccessContextData>;
+  loadAccessContextData?(
+    user: User,
+    tenantHeader: string | null,
+  ): Promise<AccessContextData>;
   twoFactor?: import("./twoFactor").TwoFactorRepository;
 };
 

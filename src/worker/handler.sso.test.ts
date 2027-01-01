@@ -1,0 +1,405 @@
+import { describe, expect, it } from "vitest";
+import { MemoryAuthDeps } from "../server/adapter/memory/auth";
+import { MemorySsoRepository } from "../server/adapter/memory/sso";
+import { createTotpSecret } from "../server/domain/totp";
+import { MemoryTwoFactorRepository } from "../server/adapter/memory/twoFactor";
+import { hashPassword } from "../server/domain/passwordHash";
+import { handleRequest } from "./handler";
+
+const request = (path: string, init?: RequestInit) =>
+  new Request(`https://test.local${path}`, init);
+const passwordHashPromise = hashPassword("secret");
+const context = async (saasEnabled: boolean) => {
+  const auth = new MemoryAuthDeps();
+  const passwordHash = await passwordHashPromise;
+  await auth.users.upsert({
+    id: "owner",
+    displayName: "Owner",
+    passwordHash,
+    disabled: false,
+    tenantId: "tenant-a",
+    roleId: "owner",
+    email: "owner@example.com",
+  });
+  await auth.users.upsert({
+    id: "super-admin",
+    displayName: "Super admin",
+    passwordHash,
+    disabled: false,
+    tenantId: "tenant-a",
+    roleId: "super-admin",
+    email: "admin@example.com",
+  });
+  await auth.users.upsert({
+    id: "staff",
+    displayName: "Staff",
+    passwordHash,
+    disabled: false,
+    tenantId: "tenant-a",
+    roleId: "staff",
+    email: "staff@example.com",
+  });
+  return {
+    auth,
+    sso: new MemorySsoRepository(),
+    oidc: {
+      discover: async () => ({
+        issuer: "https://idp.example",
+        authorizationEndpoint: "https://idp.example/auth",
+        tokenEndpoint: "https://idp.example/token",
+        jwksUri: "https://idp.example/jwks",
+      }),
+      exchangeCode: async () => ({ idToken: "token" }),
+      verifyIdTokenSignature: async () => ({}),
+    },
+    assets: { fetch: async () => new Response("asset") },
+    secretCipher: {
+      encrypt: async (value: string) => `encrypted:${value}`,
+      decrypt: async (value: string) => value.replace("encrypted:", ""),
+    },
+    rateLimits: { disabledForLocalDevelopment: true },
+    now: () => new Date("2033-05-18T03:33:20.000Z"),
+    saasEnabled,
+  };
+};
+
+const ssoConfig = {
+  tenantId: "tenant-a",
+  issuer: "https://idp.example",
+  clientId: "client",
+  encryptedClientSecret: "encrypted-secret",
+  allowedDomains: ["example.com"],
+  required: true,
+};
+
+const passwordLogin = (userId: string, password = "secret") =>
+  request("/api/auth/login", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ userId, password }),
+  });
+
+const expectSsoPasswordLoginRejected = async (
+  current: Awaited<ReturnType<typeof context>>,
+  userId: string,
+) => {
+  let sessionsCreated = 0;
+  const createSession = current.auth.sessions.create;
+  current.auth.sessions.create = async (...args) => {
+    sessionsCreated += 1;
+    await createSession(...args);
+  };
+  const response = await handleRequest(passwordLogin(userId), current);
+  expect(response.status).toBe(403);
+  expect(await response.json()).toEqual({
+    error: "このテナントはSSOでログインしてください",
+  });
+  expect(response.headers.has("set-cookie")).toBe(false);
+  expect(sessionsCreated).toBe(0);
+};
+
+describe("SSO HTTP routes", () => {
+  it.each([false, undefined])(
+    "returns 404 for SSO routes when SAAS_ENABLED is %s",
+    async (saasEnabled) => {
+      const current = await context(saasEnabled === true);
+      const response = await handleRequest(request("/api/sso/status"), {
+        ...current,
+        saasEnabled,
+      });
+      expect(response.status).toBe(404);
+    },
+  );
+
+  it("protects tenant settings, omits the client secret, and supports the owner", async () => {
+    const current = await context(true);
+    const denied = await handleRequest(
+      request("/api/tenant-sso", {
+        method: "PUT",
+        headers: {
+          "content-type": "application/json",
+          "x-tenant-id": "tenant-a",
+        },
+        body: JSON.stringify({
+          issuer: "https://idp.example",
+          clientId: "client",
+          clientSecret: "secret",
+          allowedDomains: ["example.com"],
+          required: true,
+        }),
+      }),
+      current,
+    );
+    expect(denied.status).toBe(403);
+    const login = await handleRequest(
+      request("/api/auth/login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ userId: "owner", password: "secret" }),
+      }),
+      current,
+    );
+    const cookie = login.headers.get("set-cookie")?.split(";")[0] ?? "";
+    const saved = await handleRequest(
+      request("/api/tenant-sso", {
+        method: "PUT",
+        headers: {
+          "content-type": "application/json",
+          "x-tenant-id": "tenant-a",
+          cookie,
+        },
+        body: JSON.stringify({
+          issuer: "https://idp.example",
+          clientId: "client",
+          clientSecret: "secret",
+          allowedDomains: ["example.com"],
+          required: true,
+        }),
+      }),
+      current,
+    );
+    expect(saved.status).toBe(200);
+    expect(await saved.json()).toEqual({
+      tenantId: "tenant-a",
+      issuer: "https://idp.example",
+      clientId: "client",
+      allowedDomains: ["example.com"],
+      required: true,
+      hasClientSecret: true,
+    });
+  });
+
+  it("binds the login state to an HttpOnly cookie and expires it on a mismatched callback", async () => {
+    const current = await context(true);
+    await current.sso.saveConfig(ssoConfig);
+    let providerCalls = 0;
+    current.oidc.discover = async () => {
+      providerCalls += 1;
+      return {
+        issuer: "https://idp.example",
+        authorizationEndpoint: "https://idp.example/auth",
+        tokenEndpoint: "https://idp.example/token",
+        jwksUri: "https://idp.example/jwks",
+      };
+    };
+    const started = await handleRequest(
+      request("/api/sso/start", {
+        method: "POST",
+        body: JSON.stringify({ email: "owner@example.com" }),
+        headers: { "content-type": "application/json" },
+      }),
+      current,
+    );
+    expect(started.status).toBe(200);
+    const stateCookie = started.headers.get("set-cookie");
+    expect(stateCookie).not.toBeNull();
+    expect(stateCookie!).toMatch(
+      /^sso_state=[^;]+; HttpOnly; Secure; SameSite=Lax; Path=\/api\/sso; Max-Age=600$/,
+    );
+    providerCalls = 0;
+    const callback = await handleRequest(
+      request("/api/sso/callback?code=code&state=wrong", {
+        headers: { cookie: stateCookie?.split(";")[0] ?? "" },
+      }),
+      current,
+    );
+    expect(callback.headers.get("location")).toBe("/?ssoError=state");
+    expect(callback.headers.get("set-cookie")).toMatch(
+      /^sso_state=; HttpOnly; Secure; SameSite=Lax; Path=\/api\/sso; Max-Age=0$/,
+    );
+    expect(providerCalls).toBe(0);
+  });
+
+  it("audits successful settings changes without storing the secret or ciphertext", async () => {
+    const current = await context(true);
+    const rows: unknown[][] = [];
+    const cipher = {
+      encrypt: async (value: string) => `encrypted:${value}`,
+      decrypt: async (value: string) => value.replace("encrypted:", ""),
+    };
+    const owner = await handleRequest(passwordLogin("owner"), current);
+    const sessionCookie = owner.headers.get("set-cookie")?.split(";")[0] ?? "";
+    const response = await handleRequest(
+      request("/api/tenant-sso", {
+        method: "PUT",
+        headers: {
+          "content-type": "application/json",
+          "x-tenant-id": "tenant-a",
+          cookie: sessionCookie,
+        },
+        body: JSON.stringify({
+          issuer: "https://idp.example",
+          clientId: "client",
+          clientSecret: "secret",
+          allowedDomains: ["example.com"],
+          required: true,
+        }),
+      }),
+      {
+        ...current,
+        secretCipher: cipher,
+        depsForTenant: () =>
+          ({
+            actions: {
+              append: async (...values: unknown[]) => rows.push(values),
+            },
+          }) as never,
+      },
+    );
+    expect(response.status).toBe(200);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.[0]).toBe("sso-settings");
+    expect(rows[0]?.[1]).toBe("tenant-a");
+    expect(JSON.stringify(rows[0])).not.toContain("secret");
+    expect(rows[0]?.[3]).toMatchObject({ clientSecretChanged: true });
+  });
+
+  it("rejects a valid password before issuing a two-factor challenge when SSO is required", async () => {
+    const current = await context(true);
+    await current.sso.saveConfig(ssoConfig);
+    await expectSsoPasswordLoginRejected(current, "owner");
+  });
+
+  it("allows owner and staff password login when SAAS_ENABLED is off despite required SSO", async () => {
+    const current = await context(false);
+    await current.sso.saveConfig(ssoConfig);
+
+    for (const userId of ["owner", "staff"]) {
+      const response = await handleRequest(passwordLogin(userId), current);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ userId });
+      expect(response.headers.has("set-cookie")).toBe(true);
+    }
+  });
+
+  it("rejects tenant-required two-factor login without exposing a challenge or creating a session", async () => {
+    const current = await context(true);
+    await current.auth.twoFactor.setRequiredForTenant("tenant-a", true);
+    await current.sso.saveConfig(ssoConfig);
+    await expectSsoPasswordLoginRejected(current, "owner");
+  });
+
+  it("rejects enrolled-user two-factor login without exposing a challenge or creating a session", async () => {
+    const current = await context(true);
+    const secret = createTotpSecret();
+    await current.auth.twoFactor.savePendingEnrollment("owner", secret);
+    await current.auth.twoFactor.enableEnrollment(
+      "owner",
+      "2033-05-17T00:00:00.000Z",
+      [],
+    );
+    await current.sso.saveConfig(ssoConfig);
+    await expectSsoPasswordLoginRejected(current, "owner");
+  });
+
+  it("does not reveal required SSO for an invalid password", async () => {
+    const current = await context(true);
+    await current.sso.saveConfig(ssoConfig);
+    const response = await handleRequest(
+      passwordLogin("owner", "wrong"),
+      current,
+    );
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({
+      error: "IDまたはパスワードが正しくありません",
+    });
+  });
+
+  it.each(["/api/auth/login/verify", "/api/auth/login/enroll"])(
+    "rejects a challenge issued before SSO became required at %s",
+    async (path) => {
+      const current = await context(true);
+      const twoFactor = current.auth.twoFactor as MemoryTwoFactorRepository;
+      await twoFactor.setRequiredForTenant("tenant-a", path.endsWith("enroll"));
+      if (path.endsWith("verify")) {
+        const secret = createTotpSecret();
+        await twoFactor.savePendingEnrollment("owner", secret);
+        await twoFactor.enableEnrollment(
+          "owner",
+          "2033-05-17T00:00:00.000Z",
+          [],
+        );
+      }
+      const login = await handleRequest(passwordLogin("owner"), current);
+      const challenge = (await login.json()) as {
+        challengeToken: string;
+        secret?: string;
+      };
+      await current.sso.saveConfig(ssoConfig);
+      let sessionsCreated = 0;
+      const createSession = current.auth.sessions.create;
+      current.auth.sessions.create = async (...args) => {
+        sessionsCreated += 1;
+        await createSession(...args);
+      };
+      const response = await handleRequest(
+        request(path, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            challengeToken: challenge.challengeToken,
+            code: "123456",
+          }),
+        }),
+        current,
+      );
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({
+        error: "このテナントはSSOでログインしてください",
+      });
+      expect(response.headers.has("set-cookie")).toBe(false);
+      expect(sessionsCreated).toBe(0);
+    },
+  );
+
+  it("keeps two-factor enrollment for the super-admin when SSO is required", async () => {
+    const current = await context(true);
+    await current.auth.twoFactor.setRequiredForTenant("tenant-a", true);
+    await current.sso.saveConfig(ssoConfig);
+    const response = await handleRequest(passwordLogin("super-admin"), current);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ twoFactor: "enroll" });
+    expect(response.headers.has("set-cookie")).toBe(false);
+  });
+
+  it("rejects an encrypted client secret on a new tenant SSO configuration", async () => {
+    const current = await context(true);
+    const owner = await handleRequest(passwordLogin("owner"), current);
+    const sessionCookie = owner.headers.get("set-cookie")?.split(";")[0] ?? "";
+    const response = await handleRequest(
+      request("/api/tenant-sso", {
+        method: "PUT",
+        headers: {
+          "content-type": "application/json",
+          "x-tenant-id": "tenant-a",
+          cookie: sessionCookie,
+        },
+        body: JSON.stringify({
+          issuer: "https://idp.example",
+          clientId: "client",
+          encryptedClientSecret: "encrypted-secret",
+          allowedDomains: ["example.com"],
+          required: true,
+        }),
+      }),
+      current,
+    );
+    expect(response.status).toBe(400);
+    expect(await current.sso.getConfig("tenant-a")).toBeUndefined();
+  });
+
+  it("keeps two-factor verification for a tenant without required SSO", async () => {
+    const current = await context(true);
+    const secret = createTotpSecret();
+    await current.auth.twoFactor.savePendingEnrollment("owner", secret);
+    await current.auth.twoFactor.enableEnrollment(
+      "owner",
+      "2033-05-17T00:00:00.000Z",
+      [],
+    );
+    const response = await handleRequest(passwordLogin("owner"), current);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ twoFactor: "verify" });
+    expect(response.headers.has("set-cookie")).toBe(false);
+  });
+});

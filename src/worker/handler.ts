@@ -6,13 +6,22 @@ import {
   findSessionUserDetails,
   loginUser,
   logoutSession,
+  verifyLoginCredentials,
 } from "../server/usecases/auth";
 import type { AuthDeps, Deps } from "../server/usecases/ports";
 import { handleApi } from "../server/adapter/http/router";
 import { allowLoginAttempt, RateLimitUnavailableError, TOO_MANY_ATTEMPTS_MESSAGE, type AuthRateLimits } from "../server/adapter/http/rateLimit";
 import { API_BODY_LIMIT_BYTES, LOGIN_BODY_LIMIT_BYTES, PayloadTooLargeError, withBodyLimit } from "../server/adapter/http/requestBody";
 import { resolveAccessContext } from "../server/usecases/accessContext";
-import { handleTwoFactorLogin, handleTwoFactorChallenge, handleTwoFactorAccountApi, handleTwoFactorTenantApi, MissingTwoFactorDependencyError } from "../server/adapter/http/twoFactor";
+import {
+  handleTwoFactorLogin,
+  handleTwoFactorChallenge,
+  handleTwoFactorAccountApi,
+  handleTwoFactorTenantApi,
+  MissingTwoFactorDependencyError,
+  isSsoRequiredForUser,
+  SSO_REQUIRED_ERROR,
+} from "../server/adapter/http/twoFactor";
 import { createSessionToken, hashSessionToken } from "../server/domain/session";
 import { scopeDeps } from "../server/adapter/http/scopedDeps";
 import { ForbiddenError } from "../server/domain/errors";
@@ -25,6 +34,9 @@ import { parseAsOf } from "../server/domain/asOf";
 import { withoutDisabledTimePoint } from "../server/domain/timePointFeature";
 import { listAuditLogs } from "../server/usecases/auditLogs";
 import { exportTenantData, type TenantDataExportPort } from "../server/usecases/tenantDataExport";
+import { handleSsoRequest } from "../server/adapter/http/sso";
+import type { OidcClient, SsoRepository } from "../server/usecases/sso";
+import type { SecretCipher } from "../server/usecases/sso";
 
 type ApiHandler = (request: Request) => Promise<Response>;
 type HandlerContext = {
@@ -37,6 +49,10 @@ type HandlerContext = {
   demandForecastEnabled?: boolean;
   saasEnabled?: boolean;
   tenantDataExport?: TenantDataExportPort;
+  sso?: SsoRepository;
+  oidc?: OidcClient;
+  secretCipher?: SecretCipher | null;
+  ssoAllowLoopbackIssuer?: boolean;
   now: () => Date;
   rateLimits?: AuthRateLimits;
   logApiError?: (entry: ApiErrorLogEntry) => void;
@@ -111,12 +127,21 @@ const handleApiRequest = async (
       const attemptedUserId = await loginAttemptUserId(request, (error) => reportApiError(context, incoming, error));
       if (!(await allowLoginAttempt(context.rateLimits, request, attemptedUserId)))
         return json({ error: TOO_MANY_ATTEMPTS_MESSAGE }, 429);
-      const twoFactorResponse = await handleTwoFactorLogin(request.clone(), { auth: context.auth, now: context.now, saasEnabled: context.saasEnabled, sessionUser: null, loginSession: (user) => loginSession(context, user), loginSessionToken: (user) => loginSessionToken(context, user), sessionCookie });
+      const twoFactorResponse = await handleTwoFactorLogin(request.clone(), { auth: context.auth, now: context.now, saasEnabled: context.saasEnabled, sso: context.sso, sessionUser: null, loginSession: (user) => loginSession(context, user), loginSessionToken: (user) => loginSessionToken(context, user), sessionCookie });
       if (twoFactorResponse) return twoFactorResponse;
       const input = (await request.json()) as { userId?: unknown; password?: unknown };
       if (typeof input.userId !== "string" || typeof input.password !== "string" || !input.userId || !input.password)
         return json({ error: "IDとパスワードを入力してください" }, 400);
       const user = await context.auth.users.get(input.userId);
+      const authenticatedUser = await verifyLoginCredentials(
+        context.auth,
+        { userId: input.userId, password: input.password },
+        user ?? null,
+      );
+      if (!authenticatedUser)
+        return json({ error: "IDまたはパスワードが正しくありません" }, 401);
+      if (await isSsoRequiredForUser(context.sso, authenticatedUser, context.saasEnabled))
+        return json({ error: SSO_REQUIRED_ERROR }, 403);
       const result = await loginUser(context.auth, { userId: input.userId, password: input.password }, context.now(), user ?? null, context.saasEnabled === true);
       if (!result || !user) return json({ error: "IDまたはパスワードが正しくありません" }, 401);
       return json({ userId: user.id, displayName: user.displayName }, 200, { "set-cookie": sessionCookie(result.sessionToken, SESSION_LIFETIME_SECONDS) });
@@ -136,8 +161,23 @@ const handleApiRequest = async (
   const sessionUser = token
     ? await findSessionUserDetails(context.auth, token, context.now())
     : null;
+  if (context.sso && context.oidc) {
+    const ssoResponse = await handleSsoRequest(request, {
+      auth: context.auth,
+      sso: context.sso,
+      oidc: context.oidc,
+      now: context.now,
+      saasEnabled: context.saasEnabled,
+      sessionUser,
+      loginSession: (value) => loginSession(context, value),
+      depsForTenant: context.depsForTenant,
+      secretCipher: context.secretCipher,
+      ssoAllowLoopbackIssuer: context.ssoAllowLoopbackIssuer,
+    });
+    if (ssoResponse) return ssoResponse;
+  }
   try {
-    const challengeResponse = await handleTwoFactorChallenge(request, { auth: context.auth, now: context.now, saasEnabled: context.saasEnabled, sessionUser: null, loginSession: (user) => loginSession(context, user), loginSessionToken: (user) => loginSessionToken(context, user), sessionCookie, rateLimits: context.rateLimits });
+    const challengeResponse = await handleTwoFactorChallenge(request, { auth: context.auth, now: context.now, saasEnabled: context.saasEnabled, sso: context.sso, sessionUser: null, loginSession: (user) => loginSession(context, user), loginSessionToken: (user) => loginSessionToken(context, user), sessionCookie, rateLimits: context.rateLimits });
     if (challengeResponse) return challengeResponse;
   } catch (error) {
     if (error instanceof RateLimitUnavailableError) {

@@ -17,6 +17,7 @@ import {
   verifyTotpCode,
 } from "../../domain/totp";
 import { verifyPassword } from "../../domain/passwordHash";
+import type { SsoRepository } from "../../usecases/sso";
 import {
   allowLoginAttempt,
   allowTwoFactorPassword,
@@ -26,6 +27,19 @@ import {
 } from "./rateLimit";
 
 export class MissingTwoFactorDependencyError extends Error {}
+export const SSO_REQUIRED_ERROR = "このテナントはSSOでログインしてください";
+export const isSsoRequiredForUser = async (
+  sso: SsoRepository | undefined,
+  user: User,
+  saasEnabled = false,
+): Promise<boolean> =>
+  Boolean(
+    saasEnabled &&
+      sso &&
+      user.roleId !== "super-admin" &&
+      user.tenantId &&
+      (await sso.getConfig(user.tenantId))?.required === true,
+  );
 const json = (value: unknown, status = 200, headers: HeadersInit = {}) =>
   new Response(JSON.stringify(value), {
     status,
@@ -53,6 +67,7 @@ export type TwoFactorHttpContext = {
   auth: AuthDeps;
   now: () => Date;
   saasEnabled?: boolean;
+  sso?: SsoRepository;
   sessionUser: User | null;
   loginSession: (user: User) => Promise<Response>;
   loginSessionToken: (user: User) => Promise<string>;
@@ -87,6 +102,8 @@ export const handleTwoFactorLogin = async (
   });
   if (!user)
     return json({ error: "IDまたはパスワードが正しくありません" }, 401);
+  if (await isSsoRequiredForUser(context.sso, user, context.saasEnabled))
+    return json({ error: SSO_REQUIRED_ERROR }, 403);
   const result = await issueLoginChallenge(
     requiredRepository(context.auth),
     user,
@@ -138,6 +155,8 @@ export const handleTwoFactorChallenge = async (
     new Date(challenge.expiresAt).getTime() <= context.now().getTime()
   )
     return json({ error: "ログインをやり直してください" }, 410);
+  if (await isSsoRequiredForUser(context.sso, user, context.saasEnabled))
+    return json({ error: SSO_REQUIRED_ERROR }, 403);
   const pending = path.endsWith("/enroll");
   const result = await verifyLoginChallenge(
     twoFactor,

@@ -14,6 +14,7 @@ export type ManagedUser = {
   orgUnitIds: string[];
   disabled: boolean;
   passwordHash?: string;
+  email?: string;
 };
 export interface UserAdminRepository {
   list(tenantId: string): Promise<ManagedUser[]>;
@@ -29,19 +30,26 @@ export type UserAdminDeps = {
   rolePermissions?: (roleId: string) => Promise<PermissionId[]>;
   actions?: ActionLogRepository;
 };
-const record = (deps: UserAdminDeps, ...args: Parameters<ActionLogRepository["append"]>) =>
-  deps.saasEnabled === false ? Promise.resolve() : deps.actions?.append(...args) ?? Promise.resolve();
+const record = (
+  deps: UserAdminDeps,
+  ...args: Parameters<ActionLogRepository["append"]>
+) =>
+  deps.saasEnabled === false
+    ? Promise.resolve()
+    : (deps.actions?.append(...args) ?? Promise.resolve());
 type InviteInput = {
   id: string;
   displayName: string;
   initialPassword: string;
   roleId: string;
   orgUnitIds: string[];
+  email?: string;
 };
 type ChangeInput = {
   roleId?: string;
   orgUnitIds?: string[];
   disabled?: boolean;
+  email?: string;
 };
 const safe = (user: ManagedUser): ManagedUser => {
   const result = { ...user };
@@ -136,6 +144,7 @@ export const inviteUser = async (
     orgUnitIds: [...input.orgUnitIds],
     disabled: false,
     passwordHash: await deps.hashPassword(input.initialPassword),
+    ...(input.email === undefined ? {} : { email: input.email }),
   };
   await deps.users.save(user);
   await record(deps, "user", user.id, null, safe(user), auditActorOf(ctx));
@@ -186,8 +195,19 @@ export const changeUser = async (
       : [...target.orgUnitIds],
     disabled: input.disabled ?? target.disabled,
   };
+  if (input.email !== undefined) {
+    if (input.email === "") delete changed.email;
+    else changed.email = input.email;
+  }
   await deps.users.save(changed);
-  await record(deps, "user", changed.id, safe(target), safe(changed), auditActorOf(ctx));
+  await record(
+    deps,
+    "user",
+    changed.id,
+    safe(target),
+    safe(changed),
+    auditActorOf(ctx),
+  );
   return safe(changed);
 };
 export const listUsers = async (

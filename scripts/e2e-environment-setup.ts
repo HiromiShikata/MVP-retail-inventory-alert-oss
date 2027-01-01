@@ -30,6 +30,7 @@ process.env.E2E_SHARED_PASSWORD = password;
 const tenants = [
   { id: "T-TWO-FACTOR", name: "サンプル商店" },
   { id: "T-AUDIT-LOG", name: "サンプル監査店舗" },
+  { id: "T-SSO-SAMPLE", name: "サンプルSSO商店", email: "sso-tenant-user@example.test" },
 ] as const;
 
 const freePort = async () => {
@@ -60,12 +61,20 @@ const seed = async (persistTo: string) => {
             [ownerId, "Fictional Owner", "owner"],
             ["fictional-tenant-user", "Fictional Tenant User", "field-staff"],
           ]
-        : [[ownerId, "Fictional Audit Owner", "owner"]];
+        : tenantIndex === 1
+          ? [[ownerId, "Fictional Audit Owner", "owner"]]
+          : [
+              ["fictional-sso-owner", "Fictional SSO Owner", "owner"],
+              ["fictional-sso-tenant-user", "Fictional SSO Tenant User", "field-staff"],
+            ];
       return [
         `INSERT OR IGNORE INTO tenants (id, name, created_at) VALUES (${quote(id)}, ${quote(name)}, '2026-12-27');`,
         ...userRows.map(([userId, displayName, roleId]) =>
           `INSERT INTO users (id, display_name, password_hash, role_id, tenant_id) VALUES (${quote(userId)}, ${quote(displayName)}, ${quote(hash)}, ${quote(roleId)}, ${quote(id)}) ON CONFLICT(id) DO UPDATE SET password_hash=${quote(hash)}, disabled_at=NULL, role_id=${quote(roleId)}, tenant_id=${quote(id)};`,
         ),
+        ...("email" in tenants[tenantIndex]
+          ? [`UPDATE users SET email=${quote(tenants[tenantIndex].email)} WHERE id='fictional-sso-tenant-user';`]
+          : []),
       ];
     }),
   ].join(" ");
@@ -78,7 +87,7 @@ const seed = async (persistTo: string) => {
 
 const startWorker = async (saasEnabled: boolean, demandForecastEnabled: boolean, persistTo: string, globalSetupStartedAt: number) => {
   const port = await freePort();
-  const workerProcess = spawn("npx", ["wrangler", "dev", "--local", "--persist-to", persistTo, "--var", `SAAS_ENABLED:${String(saasEnabled)}`, "--var", `DEMAND_FORECAST_ENABLED:${String(demandForecastEnabled)}`, "--port", String(port)], { detached: true, stdio: "ignore" });
+  const workerProcess = spawn("npx", ["wrangler", "dev", "--local", "--persist-to", persistTo, "--var", `SAAS_ENABLED:${String(saasEnabled)}`, "--var", `DEMAND_FORECAST_ENABLED:${String(demandForecastEnabled)}`, "--var", "RATE_LIMITS_DISABLED_FOR_LOCAL_DEVELOPMENT:true", "--var", "SSO_LOOPBACK_ISSUER_ALLOWED_FOR_LOCAL_DEVELOPMENT:true", "--var", "SSO_SECRET_ENCRYPTION_KEY:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "--port", String(port)], { detached: true, stdio: "ignore" });
   await timeOperation(`worker start SAAS_ENABLED:${String(saasEnabled)}`, () => expectWorker(port), globalSetupStartedAt);
   return { connection: { port }, process: workerProcess, persistTo };
 };
