@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { handleApi } from "../adapter/http/router";
 import { createDeps } from "../composition";
+import { seedFictionalTrendFixture } from "./fictionalTrendFixture";
 
 type MigrationMap = Record<string, string>;
 declare global { interface ImportMeta { glob: (pattern: string, options: { query: string; import: "default"; eager: true }) => MigrationMap } }
@@ -40,6 +41,7 @@ const seed = async () => {
   await database.prepare("INSERT INTO stores(id,name,code,tenant_id) VALUES(?,?,?,?)").bind(storeId, storeId, storeId, tenantId).run();
   await database.prepare("INSERT INTO store_departments(store_id,department,tenant_id) VALUES(?,?,?)").bind(storeId, "book", tenantId).run();
   await database.prepare("INSERT INTO products(id,name,code,jan,department,condition,price,lead_time_days,safety_stock,target_stock,tenant_id) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind(productId, productId, "C-IMPORT-API-OVERWRITE", "4900000000001", "book", "new", 100, 7, 2, 10, tenantId).run();
+  await seedFictionalTrendFixture(database, "漫画");
   await database.prepare("INSERT INTO stock_snapshots(store_id,product_id,on_hand,in_transit,on_order,as_of,tenant_id) VALUES(?,?,?,?,?,?,?)").bind(storeId, productId, 5, 0, 0, asOf, tenantId).run();
   await database.prepare("INSERT INTO alerts(id,kind,product_id,store_id,status,created_at,tenant_id) VALUES(?,?,?,?,?,?,?)").bind("A-IMPORT-API-OVERWRITE", "reorder-point-breach", productId, storeId, "未対応", `${asOf}T00:00:00.000Z`, tenantId).run();
 };

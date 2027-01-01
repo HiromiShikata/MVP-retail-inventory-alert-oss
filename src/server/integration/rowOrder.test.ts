@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { basename } from "node:path";
 import { createDeps } from "../composition";
+import { seedFictionalTrendFixture } from "./fictionalTrendFixture";
 
 type ImportMetaGlob = (pattern: string, options: { query: string; import: "default"; eager: true }) => Record<string, string>;
 declare global { interface ImportMeta { glob: ImportMetaGlob } }
@@ -38,6 +39,7 @@ describe("row order of list responses", () => {
       database.prepare("INSERT INTO products (id,name,code,jan,department,condition,price,lead_time_days,safety_stock,target_stock,trade_term,market_price,market_source,market_date,returnable,return_deadline,tenant_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)").bind("P-ZZ1", "追加商品1", "C-ZZ1", "0000000000001", "本・コミック", "new", 1100, 8, 4, 11, "新刊委託", 950, "テスト", "2026-12-01", 1, "2026-12-25", tenantId),
       database.prepare("DELETE FROM stock_snapshots WHERE tenant_id=? AND product_id='P-001' AND store_id IN ('S-001','S-002')").bind(tenantId),
     ]);
+    await seedFictionalTrendFixture(database, "漫画");
     await database.batch([
       database.prepare("INSERT INTO stock_snapshots (store_id,product_id,on_hand,in_transit,on_order,as_of,tenant_id) VALUES (?,?,?,?,?,?,?)").bind("S-002", "P-001", 22, 1, 0, "2026-12-20", tenantId),
       database.prepare("INSERT INTO stock_snapshots (store_id,product_id,on_hand,in_transit,on_order,as_of,tenant_id) VALUES (?,?,?,?,?,?,?)").bind("S-001", "P-001", 33, 0, 2, "2026-12-20", tenantId),

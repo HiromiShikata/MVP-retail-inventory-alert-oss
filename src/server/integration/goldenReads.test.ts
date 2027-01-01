@@ -5,6 +5,7 @@ import { buildUserUpsertSql } from "../../../scripts/user-upsert";
 import { hashPassword } from "../domain/passwordHash";
 import worker from "../../worker/index";
 import { createDeps } from "../composition";
+import { seedFictionalTrendFixture } from "./fictionalTrendFixture";
 
 type ImportMetaGlob = (pattern: string, options: { query: string; import: "default"; eager: true }) => Record<string, string>;
 declare global { interface ImportMeta { glob: ImportMetaGlob } }
@@ -37,6 +38,7 @@ describe("golden D1 response bodies", () => {
   let cookie = "";
   beforeAll(async () => {
     await applyMigrations(database);
+    await seedFictionalTrendFixture(database, "漫画");
     await database.prepare(buildUserUpsertSql("golden-reads-user", "Golden reads", await hashPassword("golden-reads-password"), "scoped-admin", tenantId, ["OU-S-001"])).run();
     const login = await worker.fetch(request("/api/auth/login", { method: "POST", body: JSON.stringify({ userId: "golden-reads-user", password: "golden-reads-password" }), headers: { "content-type": "application/json" } }), workerEnv);
     cookie = login.headers.get("set-cookie")!.split(";")[0];
