@@ -17,7 +17,13 @@ import {
   verifyTotpCode,
 } from "../../domain/totp";
 import { verifyPassword } from "../../domain/passwordHash";
-import { allowTwoFactorPassword, TOO_MANY_ATTEMPTS_MESSAGE, type RateLimitBinding } from "./rateLimit";
+import {
+  allowLoginAttempt,
+  allowTwoFactorPassword,
+  TOO_MANY_ATTEMPTS_MESSAGE,
+  type AuthRateLimits,
+  type RateLimitBinding,
+} from "./rateLimit";
 
 export class MissingTwoFactorDependencyError extends Error {}
 const json = (value: unknown, status = 200, headers: HeadersInit = {}) =>
@@ -53,6 +59,7 @@ export type TwoFactorHttpContext = {
   sessionCookie: (token: string, maxAge: number) => string;
   rateLimit?: RateLimitBinding;
   rateLimitDisabledForLocalDevelopment?: boolean;
+  rateLimits?: AuthRateLimits;
 };
 
 export const handleTwoFactorLogin = async (
@@ -119,6 +126,8 @@ export const handleTwoFactorChallenge = async (
     return json({ error: "不正なリクエストです" }, 400);
   const challengeHash = await hashValue(input.challengeToken);
   const challenge = await twoFactor.getChallenge(challengeHash);
+  if (!(await allowLoginAttempt(context.rateLimits, request, challenge?.userId ?? "")))
+    return json({ error: TOO_MANY_ATTEMPTS_MESSAGE }, 429);
   const user = challenge
     ? await context.auth.users.get(challenge.userId)
     : undefined;

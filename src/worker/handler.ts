@@ -137,9 +137,13 @@ const handleApiRequest = async (
     ? await findSessionUserDetails(context.auth, token, context.now())
     : null;
   try {
-    const challengeResponse = await handleTwoFactorChallenge(request, { auth: context.auth, now: context.now, saasEnabled: context.saasEnabled, sessionUser: null, loginSession: (user) => loginSession(context, user), loginSessionToken: (user) => loginSessionToken(context, user), sessionCookie });
+    const challengeResponse = await handleTwoFactorChallenge(request, { auth: context.auth, now: context.now, saasEnabled: context.saasEnabled, sessionUser: null, loginSession: (user) => loginSession(context, user), loginSessionToken: (user) => loginSessionToken(context, user), sessionCookie, rateLimits: context.rateLimits });
     if (challengeResponse) return challengeResponse;
   } catch (error) {
+    if (error instanceof RateLimitUnavailableError) {
+      reportApiError(context, incoming, error);
+      return json({ error: "アクセス制限を確認できないため処理できません" }, 503);
+    }
     if (error instanceof MissingTwoFactorDependencyError) return json({ error: "サーバーでエラーが発生しました。時間をおいて再度お試しください" }, 500);
     reportApiError(context, incoming, error);
     return context.saasEnabled === true
