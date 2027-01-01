@@ -156,15 +156,15 @@ describe("applyBillingEvent", () => {
     expect(result.auditKinds).toEqual(expectAudit);
   });
 
-  it("a second checkout while a live subscription exists is not applied and is marked for cancellation", () => {
+  it("a second checkout while a live subscription exists is not applied and is marked as a duplicate", () => {
     const result = applyBillingEvent(active, event(T0 + 1, { type: "checkout_completed", tenantId: "T-1", stripeCustomerId: CUSTOMER, stripeSubscriptionId: "sub_OTHER" }));
-    expect(result).toEqual({ state: active, auditKinds: ["billing.duplicate_subscription_canceled"], applied: false });
+    expect(result).toEqual({ state: active, auditKinds: ["billing.duplicate_subscription"], applied: false });
   });
 
   it("a late second checkout is still treated as a duplicate, even though it is older than the stored state", () => {
     const current: TenantBillingState = { billing: billing({ lastEventCreated: T0 + 10 }), contractEndedAt: null };
     const result = applyBillingEvent(current, event(T0 + 1, { type: "checkout_completed", tenantId: "T-1", stripeCustomerId: CUSTOMER, stripeSubscriptionId: "sub_OTHER" }));
-    expect(result).toEqual({ state: current, auditKinds: ["billing.duplicate_subscription_canceled"], applied: false });
+    expect(result).toEqual({ state: current, auditKinds: ["billing.duplicate_subscription"], applied: false });
   });
 
   it("a stale event is reported as not applied", () => {

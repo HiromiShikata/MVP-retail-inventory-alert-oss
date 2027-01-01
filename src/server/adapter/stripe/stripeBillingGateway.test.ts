@@ -90,3 +90,28 @@ describe("StripeHttpBillingGateway cancellation", () => {
     expect(captured[0]).toMatchObject({ url: "https://api.stripe.com/v1/subscriptions/sub_9", method: "DELETE", body: undefined });
   });
 });
+
+describe("StripeHttpBillingGateway subscription retrieval", () => {
+  const documentedStatuses = ["incomplete", "incomplete_expired", "trialing", "active", "past_due", "canceled", "unpaid", "paused"] as const;
+
+  it.each(documentedStatuses)("reads the documented %s subscription status with GET and maps the period end to ISO", async (status) => {
+    const captured: Captured[] = [];
+    const gateway = new StripeHttpBillingGateway(
+      () => KEY,
+      fakeFetch([{ status: 200, body: { id: "sub_1", status, current_period_end: 1_800_000_000, cancel_at_period_end: true } }], captured),
+    );
+    const subscription = await (gateway as StripeHttpBillingGateway & { retrieveSubscription: (id: string) => Promise<unknown> }).retrieveSubscription("sub_1");
+    expect(subscription).toEqual({ id: "sub_1", status, currentPeriodEnd: "2027-01-15T08:00:00.000Z", cancelAtPeriodEnd: true });
+    expect(captured[0]).toMatchObject({ url: "https://api.stripe.com/v1/subscriptions/sub_1", method: "GET", body: undefined });
+    expect(captured[0].headers.authorization).toBe(`Bearer ${KEY}`);
+  });
+
+  it("rejects an undocumented subscription status with 502", async () => {
+    const captured: Captured[] = [];
+    const gateway = new StripeHttpBillingGateway(
+      () => KEY,
+      fakeFetch([{ status: 200, body: { id: "sub_1", status: "mystery", current_period_end: 1_800_000_000, cancel_at_period_end: false } }], captured),
+    );
+    await expect((gateway as StripeHttpBillingGateway & { retrieveSubscription: (id: string) => Promise<unknown> }).retrieveSubscription("sub_1")).rejects.toMatchObject({ status: 502 });
+  });
+});

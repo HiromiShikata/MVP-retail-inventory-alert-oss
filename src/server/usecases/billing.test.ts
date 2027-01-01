@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ConcurrentBillingUpdateError, UnknownStripeRecordError, type BillingEvent, type BillingEventBody } from "../domain/tenantBilling";
+import { ConcurrentBillingUpdateError, UnknownStripeRecordError, isTenantUsable, type BillingEvent, type BillingEventBody } from "../domain/tenantBilling";
 import { applyStripeBillingEvent } from "./billing";
 import type { StripeBillingGateway } from "./billing";
 import type { TenantBillingRepository } from "./tenantBillingRepository";
@@ -98,31 +98,14 @@ describe("applyStripeBillingEvent", () => {
     await expect(applyStripeBillingEvent(deps, failed("evt_x", T))).rejects.toThrow(UnknownStripeRecordError);
   });
 
-  it("a second paid subscription for a tenant with a live one is cancelled in Stripe and the first mapping is kept", async () => {
+  it("records a duplicate checkout without cancelling Stripe or changing the live tenant", async () => {
     const { repository, cancelled, deps } = setup();
     await applyStripeBillingEvent(deps, checkout("evt_first", T, "sub_1"));
-    expect(await applyStripeBillingEvent(deps, checkout("evt_second", T + 1, "sub_2"))).toBe("duplicate_subscription_canceled");
-    expect(cancelled).toEqual(["sub_2"]);
+    expect(await applyStripeBillingEvent(deps, checkout("evt_second", T + 1, "sub_2"))).toBe("duplicate");
+    expect(cancelled).toEqual([]);
     expect(repository.states.get("T-1")?.billing?.stripeSubscriptionId).toBe("sub_1");
-    expect(repository.auditKinds.map(entry => entry.kind)).toEqual(["billing.started", "billing.duplicate_subscription_canceled"]);
+    expect(repository.auditKinds.map(entry => entry.kind)).toEqual(["billing.started", "billing.duplicate_subscription"]);
     expect(repository.processedEventIds.has("evt_second")).toBe(true);
-  });
-
-  it("a late second checkout is cancelled even when it arrives after the first subscription's later events", async () => {
-    const { repository, cancelled, deps } = setup();
-    await applyStripeBillingEvent(deps, checkout("evt_first", T, "sub_1"));
-    await applyStripeBillingEvent(deps, paid("evt_first_paid", T + 200, T + 5000, "sub_1"));
-    expect(await applyStripeBillingEvent(deps, checkout("evt_late_second", T + 150, "sub_2"))).toBe("duplicate_subscription_canceled");
-    expect(cancelled).toEqual(["sub_2"]);
-    expect(repository.states.get("T-1")?.billing?.stripeSubscriptionId).toBe("sub_1");
-  });
-
-  it("a cancelled duplicate's events are refused so they cannot change the live subscription", async () => {
-    const { repository, deps } = setup();
-    await applyStripeBillingEvent(deps, checkout("evt_first", T, "sub_1"));
-    await applyStripeBillingEvent(deps, checkout("evt_second", T + 1, "sub_2"));
-    await expect(applyStripeBillingEvent(deps, paid("evt_dup_paid", T + 2, T + 100, "sub_2"))).rejects.toThrow(UnknownStripeRecordError);
-    expect(repository.states.get("T-1")?.billing?.stripeSubscriptionId).toBe("sub_1");
   });
 
   it("a checkout after the contract ended starts a new subscription without a duplicate", async () => {
@@ -132,5 +115,28 @@ describe("applyStripeBillingEvent", () => {
     expect(await applyStripeBillingEvent(deps, checkout("evt_next", T + 2, "sub_3"))).toBe("applied");
     expect(cancelled).toEqual([]);
     expect(repository.states.get("T-1")?.billing?.stripeSubscriptionId).toBe("sub_3");
+  });
+
+  it("keeps the tenant usable when same-second events disagree with Stripe's active status", async () => {
+    const repository = new InMemoryTenantBilling(["T-1"]);
+    const subscriptionReads: string[] = [];
+    const fakeStripe = {
+      cancelSubscription: async () => undefined,
+      retrievePrice: async () => ({ type: "recurring", interval: "month", unitAmount: 1980, currency: "jpy" }),
+      retrieveSubscription: async (subscriptionId: string) => {
+        subscriptionReads.push(subscriptionId);
+        return { id: subscriptionId, status: "active", currentPeriodEnd: iso(T + 5000), cancelAtPeriodEnd: false };
+      },
+      createCheckoutSession: async () => ({ url: "https://checkout.stripe.com/c/pay/cs_unused" }),
+      createPortalSession: async () => ({ url: "https://billing.stripe.com/p/unused" }),
+    } as unknown as StripeBillingGateway;
+    const depsWithSubscriptionRead = { repository, now: () => NOW, stripe: fakeStripe };
+    await applyStripeBillingEvent(depsWithSubscriptionRead, checkout("evt_checkout_same_second", T));
+    await applyStripeBillingEvent(depsWithSubscriptionRead, paid("evt_paid_same_second", T + 10, T + 5000));
+    await applyStripeBillingEvent(depsWithSubscriptionRead, failed("evt_failed_same_second", T + 10));
+    const state = repository.states.get("T-1");
+    expect(state?.billing?.status).toBe("active");
+    expect(isTenantUsable(state!, NOW.getTime())).toBe(true);
+    expect(subscriptionReads).toEqual(["sub_1"]);
   });
 });

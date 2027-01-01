@@ -28,6 +28,8 @@ const signedRequest = (body: string, options: { secret?: string; timestamp?: num
 };
 const checkoutBody = (id: string) =>
   JSON.stringify({ id, type: "checkout.session.completed", created: NOW_SECONDS, data: { object: { mode: "subscription", client_reference_id: "T-1", customer: "cus_1", subscription: "sub_1" } } });
+const unknownSubscriptionDeletedBody = (id: string) =>
+  JSON.stringify({ id, type: "customer.subscription.deleted", created: NOW_SECONDS, data: { object: { id: "sub_unknown", ended_at: NOW_SECONDS } } });
 
 describe("handleStripeWebhook", () => {
   it("applies a correctly signed event and answers 200", async () => {
@@ -71,6 +73,16 @@ describe("handleStripeWebhook", () => {
     const body = JSON.stringify({ id: "evt_other", type: "charge.refunded", created: NOW_SECONDS, data: { object: { id: "ch_1" } } });
     const response = await handleStripeWebhook(signedRequest(body), deps(repository));
     expect(await response.json()).toEqual({ received: true, result: "ignored" });
+  });
+
+  it("acknowledges an unknown subscription event and records it without changing tenant state", async () => {
+    const repository = new InMemoryTenantBilling(["T-1"]);
+    const before = repository.states.get("T-1");
+    const response = await handleStripeWebhook(signedRequest(unknownSubscriptionDeletedBody("evt_unknown_subscription")), deps(repository));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ received: true, result: "ignored" });
+    expect(repository.processedEventIds.has("evt_unknown_subscription")).toBe(true);
+    expect(repository.states.get("T-1")).toEqual(before);
   });
 });
 
