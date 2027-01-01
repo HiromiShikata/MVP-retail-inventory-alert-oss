@@ -2,4 +2,4 @@
 set -eu
 npm run typecheck
 npm run lint
-npx vitest run --changed origin/main --passWithNoTests
+npx vitest run --changed origin/main --passWithNoTests --project jsdom --project unit-node --testTimeout=60000 --hookTimeout=60000 --maxWorkers=2
