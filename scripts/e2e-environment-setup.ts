@@ -109,7 +109,7 @@ const stopWorker = async (workerProcess: ChildProcess) => {
 
 export default async ({ provide }: TestProject) => {
   const globalSetupStartedAt = performance.now();
-  await timeOperation("vite build", () => run("npx", ["vite", "build"]), globalSetupStartedAt);
+  await timeOperation("vite build", () => run("npx", ["vite", "build"], { env: { ...process.env, NODE_ENV: "production" } }), globalSetupStartedAt);
   const persistTos = Array.from({ length: 3 }, () => mkdtempSync(`${tmpdir()}/retail-inventory-alert-e2e-`));
   await timeOperation("migrations", () => run("npx", ["wrangler", "d1", "migrations", "apply", "DB", "--local", "--persist-to", persistTos[0]]), globalSetupStartedAt);
   await timeOperation("seed", () => seed(persistTos[0]), globalSetupStartedAt);

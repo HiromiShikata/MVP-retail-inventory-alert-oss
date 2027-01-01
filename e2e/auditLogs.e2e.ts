@@ -1,3 +1,5 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { chromium, type Browser, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { getWorker } from "./workerContext";
@@ -19,6 +21,15 @@ const openRoles = async (page: Page) => {
   await page.getByRole("heading", { name: "ロール" }).waitFor({ state: "visible" });
 };
 
+const failureArtifactRoot = join(process.cwd(), "e2e-artifacts");
+
+const saveFailureArtifacts = async (page: Page, name: string, auditLogResponses: string[]) => {
+  const dir = join(failureArtifactRoot, name);
+  await mkdir(dir, { recursive: true });
+  await page.screenshot({ path: join(dir, "screen.png"), fullPage: true });
+  await writeFile(join(dir, "audit-log-responses.txt"), auditLogResponses.join("\n---\n"));
+};
+
 describe("audit logs local worker golden paths", () => {
   let browser: Browser;
   beforeAll(async () => {
@@ -31,6 +42,15 @@ describe("audit logs local worker golden paths", () => {
   test("SAAS_ENABLED on lets the owner create a role and filter audit logs", async () => {
     const server = getWorker(true);
     const page = await browser.newPage();
+    const auditLogResponses: string[] = [];
+    page.on("response", (response) => {
+      if (response.request().method() === "GET" && new URL(response.url()).pathname === "/api/audit-logs") {
+        response
+          .text()
+          .then((body) => auditLogResponses.push(`${response.status()} ${body}`))
+          .catch((error: unknown) => auditLogResponses.push(`body unreadable: ${String(error)}`));
+      }
+    });
     try {
       await page.goto(`http://127.0.0.1:${server.port}`);
       await login(page);
@@ -49,6 +69,9 @@ describe("audit logs local worker golden paths", () => {
       await page.getByLabel("操作の種類").selectOption("role");
       await expect.poll(() => rows.filter({ hasText: "ロールの変更" }).count()).toBeGreaterThan(0);
       await expect.poll(() => rows.filter({ hasText: "ログイン" }).count()).toBe(0);
+    } catch (error) {
+      await saveFailureArtifacts(page, "audit-logs-role-change", auditLogResponses);
+      throw error;
     } finally {
       await page.close();
     }
