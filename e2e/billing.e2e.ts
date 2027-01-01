@@ -2,7 +2,8 @@ import { chromium, type Browser, type Page } from "playwright";
 import { afterAll, beforeAll, describe, test } from "vitest";
 import { getWorker } from "./workerContext";
 
-const password = "e2e-shared-password";
+const password = process.env.E2E_SHARED_PASSWORD ?? "";
+if (password === "") throw new Error("E2E_SHARED_PASSWORD is set by the e2e global setup");
 const ownerId = "fictional-owner";
 
 const login = async (page: Page) => {
