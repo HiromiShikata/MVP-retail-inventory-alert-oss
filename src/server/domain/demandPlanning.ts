@@ -1,6 +1,7 @@
 import { effectiveStockOf } from "./inventoryAmounts";
 import type { Sale } from "./types";
 import { recentSalesWindowBounds } from "./salesWindow";
+import { addDays as addDaysToIsoDate } from "./isoDate";
 export const demandPlanningDefaults = {
   serviceLevel: 0.95,
   reviewPeriodDays: 7,
@@ -185,9 +186,6 @@ export const leadTimeStandardDeviationDaysFor = (observations: readonly LeadTime
 export const SALES_WINDOW_DAYS = 365;
 
 const DAY_MILLISECONDS = 86400000;
-
-const addDaysToIsoDate = (isoDate: string, days: number): string =>
-  new Date(Date.parse(`${isoDate.slice(0, 10)}T00:00:00Z`) + days * DAY_MILLISECONDS).toISOString().slice(0, 10);
 
 export const salesWindowStartDate = (asOfDate: string): string => addDaysToIsoDate(asOfDate, -(SALES_WINDOW_DAYS - 1));
 
@@ -524,15 +522,16 @@ export const monthlyDailyRates = (sales: readonly { soldOn: string; quantity: nu
   return monthlyRatesForPeriod(windowed, asOfDate.slice(0, 10), start, new Set(excludedDays));
 };
 
-export const regularDemandForecast = (
+type RegularDemandWindow = { start: string; end: string; excluded: Set<string>; saleDays: Set<string> };
+
+const regularDemandForecastFromWindow = (
   sales: readonly { soldOn: string; quantity: number }[],
   saleWeeks: ReadonlySet<string>,
-  asOfDate: string,
-  stockoutDays: readonly string[] = [],
+  window: RegularDemandWindow,
 ): ForecastResult | null => {
-  const { start, end, excluded, saleDays } = regularDemandWindow(sales, saleWeeks, asOfDate, stockoutDays);
+  const { start, end, excluded, saleDays } = window;
   if (saleDays.size === SALES_WINDOW_DAYS) return null;
-  const windowed = salesWithinWindow(sales, asOfDate);
+  const windowed = salesWithinWindow(sales, end);
   if (windowed.length === 0) return forecastDailyDemand([]);
   const first = windowed.reduce((date, sale) => sale.soldOn < date ? sale.soldOn : date, end);
   const firstMonth = `${first.slice(0, 7)}-01`;
@@ -547,7 +546,7 @@ const regularDemandWindow = (
   saleWeeks: ReadonlySet<string>,
   asOfDate: string,
   stockoutDays: readonly string[],
-): { start: string; end: string; excluded: Set<string>; saleDays: Set<string> } => {
+): RegularDemandWindow => {
   const start = salesWindowStartDate(asOfDate);
   const end = asOfDate.slice(0, 10);
   const excluded = new Set(stockoutDays);
@@ -561,14 +560,12 @@ const regularDemandWindow = (
   return { start, end, excluded, saleDays };
 };
 
-export const regularDemandDaysByMonth = (
+const regularDemandDaysByMonthFromWindow = (
   sales: readonly { soldOn: string; quantity: number }[],
-  saleWeeks: ReadonlySet<string>,
-  asOfDate: string,
-  stockoutDays: readonly string[] = [],
+  window: RegularDemandWindow,
 ): string[][] => {
-  const { start, end, excluded } = regularDemandWindow(sales, saleWeeks, asOfDate, stockoutDays);
-  const windowed = salesWithinWindow(sales, asOfDate);
+  const { start, end, excluded } = window;
+  const windowed = salesWithinWindow(sales, end);
   if (windowed.length === 0) return [];
   const first = windowed.reduce((date, sale) => sale.soldOn < date ? sale.soldOn : date, end);
   const firstMonth = `${first.slice(0, 7)}-01`;
@@ -583,6 +580,40 @@ export const regularDemandDaysByMonth = (
     }
     return availableDays.length > 0 ? [availableDays] : [];
   });
+};
+
+export const regularDemandForecast = (
+  sales: readonly { soldOn: string; quantity: number }[],
+  saleWeeks: ReadonlySet<string>,
+  asOfDate: string,
+  stockoutDays: readonly string[] = [],
+): ForecastResult | null => regularDemandForecastFromWindow(
+  sales,
+  saleWeeks,
+  regularDemandWindow(sales, saleWeeks, asOfDate, stockoutDays),
+);
+
+export const regularDemandDaysByMonth = (
+  sales: readonly { soldOn: string; quantity: number }[],
+  saleWeeks: ReadonlySet<string>,
+  asOfDate: string,
+  stockoutDays: readonly string[] = [],
+): string[][] => regularDemandDaysByMonthFromWindow(
+  sales,
+  regularDemandWindow(sales, saleWeeks, asOfDate, stockoutDays),
+);
+
+export const regularDemandSummary = (
+  sales: readonly { soldOn: string; quantity: number }[],
+  saleWeeks: ReadonlySet<string>,
+  asOfDate: string,
+  stockoutDays: readonly string[] = [],
+): { forecast: ForecastResult | null; usedDaysByMonth: string[][] } => {
+  const window = regularDemandWindow(sales, saleWeeks, asOfDate, stockoutDays);
+  return {
+    forecast: regularDemandForecastFromWindow(sales, saleWeeks, window),
+    usedDaysByMonth: regularDemandDaysByMonthFromWindow(sales, window),
+  };
 };
 
 export const originMonthlyDailyRates = (sales: readonly { soldOn: string; quantity: number }[], asOfDate: string, excludedDays: ReadonlySet<string> | readonly string[] = []): number[] => {

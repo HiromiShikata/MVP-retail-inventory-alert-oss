@@ -1,5 +1,6 @@
 export { RECENT_SALES_WINDOW_DAYS, recentSalesWindowBounds } from "./salesWindow";
 import { recentSalesWindowBounds } from "./salesWindow";
+import { addDays, utcMidnightMilliseconds } from "./isoDate";
 const DAY_MILLISECONDS = 86400000;
 
 type Sale = { soldOn: string; quantity: number; amount?: number | null };
@@ -7,9 +8,16 @@ type TrendWeek = { weekStart: string; value: number };
 export type SaleWeek = { quantity: number; amount: number | null };
 export type SaleWeekState = "regular" | "sale" | "unpriced";
 export type TrendCorrection = { state: "ok"; factor: number; weeksUsed: number } | { state: "noData" };
+type TrendCorrectionReady = {
+  state: "ready";
+  completedWeeks: readonly TrendWeek[];
+  newestWeeks: readonly TrendWeek[];
+  lastFetchedDay: string;
+  trendByDay: ReadonlyMap<string, number>;
+};
+export type TrendCorrectionPreparation = TrendCorrectionReady | { state: "noData" };
 
-const dateAtUtcMidnight = (isoDate: string): number => Date.parse(`${isoDate.slice(0, 10)}T00:00:00Z`);
-const addDays = (isoDate: string, days: number): string => new Date(dateAtUtcMidnight(isoDate) + days * DAY_MILLISECONDS).toISOString().slice(0, 10);
+const dateAtUtcMidnight = utcMidnightMilliseconds;
 const sum = (sales: readonly Sale[]): number => sales.reduce((total, sale) => total + sale.quantity, 0);
 
 export const recentSalesSum = (sales: readonly Sale[], asOfDate: string): number => {
@@ -46,7 +54,7 @@ export const recentSalesWeeklySeries = (sales: readonly Sale[], asOfDate: string
   return totals;
 };
 
-export const trendCorrection = (weeks: readonly TrendWeek[], asOfDate: string, usedDaysByMonth: readonly (readonly string[])[]): TrendCorrection => {
+export const prepareTrendCorrection = (weeks: readonly TrendWeek[], asOfDate: string): TrendCorrectionPreparation => {
   const asOf = asOfDate.slice(0, 10);
   const completedWeeks = weeks.filter((week) => addDays(week.weekStart, 6) <= asOf).sort((left, right) => left.weekStart.localeCompare(right.weekStart));
   if (completedWeeks.length < 4) return { state: "noData" };
@@ -60,6 +68,12 @@ export const trendCorrection = (weeks: readonly TrendWeek[], asOfDate: string, u
   for (const week of fetchedWeeks) {
     for (let offset = 0; offset < 7; offset += 1) trendByDay.set(addDays(week.weekStart, offset), week.value);
   }
+  return { state: "ready", completedWeeks, newestWeeks, lastFetchedDay, trendByDay };
+};
+
+export const applyTrendCorrection = (preparation: TrendCorrectionPreparation, usedDaysByMonth: readonly (readonly string[])[]): TrendCorrection => {
+  if (preparation.state === "noData") return preparation;
+  const { completedWeeks, newestWeeks, lastFetchedDay, trendByDay } = preparation;
   const monthTrendValues: number[] = [];
   for (const usedDays of usedDaysByMonth) {
     const fetchedUsedDays = usedDays.filter((day) => day <= lastFetchedDay);
@@ -79,6 +93,9 @@ export const trendCorrection = (weeks: readonly TrendWeek[], asOfDate: string, u
   const numerator = newestWeeks.reduce((total, week) => total + week.value, 0) / 4;
   return { state: "ok", factor: Math.min(2, numerator / denominator), weeksUsed: completedWeeks.length };
 };
+
+export const trendCorrection = (weeks: readonly TrendWeek[], asOfDate: string, usedDaysByMonth: readonly (readonly string[])[]): TrendCorrection =>
+  applyTrendCorrection(prepareTrendCorrection(weeks, asOfDate), usedDaysByMonth);
 
 export const saleWeekState = (week: SaleWeek, listPrice: number): SaleWeekState => {
   if (week.amount == null) return "unpriced";
