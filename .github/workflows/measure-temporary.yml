@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         variant: [after]
-        shard: [1, 2, 3, 4, 5, 6, 7]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -32,7 +32,11 @@ jobs:
       - name: repeat the two checks
         run: |
           for i in 1 2 3; do
-            npx vitest run --config vitest.e2e.config.ts e2e/demandForecast.e2e.ts e2e/auditLogs.e2e.ts --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/r.json" > "$RUNNER_TEMP/out.txt" 2>&1 || true
+            rm -f "$RUNNER_TEMP/r.json"
+            rc=0
+            timeout --kill-after=10 300 npx vitest run --config vitest.e2e.config.ts e2e/demandForecast.e2e.ts e2e/auditLogs.e2e.ts --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/r.json" > "$RUNNER_TEMP/out.txt" 2>&1 || rc=$?
+            echo "EXIT run=$i rc=$rc"
+            if [ "$rc" = 124 ] || [ "$rc" = 137 ]; then tail -n 80 "$RUNNER_TEMP/out.txt"; fi
             grep TIMING "$RUNNER_TEMP/out.txt" | sed "s/^/run=$i /" || true
             jq -r --arg i "$i" '.testResults[] | . as $f | .assertionResults[] | "RESULT run=\($i) file=\($f.name|split("/")|last) status=\(.status) ms=\(.duration//0|floor) title=\(.title) at=\([(.failureMessages[0]//"")|scan("demandForecast.e2e.ts:[0-9]+")]|join(",")) msg=\((.failureMessages[0]//"")|gsub("\u001b\\[[0-9;]*m";"")|split("\n")|.[0:3]|join(" / ")|.[0:300])"' "$RUNNER_TEMP/r.json"
           done
