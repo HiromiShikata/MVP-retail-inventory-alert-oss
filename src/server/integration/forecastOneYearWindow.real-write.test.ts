@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { D1Deps } from "../adapter/d1";
 import { handleApi } from "../adapter/http/router";
 import { createDeps } from "../composition";
+import { seedFictionalTrendFixture } from "./fictionalTrendFixture";
 
 type MigrationMap = Record<string, string>;
 declare global { interface ImportMeta { glob: (pattern: string, options: { query: string; import: "default"; eager: true }) => MigrationMap } }
@@ -47,6 +48,7 @@ const seedBase = async () => {
     database.prepare("INSERT INTO stock_snapshots(store_id,product_id,on_hand,in_transit,on_order,as_of,tenant_id) VALUES(?,?,?,?,?,?,?)").bind(storeId, noSalesProductId, 5, 0, 0, asOf, tenantId),
     database.prepare("INSERT INTO alerts(id,kind,product_id,store_id,status,created_at,tenant_id) VALUES(?,?,?,?,?,?,?)").bind("A-REAL-WRITE", "reorder-point-breach", productId, storeId, "未対応", `${asOf}T00:00:00.000Z`, tenantId),
   ]);
+  await seedFictionalTrendFixture(database, "漫画");
   const deps = new D1Deps(database, tenantId);
   await deps.stock.upsert({ storeId, productId, onHand: 5, inTransit: 0, onOrder: 0, asOf });
   await deps.stock.upsert({ storeId, productId: noSalesProductId, onHand: 5, inTransit: 0, onOrder: 0, asOf });

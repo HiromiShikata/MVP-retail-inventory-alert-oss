@@ -103,11 +103,11 @@ describe("sales read budgets", () => {
     vi.setSystemTime(new Date("2026-12-21T12:00:00.000Z"));
     const counted = countedDatabase(database, stats);
     if (path === "/api/overview") {
-      const response = await worker.fetch(request(path, { headers: { cookie } }), { ...env, DB: counted, ASSETS: { fetch: async () => new Response() } });
+      const response = await worker.fetch(request(path, { headers: { cookie } }), { ...env, DB: counted, DEMAND_FORECAST_ENABLED: "false", ASSETS: { fetch: async () => new Response() } });
       expect(response.status).toBe(200);
       return response;
     }
-    const response = await handleApi(request(path), createDeps({ ...env, DB: counted, ASSETS: { fetch: async () => new Response() } }, tenantId));
+    const response = await handleApi(request(path), createDeps({ ...env, DB: counted, DEMAND_FORECAST_ENABLED: "false", ASSETS: { fetch: async () => new Response() } }, tenantId));
     expect(response.status).toBe(200);
     return response;
   };
@@ -183,7 +183,7 @@ describe("sales read budgets", () => {
     expect(violations).toEqual([]);
   });
 
-  it("returns tenant-scoped weekly sales in UTC buckets ending today for each user's visible stores", async () => {
+  const seedP001WeeklySales = async () => {
     await database.batch([
       database.prepare("DELETE FROM sales_daily WHERE tenant_id=? AND product_id=?").bind(tenantId, "P-001"),
       database.prepare("DELETE FROM sales_product_year WHERE tenant_id=? AND product_id=?").bind(tenantId, "P-001"),
@@ -199,6 +199,10 @@ describe("sales read budgets", () => {
     await database.prepare("INSERT INTO sales_product_year SELECT product_id,substr(sold_on,1,4),tenant_id,SUM(quantity),json_group_array(json_object('storeId',store_id,'productId',product_id,'soldOn',sold_on,'quantity',quantity) ORDER BY rowid) FROM sales_daily WHERE product_id=? AND tenant_id=? AND substr(sold_on,1,4)=? GROUP BY product_id,substr(sold_on,1,4),tenant_id").bind("P-001", tenantId, "2026").run();
     await applyMigration(database, migration0015);
     await applyMigration(database, migration0016);
+  };
+
+  it("returns tenant-scoped weekly sales in UTC buckets ending today for each user's visible stores", async () => {
+    await seedP001WeeklySales();
 
     const cases = [
       { name: "tenant-admin sees both stores", cookie: tenantAdminCookie, expected: [3, 3, 4, 11, 0, 7, 8, 11, 10, 13, 12, 31] },
@@ -206,7 +210,21 @@ describe("sales read budgets", () => {
     ];
     for (const { cookie: sessionCookie, expected } of cases) {
       vi.setSystemTime(new Date("2026-12-21T12:00:00.000Z"));
-      const response = await worker.fetch(request("/api/products/P-001", { headers: { cookie: sessionCookie } }), { ...env, DB: database, ASSETS: { fetch: async () => new Response() } });
+      const response = await worker.fetch(request("/api/products/P-001", { headers: { cookie: sessionCookie } }), { ...env, DB: database, DEMAND_FORECAST_ENABLED: "false", ASSETS: { fetch: async () => new Response() } });
+      expect(response.status).toBe(200);
+      expect((await response.json()).weeklySales).toEqual(expected);
+    }
+  });
+
+  it("returns the weekly buckets excluding the as-of day when the demand forecast flag is on", async () => {
+    await seedP001WeeklySales();
+    const cases = [
+      { cookie: tenantAdminCookie, expected: [3, 3, 4, 11, 0, 7, 8, 11, 10, 13, 12, 17] },
+      { cookie: singleStoreCookie, expected: [2, 3, 0, 5, 0, 7, 0, 11, 0, 13, 0, 17] },
+    ];
+    for (const { cookie: sessionCookie, expected } of cases) {
+      vi.setSystemTime(new Date("2026-12-21T12:00:00.000Z"));
+      const response = await worker.fetch(request("/api/products/P-001", { headers: { cookie: sessionCookie } }), { ...env, DB: database, DEMAND_FORECAST_ENABLED: "true", ASSETS: { fetch: async () => new Response() } });
       expect(response.status).toBe(200);
       expect((await response.json()).weeklySales).toEqual(expected);
     }

@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { buildUserUpsertSql } from "../../../scripts/user-upsert";
 import { hashPassword } from "../domain/passwordHash";
 import worker from "../../worker/index";
+import { seedFictionalTrendFixture } from "./fictionalTrendFixture";
 
 type MigrationMap = Record<string, string>;
 type FixtureMap = Record<string, string>;
@@ -88,6 +89,7 @@ describe("derived read values", () => {
       database.prepare("INSERT INTO products(id,name,code,jan,department,condition,price,lead_time_days,safety_stock,target_stock,tenant_id) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind("P-DERIVED-NONE", "Derived no sales", "C-DERIVED-NONE", "9780000009003", "book", "new", 900, 6, 1, 5, tenantId),
       database.prepare("INSERT INTO products(id,name,code,jan,department,condition,price,lead_time_days,safety_stock,target_stock,tenant_id) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind("P-DERIVED-OLD", "Derived old sales", "C-DERIVED-OLD", "9780000009004", "book", "new", 700, 5, 1, 4, tenantId),
     ]);
+    await seedFictionalTrendFixture(database, "漫画");
     for (const storeId of ["S-001", "S-002", "S-003"]) {
       for (const productId of productIds)
         await database.prepare("INSERT INTO stock_snapshots(store_id,product_id,on_hand,in_transit,on_order,as_of,tenant_id) VALUES(?,?,?,?,?,?,?)").bind(storeId, productId, productId === "P-DERIVED-NONE" ? 20 : 0, 0, 0, "2026-12-22", tenantId).run();
