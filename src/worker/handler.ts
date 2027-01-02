@@ -12,7 +12,13 @@ import { handleApi } from "../server/adapter/http/router";
 import { allowLoginAttempt, RateLimitUnavailableError, TOO_MANY_ATTEMPTS_MESSAGE, type AuthRateLimits } from "../server/adapter/http/rateLimit";
 import { API_BODY_LIMIT_BYTES, LOGIN_BODY_LIMIT_BYTES, PayloadTooLargeError, withBodyLimit } from "../server/adapter/http/requestBody";
 import { resolveAccessContext } from "../server/usecases/accessContext";
-import { handleTwoFactorLogin, handleTwoFactorChallenge, handleTwoFactorAccountApi, handleTwoFactorTenantApi, MissingTwoFactorDependencyError } from "../server/adapter/http/twoFactor";
+import {
+  handleTwoFactorLogin,
+  handleTwoFactorChallenge,
+  handleTwoFactorAccountApi,
+  handleTwoFactorTenantApi,
+  MissingTwoFactorDependencyError,
+} from "../server/adapter/http/twoFactor";
 import { createSessionToken, hashSessionToken } from "../server/domain/session";
 import { scopeDeps } from "../server/adapter/http/scopedDeps";
 import { ForbiddenError } from "../server/domain/errors";
@@ -25,18 +31,27 @@ import { parseAsOf } from "../server/domain/asOf";
 import { withoutDisabledTimePoint } from "../server/domain/timePointFeature";
 import { listAuditLogs } from "../server/usecases/auditLogs";
 import { exportTenantData, type TenantDataExportPort } from "../server/usecases/tenantDataExport";
+import { handleSsoRequest } from "../server/adapter/http/sso";
+import type { OidcClient, SsoRepository } from "../server/usecases/sso";
+import type { SecretCipher } from "../server/usecases/sso";
 
 type ApiHandler = (request: Request) => Promise<Response>;
 type HandlerContext = {
   auth: AuthDeps;
   api?: Deps | ApiHandler;
-  depsForTenant?: (tenantId: string) => Deps;
+  depsForTenant?: (tenantId: string) =>
+    | Deps
+    | { actions: { append: (...values: unknown[]) => Promise<unknown> } };
   assets: { fetch: (request: Request) => Promise<Response> };
   timePointEnabled?: boolean;
   importPurchaseEnabled?: boolean;
   demandForecastEnabled?: boolean;
   saasEnabled?: boolean;
   tenantDataExport?: TenantDataExportPort;
+  sso?: SsoRepository;
+  oidc?: OidcClient;
+  secretCipher?: SecretCipher | null;
+  ssoAllowLoopbackIssuer?: boolean;
   now: () => Date;
   rateLimits?: AuthRateLimits;
   logApiError?: (entry: ApiErrorLogEntry) => void;
@@ -81,7 +96,12 @@ const sessionCookie = (token: string, maxAge: number): string =>
 const loginSessionToken = async (context: HandlerContext, user: NonNullable<Awaited<ReturnType<AuthDeps["users"]["get"]>>>) => {
   const token = createSessionToken();
   await context.auth.sessions.create(await hashSessionToken(token), { userId: user.id, expiresAt: new Date(context.now().getTime() + SESSION_LIFETIME_SECONDS * 1000).toISOString() });
-  if (context.saasEnabled === true) await context.auth.actions?.append("login", user.id, null, null, { tenantId: user.tenantId ?? null, userId: user.id, name: user.displayName });
+  if (context.saasEnabled === true) {
+    const actions = user.tenantId && context.depsForTenant
+      ? context.depsForTenant(user.tenantId).actions
+      : context.auth.actions;
+    await actions?.append("login", user.id, null, null, { tenantId: user.tenantId ?? null, userId: user.id, name: user.displayName });
+  }
   return token;
 };
 const loginSession = async (context: HandlerContext, user: NonNullable<Awaited<ReturnType<AuthDeps["users"]["get"]>>>) => {
@@ -111,7 +131,7 @@ const handleApiRequest = async (
       const attemptedUserId = await loginAttemptUserId(request, (error) => reportApiError(context, incoming, error));
       if (!(await allowLoginAttempt(context.rateLimits, request, attemptedUserId)))
         return json({ error: TOO_MANY_ATTEMPTS_MESSAGE }, 429);
-      const twoFactorResponse = await handleTwoFactorLogin(request.clone(), { auth: context.auth, now: context.now, saasEnabled: context.saasEnabled, sessionUser: null, loginSession: (user) => loginSession(context, user), loginSessionToken: (user) => loginSessionToken(context, user), sessionCookie });
+      const twoFactorResponse = await handleTwoFactorLogin(request.clone(), { auth: context.auth, now: context.now, saasEnabled: context.saasEnabled, sso: context.sso, sessionUser: null, loginSession: (user) => loginSession(context, user), loginSessionToken: (user) => loginSessionToken(context, user), sessionCookie });
       if (twoFactorResponse) return twoFactorResponse;
       const input = (await request.json()) as { userId?: unknown; password?: unknown };
       if (typeof input.userId !== "string" || typeof input.password !== "string" || !input.userId || !input.password)
@@ -136,8 +156,25 @@ const handleApiRequest = async (
   const sessionUser = token
     ? await findSessionUserDetails(context.auth, token, context.now())
     : null;
+  if (context.sso && context.oidc) {
+    const ssoResponse = await handleSsoRequest(request, {
+      auth: context.auth,
+      sso: context.sso,
+      oidc: context.oidc,
+      now: context.now,
+      saasEnabled: context.saasEnabled,
+      sessionUser,
+      loginSession: (value) => loginSession(context, value),
+      depsForTenant: context.depsForTenant,
+      secretCipher: context.secretCipher,
+      ssoAllowLoopbackIssuer: context.ssoAllowLoopbackIssuer,
+      rateLimits: context.rateLimits,
+      reportError: (error) => reportApiError(context, incoming, error),
+    });
+    if (ssoResponse) return ssoResponse;
+  }
   try {
-    const challengeResponse = await handleTwoFactorChallenge(request, { auth: context.auth, now: context.now, saasEnabled: context.saasEnabled, sessionUser: null, loginSession: (user) => loginSession(context, user), loginSessionToken: (user) => loginSessionToken(context, user), sessionCookie, rateLimits: context.rateLimits });
+    const challengeResponse = await handleTwoFactorChallenge(request, { auth: context.auth, now: context.now, saasEnabled: context.saasEnabled, sso: context.sso, sessionUser: null, loginSession: (user) => loginSession(context, user), loginSessionToken: (user) => loginSessionToken(context, user), sessionCookie, rateLimits: context.rateLimits });
     if (challengeResponse) return challengeResponse;
   } catch (error) {
     if (error instanceof RateLimitUnavailableError) {
@@ -255,7 +292,7 @@ const handleApiRequest = async (
     if (request.method === "GET" && path === "/api/audit-logs") {
       const query = new URL(request.url).searchParams;
       return json(
-        await listAuditLogs(access, context.depsForTenant!(access.tenantId), {
+        await listAuditLogs(access, context.depsForTenant!(access.tenantId) as Deps, {
           kind: query.get("kind") ?? undefined,
           actorUserId: query.get("actorUserId") ?? undefined,
           target: query.get("target") ?? undefined,
@@ -274,7 +311,7 @@ const handleApiRequest = async (
             (access.user.roleId === "owner" || access.visibleNodeIds.has(unit.id)),
         ),
       );
-    const deps = context.depsForTenant!(access.tenantId);
+    const deps = context.depsForTenant!(access.tenantId) as Deps;
     if (request.method === "GET" && /^\/api\/(alerts|products|dashboard|inventory)(\/|$)/.test(path))
       await rebuildPurchaseCostsFromImports(deps, new Date().toISOString());
     const scoped = scopeDeps(deps, access, context.saasEnabled === true);

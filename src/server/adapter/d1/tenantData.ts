@@ -14,6 +14,7 @@ export const childTables = [
   { table: "role_permissions", key: "role_id", parent: "roles", parentKey: "id" },
 ] as const;
 export const secretTables = ["sessions", "user_totp", "user_recovery_codes", "login_challenges"] as const;
+const ssoTables = ["tenant_sso", "sso_login_states"] as const;
 type D1StatementResult = { meta?: { changes?: number } };
 
 export class D1TenantData implements TenantDataExportPort, TenantDataDeletionPort {
@@ -29,7 +30,7 @@ export class D1TenantData implements TenantDataExportPort, TenantDataDeletionPor
     const rows: Record<string, Array<Record<string, unknown>>> = {};
     for (const table of tenantTables) {
       if (!(await this.tableExists(table))) continue;
-      const selected = table === "users" ? "id, display_name, disabled_at, created_at, role_id, tenant_id" : "*";
+      const selected = table === "users" ? "id, display_name, email, disabled_at, created_at, role_id, tenant_id" : "*";
       const result = await this.db.prepare(`SELECT ${selected} FROM ${table} WHERE tenant_id=?`).bind(tenantId).all<Record<string, unknown>>();
       if (result.results.length > 0) rows[table] = result.results;
     }
@@ -38,6 +39,8 @@ export class D1TenantData implements TenantDataExportPort, TenantDataDeletionPor
       const result = await this.db.prepare(`SELECT * FROM ${child.table} WHERE ${child.key} IN (SELECT ${child.parentKey} FROM ${child.parent} WHERE tenant_id=?)`).bind(tenantId).all<Record<string, unknown>>();
       if (result.results.length > 0) rows[child.table] = result.results;
     }
+    const sso = await this.db.prepare("SELECT tenant_id, issuer, client_id, allowed_domains, required, updated_at FROM tenant_sso WHERE tenant_id=?").bind(tenantId).all<Record<string, unknown>>();
+    if (sso.results.length > 0) rows.tenant_sso = sso.results;
     return rows;
   }
   async listTenantsWithContractEnd(): Promise<Array<{ tenantId: string; contractEndedAt: string | null; dataDeletedAt: string | null }>> {
@@ -59,6 +62,10 @@ export class D1TenantData implements TenantDataExportPort, TenantDataDeletionPor
     }
     for (const table of tenantTables) {
       if (!(await this.tableExists(table))) continue;
+      statements.push(this.db.prepare(`DELETE FROM ${table} WHERE tenant_id=?`).bind(tenantId));
+      names.push(table);
+    }
+    for (const table of ssoTables) {
       statements.push(this.db.prepare(`DELETE FROM ${table} WHERE tenant_id=?`).bind(tenantId));
       names.push(table);
     }

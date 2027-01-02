@@ -17,7 +17,9 @@ import type { Role } from "../../domain/role";
 import { D1TwoFactorRepository } from "./twoFactor";
 export class D1AuthDeps implements AuthDeps {
   constructor(private readonly db: D1Database) {}
-  get twoFactor() { return new D1TwoFactorRepository(this.db); }
+  get twoFactor() {
+    return new D1TwoFactorRepository(this.db);
+  }
   get actions(): ActionLogRepository {
     return new D1ActionLog(this.db, null);
   }
@@ -99,7 +101,7 @@ export class D1AuthDeps implements AuthDeps {
     get: async (id: string) => {
       const row = await this.db
         .prepare(
-          "SELECT id, display_name displayName, password_hash passwordHash, disabled_at disabledAt, role_id roleId, tenant_id tenantId FROM users WHERE id=?",
+          "SELECT id, display_name displayName, password_hash passwordHash, disabled_at disabledAt, role_id roleId, tenant_id tenantId, email FROM users WHERE id=?",
         )
         .bind(id)
         .first<{
@@ -109,6 +111,7 @@ export class D1AuthDeps implements AuthDeps {
           disabledAt: string | null;
           roleId: string;
           tenantId: string | null;
+          email: string | null;
         }>();
       return row
         ? {
@@ -118,13 +121,39 @@ export class D1AuthDeps implements AuthDeps {
             disabled: row.disabledAt !== null,
             roleId: row.roleId,
             tenantId: row.tenantId,
+            ...(row.email === null ? {} : { email: row.email }),
           }
         : undefined;
+    },
+    findByTenantAndEmail: async (tenantId: string, email: string) => {
+      const rows = await this.db
+        .prepare(
+          "SELECT id, display_name displayName, password_hash passwordHash, disabled_at disabledAt, role_id roleId, tenant_id tenantId, email FROM users WHERE tenant_id=? AND LOWER(TRIM(email))=LOWER(TRIM(?))",
+        )
+        .bind(tenantId, email)
+        .all<{
+          id: string;
+          displayName: string;
+          passwordHash: string;
+          disabledAt: string | null;
+          roleId: string;
+          tenantId: string | null;
+          email: string | null;
+        }>();
+      return rows.results.map((row) => ({
+        id: row.id,
+        displayName: row.displayName,
+        passwordHash: row.passwordHash,
+        disabled: row.disabledAt !== null,
+        roleId: row.roleId,
+        tenantId: row.tenantId,
+        ...(row.email === null ? {} : { email: row.email }),
+      }));
     },
     upsert: async (user: User) => {
       await this.db
         .prepare(
-          "INSERT INTO users (id, display_name, password_hash, disabled_at, role_id, tenant_id) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET display_name=excluded.display_name, password_hash=excluded.password_hash, disabled_at=excluded.disabled_at, role_id=excluded.role_id, tenant_id=excluded.tenant_id",
+          "INSERT INTO users (id, display_name, password_hash, disabled_at, role_id, tenant_id, email) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET display_name=excluded.display_name, password_hash=excluded.password_hash, disabled_at=excluded.disabled_at, role_id=excluded.role_id, tenant_id=excluded.tenant_id, email=excluded.email",
         )
         .bind(
           user.id,
@@ -133,6 +162,7 @@ export class D1AuthDeps implements AuthDeps {
           user.disabled ? new Date().toISOString() : null,
           user.roleId ?? "field-staff",
           user.tenantId ?? null,
+          user.email ?? null,
         )
         .run();
     },

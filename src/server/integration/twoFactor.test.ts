@@ -10,6 +10,7 @@ import migration7 from "../../../migrations/0007_auth.sql?raw";
 import migration8 from "../../../migrations/0008_tenancy_roles_org.sql?raw";
 import migration25 from "../../../migrations/0025_two_factor.sql?raw";
 import migration26 from "../../../migrations/0026_audit_log_actor.sql?raw";
+import migration40 from "../../../migrations/0040_sso.sql?raw";
 import { D1TwoFactorRepository } from "../adapter/d1/twoFactor";
 import { D1AuthDeps } from "../adapter/d1/auth";
 import { hashPassword } from "../domain/passwordHash";
@@ -53,6 +54,7 @@ describe("D1 two-factor authentication", () => {
     await applyMigration(migration8);
     await applyMigration(migration25);
     await applyMigration(migration26);
+    await applyMigration(migration40);
   });
 
   it("accepts the pending enrollment counter", async () => {
@@ -134,6 +136,21 @@ describe("D1 two-factor authentication", () => {
         row.code_hash.includes("challenge"),
       ),
     ).toBe(false);
+  });
+
+  it("persists the SSO origin of a login challenge", async () => {
+    const repository = new D1TwoFactorRepository(database);
+    const challenge = {
+      userId: "U-2FA-SSO-ORIGIN",
+      expiresAt: "2026-12-20T00:05:00.000Z",
+      ssoIssued: true,
+    };
+    await repository.createChallenge("sso-origin-hash", challenge);
+    expect(await repository.getChallenge("sso-origin-hash")).toMatchObject({
+      userId: "U-2FA-SSO-ORIGIN",
+      expiresAt: "2026-12-20T00:05:00.000Z",
+      ssoIssued: true,
+    });
   });
 
   it("locks on the tenth attempt, unlocks after 900 seconds, and deletes all enrollment rows", async () => {

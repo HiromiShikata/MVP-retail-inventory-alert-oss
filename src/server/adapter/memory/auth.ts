@@ -20,6 +20,12 @@ export class MemoryAuthDeps implements AuthDeps {
     upsert: async (user: User) => {
       this.userData.set(user.id, user);
     },
+    findByTenantAndEmail: async (tenantId: string, email: string) =>
+      [...this.userData.values()].filter(
+        (user) =>
+          user.tenantId === tenantId &&
+          user.email?.trim().toLowerCase() === email.trim().toLowerCase(),
+      ),
   };
   sessions = {
     create: async (tokenHash: string, record: SessionRecord) => {
@@ -44,7 +50,9 @@ export class MemoryAuthDeps implements AuthDeps {
     permissions: user.roleId ? await this.roles.permissionsOf(user.roleId) : [],
     units: await this.orgUnits.listAll(),
     affiliatedUnitIds: await this.orgUnits.affiliatedUnitIds(user.id),
-    placement: user.tenantId ? await this.orgUnits.placement(user.tenantId) : { storeNodeIds: new Map(), departmentNodeIds: new Map() },
+    placement: user.tenantId
+      ? await this.orgUnits.placement(user.tenantId)
+      : { storeNodeIds: new Map(), departmentNodeIds: new Map() },
   });
   roles = {
     permissionsOf: async (roleId: string) =>

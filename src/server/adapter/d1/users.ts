@@ -8,6 +8,7 @@ type UserRow = {
   disabledAt: string | null;
   roleId: string;
   tenantId: string;
+  email: string | null;
 };
 type AffiliationRow = { id: string; orgUnitId: string };
 
@@ -45,6 +46,7 @@ export class D1UserAdminRepository implements UserAdminRepository {
       orgUnitIds,
       disabled: row.disabledAt !== null,
       passwordHash: row.passwordHash,
+      ...(row.email === null ? {} : { email: row.email }),
     };
   }
 
@@ -52,7 +54,7 @@ export class D1UserAdminRepository implements UserAdminRepository {
     const rows = (
       await this.db
         .prepare(
-          "SELECT id, display_name displayName, password_hash passwordHash, disabled_at disabledAt, role_id roleId, tenant_id tenantId FROM users WHERE tenant_id=?",
+          "SELECT id, display_name displayName, password_hash passwordHash, disabled_at disabledAt, role_id roleId, tenant_id tenantId, email FROM users WHERE tenant_id=?",
         )
         .bind(tenantId)
         .all<UserRow>()
@@ -64,7 +66,7 @@ export class D1UserAdminRepository implements UserAdminRepository {
   async get(id: string): Promise<ManagedUser | undefined> {
     const row = await this.db
       .prepare(
-        "SELECT id, display_name displayName, password_hash passwordHash, disabled_at disabledAt, role_id roleId, tenant_id tenantId FROM users WHERE id=?",
+        "SELECT id, display_name displayName, password_hash passwordHash, disabled_at disabledAt, role_id roleId, tenant_id tenantId, email FROM users WHERE id=?",
       )
       .bind(id)
       .first<UserRow>();
@@ -84,7 +86,7 @@ export class D1UserAdminRepository implements UserAdminRepository {
       current === undefined
         ? this.db
             .prepare(
-              "INSERT INTO users (id, display_name, password_hash, disabled_at, role_id, tenant_id) VALUES (?, ?, ?, ?, ?, ?)",
+              "INSERT INTO users (id, display_name, password_hash, disabled_at, role_id, tenant_id, email) VALUES (?, ?, ?, ?, ?, ?, ?)",
             )
             .bind(
               user.id,
@@ -93,16 +95,18 @@ export class D1UserAdminRepository implements UserAdminRepository {
               user.disabled ? new Date().toISOString() : null,
               user.roleId,
               user.tenantId,
+              user.email ?? null,
             )
         : this.db
             .prepare(
-              "UPDATE users SET display_name=?, password_hash=?, disabled_at=?, role_id=? WHERE id=? AND tenant_id=?",
+              "UPDATE users SET display_name=?, password_hash=?, disabled_at=?, role_id=?, email=? WHERE id=? AND tenant_id=?",
             )
             .bind(
               user.displayName,
               passwordHash,
               user.disabled ? new Date().toISOString() : null,
               user.roleId,
+              user.email ?? null,
               user.id,
               user.tenantId,
             );
@@ -125,6 +129,15 @@ export class D1UserAdminRepository implements UserAdminRepository {
       if (current === undefined) throw new ConflictError("既に存在します");
       throw error;
     }
+  }
+
+  async findByTenantAndEmail(
+    tenantId: string,
+    email: string,
+  ): Promise<ManagedUser[]> {
+    return (await this.list(tenantId)).filter(
+      (user) => user.email?.trim().toLowerCase() === email.trim().toLowerCase(),
+    );
   }
 
   async delete(id: string): Promise<void> {

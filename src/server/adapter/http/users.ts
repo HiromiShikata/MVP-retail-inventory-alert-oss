@@ -25,7 +25,7 @@ const errorResponse = (error: unknown) =>
         ? json({ error: "Not found" }, 404)
         : error instanceof Error && error.message === "不正なリクエストです"
           ? json({ error: error.message }, 400)
-      : (console.error(error),
+          : (console.error(error),
             json({ error: "サーバーでエラーが発生しました" }, 500));
 const body = async (request: Request) => {
   try {
@@ -41,6 +41,8 @@ const stringValue = (value: unknown): value is string =>
   typeof value === "string" && value.length > 0;
 const stringArray = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every(stringValue);
+const validEmail = (value: string) =>
+  value === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 const safe = (user: ManagedUser) => {
   const result = { ...user };
   delete result.passwordHash;
@@ -66,7 +68,10 @@ export const handleUsersApi = async (
         !stringValue(input.displayName) ||
         !stringValue(input.initialPassword) ||
         !stringValue(input.roleId) ||
-        !stringArray(input.orgUnitIds)
+        !stringArray(input.orgUnitIds) ||
+        (deps.saasEnabled === true &&
+          input.email !== undefined &&
+          (typeof input.email !== "string" || !validEmail(input.email)))
       )
         return json({ error: "不正なリクエストです" }, 400);
       return json(
@@ -77,6 +82,9 @@ export const handleUsersApi = async (
             initialPassword: input.initialPassword,
             roleId: input.roleId,
             orgUnitIds: input.orgUnitIds,
+            ...(deps.saasEnabled === true
+              ? { email: input.email as string | undefined }
+              : {}),
           }),
         ),
         201,
@@ -88,9 +96,13 @@ export const handleUsersApi = async (
         (input.roleId !== undefined && !stringValue(input.roleId)) ||
         (input.orgUnitIds !== undefined && !stringArray(input.orgUnitIds)) ||
         (input.disabled !== undefined && typeof input.disabled !== "boolean") ||
+        (deps.saasEnabled === true &&
+          input.email !== undefined &&
+          (typeof input.email !== "string" || !validEmail(input.email))) ||
         (input.roleId === undefined &&
           input.orgUnitIds === undefined &&
-          input.disabled === undefined)
+          input.disabled === undefined &&
+          (deps.saasEnabled !== true || input.email === undefined))
       )
         return json({ error: "不正なリクエストです" }, 400);
       return json(
@@ -98,6 +110,9 @@ export const handleUsersApi = async (
           roleId: input.roleId as string | undefined,
           orgUnitIds: input.orgUnitIds as string[] | undefined,
           disabled: input.disabled as boolean | undefined,
+          ...(deps.saasEnabled === true
+            ? { email: input.email as string | undefined }
+            : {}),
         }),
       );
     }

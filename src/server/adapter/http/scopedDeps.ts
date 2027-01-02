@@ -603,7 +603,7 @@ export function scopeDeps(
     },
     actions: {
       append: async (kind, target, before, after, actor) => {
-        if (saasEnabled === false && ["login", "user", "role", "organization", "two-factor-enable", "two-factor-disable", "two-factor-recovery-codes-regenerate", "two-factor-requirement-update"].includes(kind)) return;
+        if (saasEnabled === false && ["login", "user", "role", "organization", "two-factor-enable", "two-factor-disable", "two-factor-recovery-codes-regenerate", "two-factor-requirement-update", "sso-settings"].includes(kind)) return;
         return deps.actions.append(kind, target, before, after, actor ?? { tenantId: access.tenantId, userId: access.user.id, name: access.user.displayName });
       },
       list: async (limit) => {
