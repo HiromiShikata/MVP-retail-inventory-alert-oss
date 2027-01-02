@@ -1,4 +1,4 @@
-import type { Deps, StoreWithOrgUnit } from "../../usecases/ports";
+import type { Deps, IsStoreProductVisible, StoreWithOrgUnit } from "../../usecases/ports";
 import type { AccessContext } from "../../usecases/accessContext";
 import type {
   Product,
@@ -40,20 +40,32 @@ export function scopeDeps(
   let allStockRows: Promise<Stock[]> | undefined;
   const getAllStockRows = () => (allStockRows ??= deps.stock.list());
   let baseProducts: Promise<Product[]> | undefined;
-  let visibleStoreIdsCache: Promise<string[]> | undefined;
   let allProducts: Promise<Product[]> | undefined;
   const salesCache = new Map<string, Promise<Sale[]>>();
-  const visibleStoreIds = () =>
-    (visibleStoreIdsCache ??= Promise.resolve(
-      [
-        ...new Set([
-          ...((access.placement?.storeNodeIds.keys() ??
-            []) as Iterable<string>),
-          ...((access.placement?.departmentNodeIds.keys() ??
-            []) as Iterable<string>),
-        ]),
-      ].filter(storeVisible),
-    ));
+  const storeProductVisibility = async (): Promise<IsStoreProductVisible> => {
+    const departmentByProductId = new Map(
+      (await (baseProducts ??= deps.products.listBase())).map(
+        (product) => [product.id, product.department] as const,
+      ),
+    );
+    return (storeId, productId) => {
+      const department = departmentByProductId.get(productId);
+      return (
+        department !== undefined &&
+        allowed(
+          access,
+          nodeForStoreProduct(
+            access.placement ?? {
+              storeNodeIds: new Map(),
+              departmentNodeIds: new Map(),
+            },
+            storeId,
+            department,
+          ),
+        )
+      );
+    };
+  };
   const getBaseProduct = (productId: string) => {
     const cached = productCache.get(productId);
     if (cached) return cached;
@@ -63,9 +75,8 @@ export function scopeDeps(
     productCache.set(productId, product);
     return product;
   };
-  const getProduct = (productId: string) => {
-    return visibleStoreIds().then((ids) => deps.products.get(productId, ids));
-  };
+  const getProduct = async (productId: string) =>
+    deps.products.get(productId, await storeProductVisibility());
   const storeVisible = (storeId: string) =>
     allowed(access, access.placement?.storeNodeIds.get(storeId) ?? null) ||
     [
@@ -314,9 +325,9 @@ export function scopeDeps(
       list: async (storeId) => {
         if (storeId && !storeVisible(storeId)) return [];
         const rows = storeId
-          ? await deps.products.list(storeId)
-          : await (allProducts ??= visibleStoreIds().then((ids) =>
-              deps.products.list(undefined, ids),
+          ? await deps.products.list(storeId, await storeProductVisibility())
+          : await (allProducts ??= storeProductVisibility().then((isVisible) =>
+              deps.products.list(undefined, isVisible),
             ));
         return filterVisible(rows, (row) => row.id, productVisible);
       },

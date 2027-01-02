@@ -1,4 +1,4 @@
-import type { ActionLogRepository, Deps, ImportLineWrite, OrderHistory, MonthlySale, StoreWithOrgUnit, SalesAmountRow, StockImportLine } from "../../usecases/ports";
+import type { ActionLogRepository, Deps, ImportLineWrite, IsStoreProductVisible, OrderHistory, MonthlySale, StoreWithOrgUnit, SalesAmountRow, StockImportLine } from "../../usecases/ports";
 import { D1ActionLog } from "./actionLog";
 import type {
   Store,
@@ -36,8 +36,8 @@ const departmentNames: Record<string, string> = {
   cd: "CD・DVD",
   gashapon: "ガシャポン",
 };
-const inScope = (storeId: string, visibleStoreIds?: readonly string[]) =>
-  !visibleStoreIds || visibleStoreIds.includes(storeId);
+const inScope = (storeId: string, productId: string, isStoreProductVisible?: IsStoreProductVisible) =>
+  !isStoreProductVisible || isStoreProductVisible(storeId, productId);
 const groupBy = <T>(rows: readonly T[], keyOf: (row: T) => string) => {
   const groups = new Map<string, T[]>();
   for (const row of rows) {
@@ -246,13 +246,13 @@ export class D1Deps implements Deps {
         this.tenantId,
       ),
     listForImport: async () => this.products.listBase(),
-    list: async (storeId?: string, visibleStoreIds?: readonly string[]) => {
+    list: async (storeId?: string, isStoreProductVisible?: IsStoreProductVisible) => {
       const base = await this.all<Product>(
         "SELECT id,name,code,jan,department,condition,price,lead_time_days leadTimeDays,safety_stock safetyStock,target_stock targetStock,net_trend_term netTrendTerm,trade_term tradeTerm,return_deadline returnDeadline,market_price marketPrice,market_source marketSource,market_date marketDate FROM products WHERE tenant_id=? ORDER BY rowid",
         this.tenantId,
       );
       const stocks = (await this.stock.list(storeId)).filter((x) =>
-        inScope(x.storeId, visibleStoreIds),
+        inScope(x.storeId, x.productId, isStoreProductVisible),
       );
       const asOfDate = new Date().toISOString().slice(0, 10);
       const weeklyStart = new Date(Date.parse(`${asOfDate}T00:00:00Z`) - (this.demandForecastEnabled ? 84 : 83) * 86400000).toISOString().slice(0, 10);
@@ -260,14 +260,14 @@ export class D1Deps implements Deps {
       const forecastEnd = this.demandForecastEnabled ? recentSalesWindowBounds(asOfDate).endDate : asOfDate;
       const summaryRows = await this.readSalesSummaryRows(undefined, forecastStart.slice(0, 4), asOfDate.slice(0, 4), true, forecastStart.slice(0, 7), asOfDate.slice(0, 7));
       const sales = this.monthlySalesFromRows(summaryRows, storeId).filter((x) =>
-        inScope(x.storeId, visibleStoreIds),
+        inScope(x.storeId, x.productId, isStoreProductVisible),
       );
       const rows = storeId
         ? base.filter((product) =>
             stocks.some((stock) => stock.productId === product.id),
           )
         : base;
-      const forecastSales = this.recentSalesFromRows(summaryRows, forecastStart, forecastEnd).filter((x) => (!storeId || x.storeId === storeId) && inScope(x.storeId, visibleStoreIds));
+      const forecastSales = this.recentSalesFromRows(summaryRows, forecastStart, forecastEnd).filter((x) => (!storeId || x.storeId === storeId) && inScope(x.storeId, x.productId, isStoreProductVisible));
       const weeklySales = forecastSales.filter((sale) => sale.soldOn >= weeklyStart);
       const salesByProduct = groupBy(sales, (sale) => sale.productId);
       const stocksByProduct = groupBy(stocks, (stock) => stock.productId);
@@ -292,7 +292,7 @@ export class D1Deps implements Deps {
         };
       });
     },
-    get: async (id: string, visibleStoreIds?: readonly string[]) => {
+    get: async (id: string, isStoreProductVisible?: IsStoreProductVisible) => {
       const rows = await this.all<Product>(
         "SELECT id,name,code,jan,department,condition,price,lead_time_days leadTimeDays,safety_stock safetyStock,target_stock targetStock,net_trend_term netTrendTerm,trade_term tradeTerm,return_deadline returnDeadline,market_price marketPrice,market_source marketSource,market_date marketDate FROM products WHERE id=? AND tenant_id=? ORDER BY rowid",
         id,
@@ -312,13 +312,13 @@ export class D1Deps implements Deps {
         this.readSalesSummaryRows(id, forecastStart.slice(0, 4), latestDate.slice(0, 4), true, forecastStart.slice(0, 7), latestDate.slice(0, 7)),
       ]);
       const sales = this.monthlySalesFromRows(summaryRows, undefined, id);
-      const forecastSales = this.recentSalesFromRows(summaryRows, forecastStart, forecastEnd).filter((x) => inScope(x.storeId, visibleStoreIds));
+      const forecastSales = this.recentSalesFromRows(summaryRows, forecastStart, forecastEnd).filter((x) => inScope(x.storeId, x.productId, isStoreProductVisible));
       const weeklySales = forecastSales.filter((sale) => sale.soldOn >= weeklyStart);
       const scopedStocks = stocks.filter((x) =>
-        inScope(x.storeId, visibleStoreIds),
+        inScope(x.storeId, x.productId, isStoreProductVisible),
       );
       const scopedSales = sales.filter((x) =>
-        inScope(x.storeId, visibleStoreIds),
+        inScope(x.storeId, x.productId, isStoreProductVisible),
       );
       return {
         ...rows[0],
