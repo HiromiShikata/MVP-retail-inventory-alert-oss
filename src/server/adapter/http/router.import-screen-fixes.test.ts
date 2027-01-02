@@ -94,3 +94,63 @@ describe("dates and quantities that do not exist are rejected with a reason", ()
     expect(body.rejected).toEqual([{ line: 2, reason: "日付が正しくありません" }]);
   });
 });
+
+describe("real dates without zero padding are registered", () => {
+  it.each([
+    {
+      kind: "sales",
+      date: "2026/1/5",
+      csv: "jan,store,date,quantity\nP-X,S-X,2026/1/5,2",
+      mapping: { jan: "jan", store: "store", date: "date", quantity: "quantity" },
+      storedDate: (deps: MemoryDeps) => deps.salesData[0]?.soldOn,
+    },
+    {
+      kind: "stock",
+      date: "2026/1/5",
+      csv: "jan,store,date,onHand\nP-X,S-X,2026/1/5,5",
+      mapping: { jan: "jan", store: "store", date: "date", onHand: "onHand" },
+      storedDate: (deps: MemoryDeps) => deps.stocks.find((stock) => stock.productId === "P-X")?.asOf,
+    },
+    {
+      kind: "sales",
+      date: "2026/1/5 9:00",
+      csv: "jan,store,date,quantity\nP-X,S-X,2026/1/5 9:00,2",
+      mapping: { jan: "jan", store: "store", date: "date", quantity: "quantity" },
+      storedDate: (deps: MemoryDeps) => deps.salesData[0]?.soldOn,
+    },
+    {
+      kind: "stock",
+      date: "2026/1/5 9:00",
+      csv: "jan,store,date,onHand\nP-X,S-X,2026/1/5 9:00,5",
+      mapping: { jan: "jan", store: "store", date: "date", onHand: "onHand" },
+      storedDate: (deps: MemoryDeps) => deps.stocks.find((stock) => stock.productId === "P-X")?.asOf,
+    },
+  ])("registers a $kind row dated $date as 2026-01-05", async ({ kind, csv, mapping, storedDate }) => {
+    const deps = seeded();
+    const body = await postImport(deps, { kind, csv, mapping });
+    expect(body).toEqual({ inserted: 1, duplicates: 0, rejected: [] });
+    expect(storedDate(deps)).toBe("2026-01-05");
+  });
+});
+
+describe("nonexistent dates are rejected for generic sales and stock imports", () => {
+  it.each([
+    {
+      kind: "sales",
+      csv: "jan,store,date,quantity\nP-X,S-X,2026/2/30,2",
+      mapping: { jan: "jan", store: "store", date: "date", quantity: "quantity" },
+      wasRegistered: (deps: MemoryDeps) => deps.salesData.some((sale) => sale.soldOn === "2026-02-30"),
+    },
+    {
+      kind: "stock",
+      csv: "jan,store,date,onHand\nP-X,S-X,2026/2/30,5",
+      mapping: { jan: "jan", store: "store", date: "date", onHand: "onHand" },
+      wasRegistered: (deps: MemoryDeps) => deps.stocks.some((stock) => stock.asOf === "2026-02-30"),
+    },
+  ])("rejects a $kind row dated 2026/2/30 without registering it", async ({ kind, csv, mapping, wasRegistered }) => {
+    const deps = seeded();
+    const body = await postImport(deps, { kind, csv, mapping });
+    expect(body).toEqual({ inserted: 0, duplicates: 0, rejected: [{ line: 2, reason: "日付が正しくありません" }] });
+    expect(wasRegistered(deps)).toBe(false);
+  });
+});
