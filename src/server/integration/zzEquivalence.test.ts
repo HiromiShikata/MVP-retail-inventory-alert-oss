@@ -84,7 +84,8 @@ describe("products list response computation", () => {
     DB: database,
     ASSETS: { fetch: async () => new Response() },
     DEMAND_FORECAST_ENABLED: "true",
-    RATE_LIMITS_DISABLED_FOR_LOCAL_DEVELOPMENT: "true",
+    LOGIN_IP_LIMITER: { limit: async () => ({ success: true }) },
+    LOGIN_IP_USER_LIMITER: { limit: async () => ({ success: true }) },
   };
   let cookie = "";
 
@@ -158,7 +159,7 @@ describe("products list response computation", () => {
           userId: "scale-read-user",
           password: "scale-read-password",
         }),
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", "CF-Connecting-IP": "192.0.2.1" },
       }),
       workerEnv,
     );
