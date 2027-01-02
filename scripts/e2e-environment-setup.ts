@@ -30,6 +30,7 @@ process.env.E2E_SHARED_PASSWORD = password;
 const tenants = [
   { id: "T-TWO-FACTOR", name: "サンプル商店" },
   { id: "T-AUDIT-LOG", name: "サンプル監査店舗" },
+  { id: "T-BILLING", name: "Fictional Billing Store" },
 ] as const;
 
 const freePort = async () => {
@@ -54,13 +55,15 @@ const seed = async (persistTo: string) => {
   const hash = await passwordHash(password);
   const sql = [
     ...tenants.flatMap(({ id, name }, tenantIndex) => {
-      const ownerId = tenantIndex === 0 ? "fictional-owner" : "fictional-audit-owner";
+      const ownerId = tenantIndex === 0 ? "fictional-owner" : tenantIndex === 1 ? "fictional-audit-owner" : "fictional-billing-owner";
       const userRows = tenantIndex === 0
         ? [
             [ownerId, "Fictional Owner", "owner"],
             ["fictional-tenant-user", "Fictional Tenant User", "field-staff"],
           ]
-        : [[ownerId, "Fictional Audit Owner", "owner"]];
+        : tenantIndex === 1
+          ? [[ownerId, "Fictional Audit Owner", "owner"]]
+          : [[ownerId, "Fictional Billing Owner", "owner"]];
       return [
         `INSERT OR IGNORE INTO tenants (id, name, created_at) VALUES (${quote(id)}, ${quote(name)}, '2026-12-27');`,
         ...userRows.map(([userId, displayName, roleId]) =>
@@ -78,7 +81,7 @@ const seed = async (persistTo: string) => {
 
 const startWorker = async (saasEnabled: boolean, demandForecastEnabled: boolean, persistTo: string, globalSetupStartedAt: number) => {
   const port = await freePort();
-  const workerProcess = spawn("npx", ["wrangler", "dev", "--local", "--persist-to", persistTo, "--var", `SAAS_ENABLED:${String(saasEnabled)}`, "--var", `DEMAND_FORECAST_ENABLED:${String(demandForecastEnabled)}`, "--port", String(port)], { detached: true, stdio: "ignore" });
+  const workerProcess = spawn("npx", ["wrangler", "dev", "--local", "--persist-to", persistTo, "--var", `SAAS_ENABLED:${String(saasEnabled)}`, "--var", `DEMAND_FORECAST_ENABLED:${String(demandForecastEnabled)}`, "--var", "STRIPE_WEBHOOK_SECRET:whsec_e2e_local", "--port", String(port)], { detached: true, stdio: "ignore" });
   await timeOperation(`worker start SAAS_ENABLED:${String(saasEnabled)}`, () => expectWorker(port), globalSetupStartedAt);
   return { connection: { port }, process: workerProcess, persistTo };
 };

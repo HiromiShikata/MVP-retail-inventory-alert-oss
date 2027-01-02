@@ -118,13 +118,17 @@ describe("e2e global setup", () => {
         "SAAS_ENABLED:true",
         "SAAS_ENABLED:true",
       ]);
+      spawnArguments.forEach((argumentsList) => {
+        const varValues = argumentsList.filter((_, index) => argumentsList[index - 1] === "--var");
+        expect(varValues).toContain("STRIPE_WEBHOOK_SECRET:whsec_e2e_local");
+      });
       expect(commandEvents.findIndex((command) => command.includes("d1 migrations apply"))).toBeGreaterThan(buildIndex);
       expect(commandEvents.findIndex((command) => command.includes("d1 execute"))).toBeGreaterThan(buildIndex);
       expect(workerDirectoriesAtSpawn).toHaveLength(3);
       workerDirectoriesAtSpawn.flat().forEach((file) => expect(existsSync(file)).toBe(true));
-      expect(provide).toHaveBeenCalledWith("saasOnWorker", { port: workerPortByVars.get("SAAS_ENABLED:true|DEMAND_FORECAST_ENABLED:false") });
-      expect(provide).toHaveBeenCalledWith("saasOffWorker", { port: workerPortByVars.get("SAAS_ENABLED:false|DEMAND_FORECAST_ENABLED:false") });
-      expect(provide).toHaveBeenCalledWith("demandForecastOnWorker", { port: workerPortByVars.get("SAAS_ENABLED:true|DEMAND_FORECAST_ENABLED:true") });
+      expect(provide).toHaveBeenCalledWith("saasOnWorker", { port: workerPortByVars.get("SAAS_ENABLED:true|DEMAND_FORECAST_ENABLED:false|STRIPE_WEBHOOK_SECRET:whsec_e2e_local") });
+      expect(provide).toHaveBeenCalledWith("saasOffWorker", { port: workerPortByVars.get("SAAS_ENABLED:false|DEMAND_FORECAST_ENABLED:false|STRIPE_WEBHOOK_SECRET:whsec_e2e_local") });
+      expect(provide).toHaveBeenCalledWith("demandForecastOnWorker", { port: workerPortByVars.get("SAAS_ENABLED:true|DEMAND_FORECAST_ENABLED:true|STRIPE_WEBHOOK_SECRET:whsec_e2e_local") });
 
       const firstDirectory = workerDirectories[0];
       const secondDirectory = workerDirectories[1];

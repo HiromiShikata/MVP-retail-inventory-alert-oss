@@ -25,6 +25,7 @@ import { parseAsOf } from "../server/domain/asOf";
 import { withoutDisabledTimePoint } from "../server/domain/timePointFeature";
 import { listAuditLogs } from "../server/usecases/auditLogs";
 import { exportTenantData, type TenantDataExportPort } from "../server/usecases/tenantDataExport";
+import { billingGateResponse, handleBillingApi, handleStripeWebhook, type BillingHttpDeps } from "../server/adapter/http/billing";
 
 type ApiHandler = (request: Request) => Promise<Response>;
 type HandlerContext = {
@@ -37,6 +38,7 @@ type HandlerContext = {
   demandForecastEnabled?: boolean;
   saasEnabled?: boolean;
   tenantDataExport?: TenantDataExportPort;
+  billing?: BillingHttpDeps;
   now: () => Date;
   rateLimits?: AuthRateLimits;
   logApiError?: (entry: ApiErrorLogEntry) => void;
@@ -105,6 +107,7 @@ const handleApiRequest = async (
   context: HandlerContext,
 ): Promise<Response> => {
   const path = new URL(incoming.url).pathname;
+  if (context.saasEnabled === true && context.billing && path === "/api/billing/webhook" && incoming.method === "POST") return handleStripeWebhook(incoming, context.billing);
   const request = withoutDisabledTimePoint(incoming, context.timePointEnabled === true);
   if (path === "/api/auth/login" && request.method === "POST") {
     try {
@@ -241,6 +244,14 @@ const handleApiRequest = async (
     );
     if (!access.tenantId)
       return json({ error: "テナントを選択してください" }, 400);
+    if (context.saasEnabled === true && context.billing && path.startsWith("/api/billing/")) {
+      const billingResponse = await handleBillingApi(request, { tenantId: access.tenantId, roleId: access.user.roleId }, context.billing);
+      if (billingResponse) return billingResponse;
+    }
+    if (context.saasEnabled === true && context.billing) {
+      const suspended = await billingGateResponse(access.tenantId, context.billing);
+      if (suspended) return suspended;
+    }
     const roleAdmin = (context.auth as AuthDeps & { roleAdmin?: import("../server/usecases/roles").RoleAdminDeps }).roleAdmin;
     const userAdmin = (context.auth as AuthDeps & { userAdmin?: UserAdminDeps })
       .userAdmin;
