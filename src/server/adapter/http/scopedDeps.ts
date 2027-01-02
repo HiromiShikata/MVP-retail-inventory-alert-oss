@@ -146,7 +146,6 @@ export function scopeDeps(
   };
   const storeNodeVisible = (storeId: string) =>
     allowed(access, access.placement?.storeNodeIds.get(storeId) ?? null);
-  // An order is shown only when every line is visible: a user who sees part of an order must not receive the whole of it.
   const orderVisible = async (order: Order) =>
     order.lines.length === 0
       ? storeNodeVisible(order.storeId)
@@ -168,7 +167,6 @@ export function scopeDeps(
             }),
           )
         ).every(Boolean);
-  // A voucher linked to an order follows that order; a store voucher has no department, so it needs the store node itself.
   const voucherVisible = async (
     voucher: Voucher,
     getOrder: (id: string) => Promise<Order | undefined> = deps.orders.get,

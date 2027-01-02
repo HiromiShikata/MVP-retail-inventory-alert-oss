@@ -28,7 +28,6 @@ export const hashPassword = async (password: string): Promise<string> => {
   return `${CURRENT_PREFIX}$${base64Encode(salt)}$${base64Encode(hash)}`;
 };
 
-// A stored hash needs rehashing when it is not an Argon2id hash with the current parameters (for example a legacy PBKDF2 hash).
 export const passwordHashNeedsUpgrade = (storedHash: string): boolean => !storedHash.startsWith(`${CURRENT_PREFIX}$`);
 
 const verifyArgon2id = async (password: string, storedHash: string): Promise<boolean> => {

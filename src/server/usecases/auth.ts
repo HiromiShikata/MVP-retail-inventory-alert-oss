@@ -2,7 +2,6 @@ import { createSessionToken, hashSessionToken, SESSION_LIFETIME_SECONDS } from "
 import { hashPassword, passwordHashNeedsUpgrade, verifyPassword } from "../domain/passwordHash";
 import type { AuthDeps, User } from "./ports";
 
-// Same Argon2id parameters as the hashes hashPassword creates, so an unknown user costs the same as a known one.
 const DUMMY_PASSWORD_HASH = "argon2id$v=19$m=19456,t=2,p=1$ZHVtbXktc2FsdC0wMDAwMQ==$ieH65n63cTqaMd2KyV8Q57N8KLlnUB6+t+4nRDalPJk=";
 
 export const verifyLoginCredentials = async (deps: AuthDeps, input: { userId: string; password: string }, knownUser?: User | null): Promise<User | null> => {
