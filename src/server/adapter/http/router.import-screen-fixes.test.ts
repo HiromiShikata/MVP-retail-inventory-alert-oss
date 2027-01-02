@@ -44,7 +44,6 @@ const postImport = async (deps: MemoryDeps, payload: Record<string, unknown>): P
 describe("stock import without a date column (characterization of the fix)", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
-    // 2026-12-31T16:30Z is 2027-01-01 01:30 in Japan, so the UTC day and the Japan day differ.
     vi.setSystemTime(new Date("2026-12-31T16:30:00Z"));
   });
   afterEach(() => vi.useRealTimers());
