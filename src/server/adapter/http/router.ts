@@ -69,6 +69,11 @@ const realDateOrNull = (value: unknown): string | null => {
   const date = new Date(`${text}T00:00:00Z`);
   return date.getUTCFullYear() === Number(text.slice(0, 4)) && date.getUTCMonth() + 1 === Number(text.slice(5, 7)) && date.getUTCDate() === Number(text.slice(8, 10)) ? text : null;
 };
+const normalizeImportDate = (value: unknown) => {
+  const text = String(value ?? "").trim().replaceAll("/", "-");
+  const match = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(text);
+  return match ? `${match[1]}-${match[2].padStart(2, "0")}-${match[3].padStart(2, "0")}` : text.slice(0, 10);
+};
 const japanDateOf = (instant: Date) => new Date(instant.getTime() + 9 * 3600000).toISOString().slice(0, 10);
 const firstDateForStockoutSummary = (endDate: string) => new Date(Date.parse(`${endDate}T00:00:00Z`) - 27 * 86400000).toISOString().slice(0, 10);
 const stockoutRateForSummary = (input: {
@@ -637,7 +642,6 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
       if (String(b.kind) === "sales") {
         const parsed = csvRows(String(b.csv)), map = b.mapping as Record<string, number | string>, headers = parsed.headers;
         const index = (x: unknown) => typeof x === "number" ? x : headers.indexOf(String(x));
-        const normalizeDate = (value: unknown) => String(value ?? "").trim().replaceAll("/", "-").slice(0, 10);
         const products = await deps.products.list();
         const productsByJan = new Map<unknown, (typeof products)[number]>();
         for (const product of products) {
@@ -647,7 +651,7 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
         const rejected: unknown[] = [];
         for (let i = 0; i < parsed.rows.length; i++) {
           const row = parsed.rows[i];
-          const jan = row[index(map.jan)], store = row[index(map.store)], date = normalizeDate(row[index(map.date)]), quantityValue = row[index(map.quantity)];
+          const jan = row[index(map.jan)], store = row[index(map.store)], date = normalizeImportDate(row[index(map.date)]), quantityValue = row[index(map.quantity)];
           const quantity = Number(quantityValue), p = productsByJan.get(jan);
           const quantityIsEmpty = String(quantityValue ?? "").trim() === "";
           const invalidDate = date !== "" && realDateOrNull(date) === null;
@@ -682,7 +686,6 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
         headers = parsed.headers;
       const index = (x: unknown) =>
         typeof x === "number" ? x : headers.indexOf(String(x));
-      const normalizeDate = (value: unknown) => String(value ?? "").trim().replaceAll("/", "-").slice(0, 10);
       const products = await deps.products.list();
       const productsByJan = new Map<unknown, (typeof products)[number]>();
       for (const product of products) {
@@ -698,7 +701,7 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
         const row = parsed.rows[i];
         const jan = row[index(map.jan)],
           store = row[index(map.store)],
-          date = dateMapped ? normalizeDate(row[index(map.date)]) : String(b.kind) === "stock" ? importedDay : "",
+          date = dateMapped ? normalizeImportDate(row[index(map.date)]) : String(b.kind) === "stock" ? importedDay : "",
           invalidDate = date !== "" && realDateOrNull(date) === null,
           quantityValue = row[index(map.quantity)],
           onHandValue = row[index(map.onHand)];
