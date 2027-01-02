@@ -35,4 +35,36 @@ describe("role administration use cases", () => {
     const duplicate = { ...fixed, id: "custom", tenantId: "T-SAMPLE", name: "重複", kind: "custom" as const };
     await expect(createRole(owner, deps([duplicate]), { name: "重複", permissions: [] })).rejects.toBeInstanceOf(ConflictError);
   });
+
+  it("updates a custom role only when the acting user holds every permission the stored role contains", async () => {
+    const actor: AccessContext = { ...owner, permissions: ["role-management", "data-import"] };
+    const cases: { name: string; existingPermissions: Role["permissions"]; input: { name: string; permissions: string[] }; outcome: "forbidden" | "accepted" }[] = [
+      { name: "rename with a subset that drops a held-out permission", existingPermissions: ["data-import", "user-management"], input: { name: "改名", permissions: ["data-import"] }, outcome: "forbidden" },
+      { name: "rename that keeps a permission the actor does not hold", existingPermissions: ["data-import", "user-management"], input: { name: "改名", permissions: ["data-import", "user-management"] }, outcome: "forbidden" },
+      { name: "rename of a role whose permissions the actor fully holds", existingPermissions: ["data-import"], input: { name: "改名", permissions: ["data-import"] }, outcome: "accepted" },
+    ];
+    const outcomes: { name: string; outcome: string; saved: Pick<Role, "name" | "permissions">[]; storedAfter: Role[] }[] = [];
+    for (const testCase of cases) {
+      const stored = { id: "custom", tenantId: "T-SAMPLE", name: "店舗担当", kind: "custom", permissions: testCase.existingPermissions } as Role;
+      const roles: Role[] = [stored];
+      const saved: Role[] = [];
+      const trackedDeps: RoleAdminDeps = {
+        roles: { list: async () => roles, get: async id => roles.find(role => role.id === id), save: async role => { saved.push(role); }, delete: async () => undefined },
+        users: { list: async () => [] },
+      };
+      const outcome = await updateRole(actor, trackedDeps, "custom", testCase.input).then(
+        () => "accepted",
+        (error: unknown) => (error instanceof ForbiddenError ? "forbidden" : `unexpected error: ${String(error)}`),
+      );
+      outcomes.push({ name: testCase.name, outcome, saved: saved.map((role) => ({ name: role.name, permissions: role.permissions })), storedAfter: roles });
+    }
+    expect(outcomes).toEqual(
+      cases.map((testCase) => ({
+        name: testCase.name,
+        outcome: testCase.outcome,
+        saved: testCase.outcome === "accepted" ? [{ name: testCase.input.name, permissions: testCase.input.permissions }] : [],
+        storedAfter: [expect.objectContaining({ id: "custom", name: "店舗担当", permissions: testCase.existingPermissions })],
+      })),
+    );
+  });
 });

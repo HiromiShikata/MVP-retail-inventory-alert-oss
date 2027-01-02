@@ -38,6 +38,8 @@ const context = async (overrides: { tenantId?: string } = {}) => {
   };
 };
 
+vi.mock("../server/domain/passwordHash", async () => (await import("../server/domain/passwordHash.testSupport")).fastPasswordHashModule);
+
 describe("worker request handler: current behaviour of handled errors (characterization)", () => {
   it("answers 400 without a cookie when the user lookup throws during login", async () => {
     const current = await context();

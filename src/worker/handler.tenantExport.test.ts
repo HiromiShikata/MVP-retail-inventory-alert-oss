@@ -21,6 +21,8 @@ const exportPort = (tenant: { id: string; dataDeletedAt: string | null } | null)
   exportTenantRows: vi.fn(async () => ({ stores: [] })),
 });
 
+vi.mock("../server/domain/passwordHash", async () => (await import("../server/domain/passwordHash.testSupport")).fastPasswordHashModule);
+
 describe("tenant export handler", () => {
   it("keeps the export path unknown when SaaS is disabled", async () => {
     const { current, cookie } = await makeContext("owner", false);

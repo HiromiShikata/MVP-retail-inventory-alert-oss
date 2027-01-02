@@ -135,6 +135,7 @@ export const updateRole = async (
     if (index >= 0) permissions.splice(index, 1);
     if (role.permissions.includes("audit-log-viewing")) permissions.push("audit-log-viewing");
   }
+  canGrant(ctx, role.permissions);
   canGrant(ctx, permissions);
   if (
     (await deps.roles.list()).some(

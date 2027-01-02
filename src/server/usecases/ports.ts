@@ -47,16 +47,17 @@ export interface StoreRepository {
   addDepartments(storeId: string, departments: Department[]): Promise<void>;
   setOrgUnit(storeId: string, orgUnitId: string): Promise<void>;
 }
+export type IsStoreProductVisible = (storeId: string, productId: string) => boolean;
 export interface ProductRepository {
   listBase(): Promise<Product[]>;
   listForImport(): Promise<Product[]>;
   list(
     storeId?: string,
-    visibleStoreIds?: readonly string[],
+    isStoreProductVisible?: IsStoreProductVisible,
   ): Promise<Product[]>;
   get(
     id: string,
-    visibleStoreIds?: readonly string[],
+    isStoreProductVisible?: IsStoreProductVisible,
   ): Promise<Product | undefined>;
   updatePrice(id: string, price: number): Promise<Product | undefined>;
   fillMissingPrice(id: string, price: number): Promise<Product | undefined>;
