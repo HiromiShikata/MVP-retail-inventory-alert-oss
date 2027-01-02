@@ -22,12 +22,15 @@ export default function Import({ importPurchaseEnabled = false }: { importPurcha
   const [result, setResult] = useState<ImportResult>();
   const [fileName, setFileName] = useState("");
   const latestReader = useRef<FileReader | null>(null);
+  const latestImportRun = useRef(0);
   const onKind = (nextKind: string) => {
+    latestImportRun.current += 1;
     setKind(nextKind);
     setResult(undefined);
     setFailed(false);
   };
   const onFile = (file: File) => {
+    latestImportRun.current += 1;
     setFileName(file.name);
     setCsv("");
     setHeaders([]);
@@ -60,11 +63,13 @@ export default function Import({ importPurchaseEnabled = false }: { importPurcha
     setResult(undefined);
     setFailed(false);
     setRunning(true);
+    const importRun = ++latestImportRun.current;
     try {
-      setResult(await submitImport(kind, csv, kind === "purchase" ? {} : mapping));
+      const importResult = await submitImport(kind, csv, kind === "purchase" ? {} : mapping);
+      if (latestImportRun.current === importRun) setResult(importResult);
     } catch (error) {
       console.error("Failed to import CSV", error);
-      setFailed(true);
+      if (latestImportRun.current === importRun) setFailed(true);
     } finally {
       setRunning(false);
     }
