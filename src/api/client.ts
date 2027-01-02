@@ -99,7 +99,7 @@ const withAsOf = (path: string): string => {
 export const prefetchRead = (path: string): void => {
   const readPath = withAsOf(path);
   const key = prefetchKey(readPath);
-  if (prefetched.has(key)) return;
+  if (prefetched.has(key) || readsInFlight.has(key)) return;
   const pending = request(readPath);
   prefetched.set(key, pending);
   pending.catch(() => prefetched.delete(key));
@@ -113,10 +113,20 @@ const readOnce = <T>(path: string): Promise<T> => {
     prefetched.delete(key);
     return hit as Promise<T>;
   }
-  return request<T>(readPath);
+  const pending = request<T>(readPath);
+  readsInFlight.set(key, pending);
+  pending.then(
+    () => clearReadInFlight(key, pending),
+    () => clearReadInFlight(key, pending),
+  );
+  return pending;
 };
 
 const prefetched = new Map<string, Promise<unknown>>();
+const readsInFlight = new Map<string, Promise<unknown>>();
+const clearReadInFlight = (key: string, pending: Promise<unknown>): void => {
+  if (readsInFlight.get(key) === pending) readsInFlight.delete(key);
+};
 type StoreRead = Store & { departments: string | string[] };
 let storesReadKey: string | undefined;
 let storesReadPromise: Promise<StoreRead[]> | undefined;

@@ -102,7 +102,13 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
     const asOfResult = parseAsOf(u.searchParams.get("asOf"));
     if (!asOfResult.ok) return json({ error: asOfResult.message }, 400);
     const asOf = asOfResult.asOf;
-    const asOfRead = async () => {
+    let asOfReadInFlight: ReturnType<typeof loadAsOfRead> | undefined;
+    const asOfRead = () => {
+      if (!asOf) return Promise.resolve(undefined);
+      asOfReadInFlight ??= loadAsOfRead();
+      return asOfReadInFlight;
+    };
+    const loadAsOfRead = async () => {
       if (!asOf) return undefined;
       const [movements, sales, googleTrendRows, categoryTerms, stockoutDays] = await Promise.all([
         deps.stockMovements!.list(undefined, undefined, asOf),
@@ -352,12 +358,23 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
       if (asOf) {
         const read = await asOfRead();
         const storeId = u.searchParams.get("storeId") ?? undefined;
-        const value = id ? await deps.products.get(id) : await deps.products.listBase();
+        const listedProducts = await deps.products.listBase();
+        const value = id ? await deps.products.get(id) : listedProducts;
         const allRows: Product[] = id ? (value ? [value as Product] : []) : value as Product[];
         const storeProductIds = storeId ? new Set(read!.stocks.filter((stock) => stock.storeId === storeId).map((stock) => stock.productId)) : undefined;
         const productRows = storeProductIds ? allRows.filter((product) => storeProductIds.has(product.id)) : allRows;
         const plans = demandForecastEnabled
-          ? await planByProduct((await datedAlertDeps()).deps, asOf, undefined, demandForecastEnabled)
+          ? await planByProduct(deps, asOf, {
+              products: listedProducts,
+              stocks: read!.stocks,
+              demand: demandRowsOf(read!.sales, asOf, demandForecastEnabled),
+              sales: [],
+              history: orderHistoryAsOf(await deps.orderHistory.list(), asOf),
+              googleTrends: read!.googleTrendRows,
+              categoryTerms: read!.categoryTerms,
+              stockCounts: await deps.stockCounts.list(),
+              stockoutDays: read!.stockoutDays,
+            }, demandForecastEnabled)
           : await planByProduct(deps, asOf, { products: productRows, stocks: read!.stocks, demand: demandRowsOf(salesWithinWindow(read!.sales, asOf), asOf), sales: read!.sales, history: orderHistoryAsOf(await deps.orderHistory.list(), asOf), stockoutDays: read!.stockoutDays, stockCounts: [] }, demandForecastEnabled);
         const costByProduct = new Map(
           (await deps.purchaseCosts.list()).filter((cost) => cost.arrivedOn <= asOf).map((cost) => [cost.productId, cost.unitCost]),

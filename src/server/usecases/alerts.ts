@@ -21,13 +21,12 @@ import {
   safetyStockFor,
   stagnationDecision,
   targetStockFor,
-  regularDemandForecast,
-  regularDemandDaysByMonth,
+  regularDemandSummary,
   type LeadTimeObservation,
   hasLeadTimeObservations,
   type DemandRow,
 } from "../domain/demandPlanning";
-import { saleWeekState, trendCorrection } from "../domain/salesTrend";
+import { applyTrendCorrection, prepareTrendCorrection, saleWeekState, type TrendCorrectionPreparation } from "../domain/salesTrend";
 import type { StockCount, StockoutDay } from "../domain/stockHistory";
 import type { Deps, GoogleTrendRow, OrderHistory } from "./ports";
 import { googleTrendsSearchTermOf } from "../domain/googleTrendsTerm";
@@ -84,6 +83,7 @@ type PolicyContext = {
   googleTrendsByProduct: Map<string, GoogleTrendRow[]>;
   pairWindows: Map<string, PairWindow>;
   trendFactors: WeakMap<readonly (readonly string[])[], Map<string, number>>;
+  trendPreparations: Map<string, TrendCorrectionPreparation>;
   policies: Map<string, StockPolicy>;
   demandForecastEnabled: boolean;
 };
@@ -92,7 +92,7 @@ type PairWindow = {
   sales: { soldOn: string; quantity: number }[];
   recent4WeeksSales?: number;
   previous4WeeksSales?: number;
-  regularForecast: ReturnType<typeof regularDemandForecast>;
+  regularForecast: ReturnType<typeof regularDemandSummary>["forecast"];
   usedDaysByMonth: string[][];
 };
 
@@ -192,6 +192,7 @@ const policyContextFrom = (
     googleTrendsByProduct,
     pairWindows: new Map(),
     trendFactors: new WeakMap(),
+    trendPreparations: new Map(),
     policies: new Map(),
     demandForecastEnabled,
   };
@@ -223,12 +224,13 @@ const pairWindowFor = (
     }
   }
   const stockoutDates = context.stockoutDaysByPair.get(pairKey(storeId, productId)) ?? [];
+  const demandSummary = regularDemandSummary(sales, saleWeeks, asOfDate, stockoutDates);
   const pairWindow = {
     sales,
     recent4WeeksSales,
     previous4WeeksSales,
-    regularForecast: regularDemandForecast(sales, saleWeeks, asOfDate, stockoutDates),
-    usedDaysByMonth: regularDemandDaysByMonth(sales, saleWeeks, asOfDate, stockoutDates),
+    regularForecast: demandSummary.forecast,
+    usedDaysByMonth: demandSummary.usedDaysByMonth,
   };
   context.pairWindows.set(key, pairWindow);
   return pairWindow;
@@ -246,11 +248,13 @@ const trendFactorFor = (
   const memoized = memoByProduct.get(key);
   if (memoized !== undefined) return memoized;
   const trendRows = context.googleTrendsByProduct.get(productId) ?? [];
-  const trend = trendCorrection(
+  const preparationKey = `${productId}\u0000${asOfDate}`;
+  const preparation = context.trendPreparations.get(preparationKey) ?? prepareTrendCorrection(
     trendRows.map((row) => ({ weekStart: row.weekStart, value: row.value })),
     asOfDate,
-    usedDaysByMonth,
   );
+  context.trendPreparations.set(preparationKey, preparation);
+  const trend = applyTrendCorrection(preparation, usedDaysByMonth);
   const factor = trend.state === "ok" ? trend.factor : 1;
   memoByProduct.set(key, factor);
   return factor;
@@ -687,7 +691,7 @@ export const createOrderFromAlert = async (d: Deps, id: string, asOfDate: string
 };
 
 export const inventoryRowsForAccess = async (d: Deps, asOfDate: string, demandForecastEnabled: boolean) => {
-  const read = await readAlertData(d, undefined, asOfDate, demandForecastEnabled);
+  const read = await readPolicyInput(d, asOfDate, demandForecastEnabled);
   const context = policyContextFrom(read, demandForecastEnabled);
   const [stores, costs] = await Promise.all([d.stores.list(), d.purchaseCosts.list()]);
   const storeNameById = new Map(stores.map((store) => [store.id, store.name]));
