@@ -20,7 +20,10 @@ describe("net trend HTTP boundary", () => {
     const response = await handleApi(request("/api/products/P-001/net-trend-term", body(input)), scopeDeps(new MemoryDeps("A"), access())); expect(response.status).toBe(400); expect(await response.json()).toEqual(expect.objectContaining({ error: expect.any(String) }));
   });
   it("returns the net trend view, 404 for unknown products, and product on PUT", async () => {
-    const deps = scopeDeps(new MemoryDeps("A"), access());
+    const memory = new MemoryDeps("A");
+    memory.pageviews.fetchDailyViews = async () => ({ kind: "articleNotFound" });
+    memory.bluesky.fetchWeeklyPostCount = async () => ({ count: 0, capped: false });
+    const deps = scopeDeps(memory, access());
     const found = await handleApi(request("/api/products/P-001/net-trend"), deps); expect(found.status).toBe(200); expect(await found.json()).toEqual(expect.objectContaining({ state: expect.any(String) }));
     expect((await handleApi(request("/api/products/unknown/net-trend"), deps)).status).toBe(404);
     expect((await handleApi(request("/api/products/P-001/net-trend-term", body(null)), deps)).status).toBe(200);

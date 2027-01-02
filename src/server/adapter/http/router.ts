@@ -63,6 +63,18 @@ const withoutDemandForecastFields = <T extends Record<string, unknown>>(value: T
   return origin as Omit<T, "recent4WeeksSales" | "previous4WeeksSales" | "recentWeeklySales">;
 };
 const body = async (r: Request) => r.json() as Promise<Record<string, unknown>>;
+const realDateOrNull = (value: unknown): string | null => {
+  const text = String(value ?? "").trim().replaceAll("/", "-");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return null;
+  const date = new Date(`${text}T00:00:00Z`);
+  return date.getUTCFullYear() === Number(text.slice(0, 4)) && date.getUTCMonth() + 1 === Number(text.slice(5, 7)) && date.getUTCDate() === Number(text.slice(8, 10)) ? text : null;
+};
+const normalizeImportDate = (value: unknown) => {
+  const text = String(value ?? "").trim().replaceAll("/", "-");
+  const match = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(text);
+  return match ? `${match[1]}-${match[2].padStart(2, "0")}-${match[3].padStart(2, "0")}` : text.slice(0, 10);
+};
+const japanDateOf = (instant: Date) => new Date(instant.getTime() + 9 * 3600000).toISOString().slice(0, 10);
 const firstDateForStockoutSummary = (endDate: string) => new Date(Date.parse(`${endDate}T00:00:00Z`) - 27 * 86400000).toISOString().slice(0, 10);
 const stockoutRateForSummary = (input: {
   sales: readonly Sale[];
@@ -604,10 +616,9 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
         const stores = await deps.stores.codesForImport();
         const storesByCode = new Map(stores.flatMap((store) => [[store.id, store.id], ...(store.code ? [[store.code, store.id] as [string, string]] : [])]));
         const appliedStocktakeKeys = new Set((await deps.stockCounts.list()).map((count) => `${count.storeId}\u0000${count.productId}\u0000${count.countedOn}\u0000${count.countedQuantity}`));
-        const dateOf = (value: unknown) => { const text = String(value ?? "").trim().replaceAll("/", "-"); if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return null; const date = new Date(`${text}T00:00:00Z`); return date.getUTCFullYear() === Number(text.slice(0, 4)) && date.getUTCMonth() + 1 === Number(text.slice(5, 7)) && date.getUTCDate() === Number(text.slice(8, 10)) ? text : null; };
-        let inserted = 0, duplicates = 0; const rejected: {line:number;reason:string}[] = [];
+                let inserted = 0, duplicates = 0; const rejected: {line:number;reason:string}[] = [];
         for (let rowIndex = 0; rowIndex < parsed.rows.length; rowIndex++) {
-          const row = parsed.rows[rowIndex], jan = String(row[index(map.jan)] ?? "").trim(), storeValue = String(row[index(map.store)] ?? "").trim(), quantityValue = row[index(map.countedQuantity)], countedOn = dateOf(row[index(map.countedOn)]), quantity = Number(quantityValue), product = productsByJan.get(jan), storeId = storesByCode.get(storeValue);
+          const row = parsed.rows[rowIndex], jan = String(row[index(map.jan)] ?? "").trim(), storeValue = String(row[index(map.store)] ?? "").trim(), quantityValue = row[index(map.countedQuantity)], countedOn = realDateOrNull(row[index(map.countedOn)]), quantity = Number(quantityValue), product = productsByJan.get(jan), storeId = storesByCode.get(storeValue);
           let reason: string | null = !jan ? "JANがありません" : !product ? "商品が未登録です" : !storeId ? "店舗が未登録です" : !/^\d+$/.test(String(quantityValue)) ? "実在庫数が不正です" : !countedOn ? "棚卸日が不正です" : null;
           const sourceKey = !reason && product && storeId && countedOn ? `${storeId}\u0000${product.id}\u0000${countedOn}\u0000${quantity}` : null;
           if (!reason && product && storeId && countedOn && sourceKey) try {
@@ -631,7 +642,6 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
       if (String(b.kind) === "sales") {
         const parsed = csvRows(String(b.csv)), map = b.mapping as Record<string, number | string>, headers = parsed.headers;
         const index = (x: unknown) => typeof x === "number" ? x : headers.indexOf(String(x));
-        const normalizeDate = (value: unknown) => String(value ?? "").trim().replaceAll("/", "-").slice(0, 10);
         const products = await deps.products.list();
         const productsByJan = new Map<unknown, (typeof products)[number]>();
         for (const product of products) {
@@ -641,12 +651,14 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
         const rejected: unknown[] = [];
         for (let i = 0; i < parsed.rows.length; i++) {
           const row = parsed.rows[i];
-          const jan = row[index(map.jan)], store = row[index(map.store)], date = normalizeDate(row[index(map.date)]), quantityValue = row[index(map.quantity)];
+          const jan = row[index(map.jan)], store = row[index(map.store)], date = normalizeImportDate(row[index(map.date)]), quantityValue = row[index(map.quantity)];
           const quantity = Number(quantityValue), p = productsByJan.get(jan);
-          if (!p || !jan || !store || !date || Number.isNaN(quantity)) {
+          const quantityIsEmpty = String(quantityValue ?? "").trim() === "";
+          const invalidDate = date !== "" && realDateOrNull(date) === null;
+          if (!p || !jan || !store || !date || Number.isNaN(quantity) || quantityIsEmpty || invalidDate) {
             rejected.push({
               line: i + 2,
-              reason: !jan ? "JANがありません" : Number.isNaN(quantity) ? "数量が数値ではありません" : "必須列または商品が不正です",
+              reason: !jan ? "JANがありません" : invalidDate ? "日付が正しくありません" : quantityIsEmpty ? "数量が空です" : Number.isNaN(quantity) ? "数量が数値ではありません" : "必須列または商品が不正です",
             });
             continue;
           }
@@ -674,7 +686,6 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
         headers = parsed.headers;
       const index = (x: unknown) =>
         typeof x === "number" ? x : headers.indexOf(String(x));
-      const normalizeDate = (value: unknown) => String(value ?? "").trim().replaceAll("/", "-").slice(0, 10);
       const products = await deps.products.list();
       const productsByJan = new Map<unknown, (typeof products)[number]>();
       for (const product of products) {
@@ -684,11 +695,14 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
       let inserted = 0;
       let duplicates = 0;
       const rejected: unknown[] = [];
+      const dateMapped = map.date !== undefined && map.date !== "";
+      const importedDay = japanDateOf(now());
       for (let i = 0; i < parsed.rows.length; i++) {
         const row = parsed.rows[i];
         const jan = row[index(map.jan)],
           store = row[index(map.store)],
-          date = normalizeDate(row[index(map.date)]),
+          date = dateMapped ? normalizeImportDate(row[index(map.date)]) : String(b.kind) === "stock" ? importedDay : "",
+          invalidDate = date !== "" && realDateOrNull(date) === null,
           quantityValue = row[index(map.quantity)],
           onHandValue = row[index(map.onHand)];
         const quantity = Number(quantityValue),
@@ -699,6 +713,7 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
           !jan ||
           !store ||
           !date ||
+          invalidDate ||
           (String(b.kind) === "sales" && Number.isNaN(quantity)) ||
           (String(b.kind) !== "sales" && (!onHandValue || Number.isNaN(onHand)))
         ) {
@@ -706,6 +721,8 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
             line: i + 2,
             reason: !jan
               ? "JANがありません"
+              : invalidDate
+                ? "日付が正しくありません"
               : String(b.kind) !== "sales" && !onHandValue
                 ? "在庫数が空です"
                 : Number.isNaN(quantity)

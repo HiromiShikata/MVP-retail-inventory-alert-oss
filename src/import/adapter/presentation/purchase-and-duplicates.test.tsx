@@ -100,7 +100,7 @@ describe("import result shows the duplicates count right after the rejected line
 });
 
 describe("import purchase feature off keeps the screen as before", () => {
-  it("offers no 仕入れ option, no duplicates line and no rejection reason line", () => {
+  it("offers no purchase option and no duplicates line, and still shows the rejection reason line", () => {
     renderPresentation({
       kind: "sales",
       importPurchaseEnabled: false,
@@ -111,18 +111,18 @@ describe("import purchase feature off keeps the screen as before", () => {
     expect(screen.queryByText("sales.csv")).toBeNull();
     expect(screen.getByText("却下: 1件")).toBeVisible();
     expect(screen.queryByText("重複: 24件")).toBeNull();
-    expect(screen.queryByText("1行目: 形式を判別できません")).toBeNull();
+    expect(screen.getByText("1行目: 形式を判別できません")).toBeVisible();
   });
 });
 
-describe("rejection reason lines are shown for the purchase kind only", () => {
-  it("does not render a line-numbered reason for a sales import even when the feature is on", () => {
+describe("rejection reason lines are shown for every kind", () => {
+  it("renders a line-numbered reason for a sales import", () => {
     renderPresentation({
       kind: "sales",
       importPurchaseEnabled: true,
       result: { inserted: 0, duplicates: 0, rejected: [{ line: 2, reason: "JANがありません" }] },
     });
     expect(screen.getByText("却下: 1件")).toBeVisible();
-    expect(screen.queryByText("2行目: JANがありません")).toBeNull();
+    expect(screen.getByText("2行目: JANがありません")).toBeVisible();
   });
 });

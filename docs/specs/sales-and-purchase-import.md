@@ -14,6 +14,8 @@
 
 在庫取り込みで同じ店舗・商品・日付・在庫値の行を繰り返した場合は、書き込まず `duplicates` に計上する。現在の保存値と異なる場合は更新し、応答には `duplicates` を含める。
 
+When no date column is chosen for a stock import, each row is registered as the stock of the day the file was imported (Japan time). The import screen shows the note 「日付を選ばないときは、取り込んだ日の在庫として登録します」. For stock rows and sales rows with a date column, a real date without zero padding (for example 2026/1/5 or 2026/1/5 9:00) is registered as zero-padded YYYY-MM-DD. A date that does not exist (for example 2026-13-45 or 2026-02-30) is not registered and is rejected with the reason 「日付が正しくありません」. A sales row with an empty quantity is not registered as 0; it is rejected with the reason 「数量が空です」.
+
 販売行の売価合計は `amount` として保持する。スマレジ取引履歴と弥生販売の売上伝票は、値引き後計（弥生販売は27列目）があればその値を、なければ「販売単価（弥生販売は単価）× 数量」を使う。仕入行と金額を持たない汎用CSV販売行の `amount` は null とする。
 
 ## 棚卸（実在庫数）
@@ -25,7 +27,9 @@
 
 取り込み画面の種類「仕入れ」（`kind` は `purchase`）は列の対応づけを使わず、四形式の仕入れ（スマレジ仕入一覧、弥生販売仕入伝票）だけを判別して取り込む。種類が仕入れのとき、仕入れの形式（スマレジ仕入一覧、弥生販売仕入伝票）以外のファイル（売上の形式を含む）は形式を判別できないファイルと同じに扱い、`format` を null にし、`rejected` に 1 行目の理由「形式を判別できません」を返す。画面は「1行目: 形式を判別できません」を却下の行の下に出す。取り込み結果の「重複: N件」は N が 1 以上のときだけ、却下の行の次に出す。
 
-取り込み画面の仕入れ（種類の選択、形式の案内、形式の判別の却下、重複の行、ファイル名、却下の理由の行）は環境変数 `IMPORT_PURCHASE_ENABLED` が `true` のときだけ出す。`false` のときは変更前の画面と取り込みの動きのままにする（種類が仕入れのリクエストは形式の判別だけで取り込む）。
+取り込み画面の仕入れ（種類の選択、形式の案内、重複の行、ファイル名）は環境変数 `IMPORT_PURCHASE_ENABLED` が `true` のときだけ出す。`false` のとき、仕入れの種類は画面に出ない（種類が仕入れのリクエストは形式の判別だけで取り込む）。形式の判別を含む却下の理由の行は、環境変数の値にかかわらず四種類すべてで出す。前の取り込み結果を消す処理、取り込み中の表示、取り込み失敗の表示も環境変数の値にかかわらず行う。
+
+For every kind (sales, stock, stocktake, and purchase), the import screen lists each rejected row as 「{行}行目: {理由}」 under the rejected count. Choosing another kind or file clears the previous result, and so does starting an import. While an import runs, the screen shows 「取り込み中」 and the button cannot be pressed twice. When the import request fails, the screen shows 「取り込みに失敗しました」. A column choice that the newly chosen file does not have is cleared.
 
 環境変数 `SAAS_ENABLED` が `true` のときだけ SaaS の機能を有効にする。未設定を含め、それ以外は無効。
 
