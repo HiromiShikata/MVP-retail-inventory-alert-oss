@@ -84,8 +84,7 @@ describe("products list response computation", () => {
     DB: database,
     ASSETS: { fetch: async () => new Response() },
     DEMAND_FORECAST_ENABLED: "true",
-    LOGIN_IP_LIMITER: { limit: async () => ({ success: true }) },
-    LOGIN_IP_USER_LIMITER: { limit: async () => ({ success: true }) },
+    RATE_LIMITS_DISABLED_FOR_LOCAL_DEVELOPMENT: "true",
   };
   let cookie = "";
 
@@ -159,14 +158,14 @@ describe("products list response computation", () => {
           userId: "scale-read-user",
           password: "scale-read-password",
         }),
-        headers: { "content-type": "application/json", "CF-Connecting-IP": "192.0.2.1" },
+        headers: { "content-type": "application/json" },
       }),
       workerEnv,
     );
     cookie = login.headers.get("set-cookie")!.split(";")[0];
   });
 
-  it.each(["/api/dashboard", "/api/alerts", "/api/inventory", "/api/products"])("prints the %s response digest", async (path) => {
+  it.each(["/api/dashboard", "/api/alerts", "/api/inventory", "/api/products", "/api/products?asOf=2026-12-23", "/api/products?asOf=2026-12-23&storeId=S-001"])("prints the %s response digest", async (path) => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-23T12:00:00.000Z"));
     try {

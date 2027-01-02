@@ -37,3 +37,34 @@ jobs:
             if [ ! -f "$RUNNER_TEMP/r.json" ]; then echo "RESULT run=$i status=no-report rc=$rc"; continue; fi
             jq -r --arg i "$i" '.testResults[] | . as $f | .assertionResults[] | "RESULT run=\($i) file=\($f.name|split("/")|last) status=\(.status) ms=\(.duration//0|floor) title=\(.title) at=\([(.failureMessages[0]//"")|scan("demandForecast.e2e.ts:[0-9]+")]|join(",")) msg=\((.failureMessages[0]//"")|gsub("\u001b\\[[0-9;]*m";"")|split("\n")|.[0:3]|join(" / ")|.[0:300])"' "$RUNNER_TEMP/r.json"
           done
+  equivalence:
+    name: equivalence (before and after the router change)
+    runs-on: ubuntu-slim
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1
+          cache: npm
+      - run: npm ci
+      - name: digests at the new head
+        run: |
+          npx vitest run --config vitest.integration.config.ts src/server/integration/zzEquivalence.test.ts > "$RUNNER_TEMP/after.txt" 2>&1 || true
+          grep '^DIGEST' "$RUNNER_TEMP/after.txt" > "$RUNNER_TEMP/after.digest" || true
+          cat "$RUNNER_TEMP/after.digest"
+      - name: digests before the router change
+        run: |
+          git checkout 2f9ded9 -- src/server/adapter/http/router.ts src/server/usecases/asOfProducts.ts
+          npx vitest run --config vitest.integration.config.ts src/server/integration/zzEquivalence.test.ts > "$RUNNER_TEMP/before.txt" 2>&1 || true
+          grep '^DIGEST' "$RUNNER_TEMP/before.txt" > "$RUNNER_TEMP/before.digest" || true
+          cat "$RUNNER_TEMP/before.digest"
+      - name: compare
+        run: |
+          test "$(wc -l < "$RUNNER_TEMP/after.digest")" = 6
+          test "$(wc -l < "$RUNNER_TEMP/before.digest")" = 6
+          diff "$RUNNER_TEMP/before.digest" "$RUNNER_TEMP/after.digest" && echo "EQUIVALENT: 6 of 6 responses identical"
