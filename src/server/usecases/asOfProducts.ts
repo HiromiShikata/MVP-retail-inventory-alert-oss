@@ -8,6 +8,16 @@ import type { GoogleTrendRow } from "./ports";
 import type { StockoutDay } from "../domain/stockHistory";
 import { allStoreStockoutDays } from "./allStoreStockoutDays";
 
+const groupByProductId = <T extends { productId: string }>(rows: readonly T[]): Map<string, T[]> => {
+  const grouped = new Map<string, T[]>();
+  for (const row of rows) {
+    const group = grouped.get(row.productId);
+    if (group) group.push(row);
+    else grouped.set(row.productId, [row]);
+  }
+  return grouped;
+};
+
 export const productsAsOf = (
   products: readonly Product[],
   stocks: readonly Stock[],
@@ -21,10 +31,13 @@ export const productsAsOf = (
   stockoutDays: readonly StockoutDay[] = [],
 ) => {
   const allStoreStockoutDaysByProduct = demandForecastEnabled ? allStoreStockoutDays(salesWithinWindow(sales, asOf), stockoutDays) : new Map();
+  const stocksByProduct = groupByProductId(stocks);
+  const salesByProduct = groupByProductId(sales);
+  const allSalesByProduct = groupByProductId(allSales);
   return products.map((product) => {
-    const productStocks = stocks.filter((stock) => stock.productId === product.id);
-    const productSales = sales.filter((sale) => sale.productId === product.id);
-    const productAllSales = allSales.filter((sale) => sale.productId === product.id);
+    const productStocks = stocksByProduct.get(product.id) ?? [];
+    const productSales = salesByProduct.get(product.id) ?? [];
+    const productAllSales = allSalesByProduct.get(product.id) ?? [];
     const metrics = productMetrics(
       product,
       productStocks,

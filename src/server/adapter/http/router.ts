@@ -102,7 +102,13 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
     const asOfResult = parseAsOf(u.searchParams.get("asOf"));
     if (!asOfResult.ok) return json({ error: asOfResult.message }, 400);
     const asOf = asOfResult.asOf;
-    const asOfRead = async () => {
+    let asOfReadInFlight: ReturnType<typeof loadAsOfRead> | undefined;
+    const asOfRead = () => {
+      if (!asOf) return Promise.resolve(undefined);
+      asOfReadInFlight ??= loadAsOfRead();
+      return asOfReadInFlight;
+    };
+    const loadAsOfRead = async () => {
       if (!asOf) return undefined;
       const [movements, sales, googleTrendRows, categoryTerms, stockoutDays] = await Promise.all([
         deps.stockMovements!.list(undefined, undefined, asOf),
