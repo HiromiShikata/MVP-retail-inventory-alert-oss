@@ -691,7 +691,7 @@ export const createOrderFromAlert = async (d: Deps, id: string, asOfDate: string
 };
 
 export const inventoryRowsForAccess = async (d: Deps, asOfDate: string, demandForecastEnabled: boolean) => {
-  const read = await readAlertData(d, undefined, asOfDate, demandForecastEnabled);
+  const read = await readPolicyInput(d, asOfDate, demandForecastEnabled);
   const context = policyContextFrom(read, demandForecastEnabled);
   const [stores, costs] = await Promise.all([d.stores.list(), d.purchaseCosts.list()]);
   const storeNameById = new Map(stores.map((store) => [store.id, store.name]));
