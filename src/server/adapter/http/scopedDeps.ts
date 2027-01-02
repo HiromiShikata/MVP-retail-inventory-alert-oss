@@ -9,7 +9,7 @@ import type {
   Voucher,
   Store,
 } from "../../domain/types";
-import { ForbiddenError } from "../../domain/errors";
+import { ForbiddenError, NotFoundError } from "../../domain/errors";
 import { hasPermission } from "../../domain/permissions";
 import { nodeForStoreProduct } from "../../domain/placement";
 import { departmentKeyFromLabel } from "../../../domain/entities";
@@ -144,38 +144,42 @@ export function scopeDeps(
     }
     return result.length === rows.length ? rows : result;
   };
+  const storeNodeVisible = (storeId: string) =>
+    allowed(access, access.placement?.storeNodeIds.get(storeId) ?? null);
+  // An order is shown only when every line is visible: a user who sees part of an order must not receive the whole of it.
   const orderVisible = async (order: Order) =>
     order.lines.length === 0
-      ? storeVisible(order.storeId)
+      ? storeNodeVisible(order.storeId)
       : (
           await Promise.all(
             order.lines.map(async (line) => {
               const product = await getBaseProduct(line.productId);
-              return (
+              return Boolean(
                 product &&
-                allowed(
-                  access,
-                  nodeForStoreProduct(
-                    access.placement!,
-                    order.storeId,
-                    product.department,
+                  allowed(
+                    access,
+                    nodeForStoreProduct(
+                      access.placement!,
+                      order.storeId,
+                      product.department,
+                    ),
                   ),
-                )
               );
             }),
           )
-        ).some(Boolean);
+        ).every(Boolean);
+  // A voucher linked to an order follows that order; a store voucher has no department, so it needs the store node itself.
   const voucherVisible = async (
     voucher: Voucher,
     getOrder: (id: string) => Promise<Order | undefined> = deps.orders.get,
   ) =>
-    voucher.storeId
-      ? storeVisible(voucher.storeId)
-      : voucher.orderId
-        ? (async () => {
-            const resolvedOrder = await getOrder(voucher.orderId!);
-            return resolvedOrder ? orderVisible(resolvedOrder) : false;
-          })()
+    voucher.orderId
+      ? (async () => {
+          const resolvedOrder = await getOrder(voucher.orderId!);
+          return resolvedOrder ? orderVisible(resolvedOrder) : false;
+        })()
+      : voucher.storeId
+        ? storeNodeVisible(voucher.storeId)
         : false;
   const getOrForbidden = async <T>(
     get: () => Promise<T | undefined>,
@@ -506,7 +510,7 @@ export function scopeDeps(
           () => deps.orders.get(row.id),
           orderVisible,
         );
-        if (!current) throw new Error("Not found");
+        if (!current) throw new NotFoundError();
         if (!(await orderVisible(row))) throw new ForbiddenError();
         return deps.orders.update(row);
       },
@@ -530,7 +534,7 @@ export function scopeDeps(
           () => deps.vouchers.get(row.id),
           voucherVisible,
         );
-        if (!current) throw new Error("Not found");
+        if (!current) throw new NotFoundError();
         return deps.vouchers.update(row);
       },
       saveFile: async (id, mime, body) => {
@@ -539,7 +543,7 @@ export function scopeDeps(
           () => deps.vouchers.get(id),
           voucherVisible,
         );
-        if (!row) throw new Error("Not found");
+        if (!row) throw new NotFoundError();
         return deps.vouchers.saveFile(id, mime, body);
       },
       getFile: async (id) => {
