@@ -49,7 +49,7 @@ export function googleTrendsResultWeeks(
     return null;
   let previous = 0;
   const weeks: { weekStart: string; value: number }[] = [];
-  for (const week of data) {
+  for (const [index, week] of data.entries()) {
     if (
       !week ||
       typeof week.date_from !== "string" ||
@@ -66,8 +66,14 @@ export function googleTrendsResultWeeks(
       new Date(start).toISOString().slice(0, 10) !== week.date_from ||
       new Date(end).toISOString().slice(0, 10) !== week.date_to ||
       end - start !== 6 * DAY_MILLISECONDS ||
-      (weeks.length > 0 && start - previous !== 7 * DAY_MILLISECONDS) ||
-      week.missing_data === true ||
+      (weeks.length > 0 && start - previous !== 7 * DAY_MILLISECONDS)
+    )
+      return null;
+    if (week.missing_data === true) {
+      if (index !== data.length - 1) return null;
+      continue;
+    }
+    if (
       !Array.isArray(week.values) ||
       !Number.isInteger(week.values[0]) ||
       week.values[0] < 0 ||
@@ -77,7 +83,7 @@ export function googleTrendsResultWeeks(
     previous = start;
     weeks.push({ weekStart: week.date_from, value: week.values[0] });
   }
-  return weeks;
+  return weeks.length >= 48 ? weeks : null;
 }
 export const validateGoogleTrendsResult = (body: unknown, term: string) =>
   googleTrendsResultWeeks(body, term) !== null;
