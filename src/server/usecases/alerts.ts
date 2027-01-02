@@ -1,3 +1,4 @@
+import { InvalidInputError } from "../domain/errors";
 import {
   alertSeverity,
   requiredQuantity,
@@ -646,10 +647,10 @@ export const recomputeAlerts = async (
 export const createOrderFromAlert = async (d: Deps, id: string, asOfDate: string | undefined, demandForecastEnabled: boolean) => {
   const a = await d.alerts.get(id);
   if (!a || !["shortage-risk", "reorder-point-breach"].includes(a.kind))
-    throw new Error("このアラートは発注できません");
+    throw new InvalidInputError("このアラートは発注できません");
   const p = await d.products.get(a.productId);
   const s = (await d.stock.list(a.storeId, p?.id))[0];
-  if (!p || !s) throw new Error("商品または在庫が見つかりません");
+  if (!p || !s) throw new InvalidInputError("商品または在庫が見つかりません");
   const effectiveAsOf = asOfDate ?? new Date().toISOString().slice(0, 10);
   const policy = policyFor(
     policyContextFrom(await readPolicyInput(d, effectiveAsOf, demandForecastEnabled), demandForecastEnabled),
@@ -657,7 +658,7 @@ export const createOrderFromAlert = async (d: Deps, id: string, asOfDate: string
     p.id,
     effectiveAsOf,
   );
-  if (policy.targetStock === null) throw new Error("需要実績がないため発注できません");
+  if (policy.targetStock === null) throw new InvalidInputError("需要実績がないため発注できません");
   const orderNumber = `O-${String(await d.orders.nextOrderNumber()).padStart(3, "0")}`;
   const order = {
     id: orderNumber,

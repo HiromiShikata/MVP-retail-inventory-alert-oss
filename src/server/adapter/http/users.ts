@@ -1,9 +1,5 @@
 import type { AccessContext } from "../../usecases/accessContext";
-import {
-  ConflictError,
-  ForbiddenError,
-  NotFoundError,
-} from "../../domain/errors";
+import { ConflictError, ForbiddenError, NotFoundError, InvalidInputError } from "../../domain/errors";
 import {
   changeUser,
   inviteUser,
@@ -34,7 +30,7 @@ const body = async (request: Request) => {
       throw new Error();
     return value as Record<string, unknown>;
   } catch {
-    throw new Error("不正なリクエストです");
+    throw new InvalidInputError("不正なリクエストです");
   }
 };
 const stringValue = (value: unknown): value is string =>

@@ -26,7 +26,11 @@ describe("tenant export handler", () => {
     const { current, cookie } = await makeContext("owner", false);
     const exportResponse = await handleRequest(request("/api/tenant/export", { headers: { cookie } }), current);
     const unknownResponse = await handleRequest(request("/api/does-not-exist", { headers: { cookie } }), current);
-    expect([exportResponse.status, await exportResponse.text()]).toEqual([unknownResponse.status, await unknownResponse.text()]);
+    const summarize = async (response: Response) => {
+      const body = (await response.json()) as { error?: unknown };
+      return [response.status, body.error];
+    };
+    expect(await summarize(exportResponse)).toEqual(await summarize(unknownResponse));
   });
 
   it.each([

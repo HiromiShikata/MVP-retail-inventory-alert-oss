@@ -1,9 +1,5 @@
 import type { AccessContext } from "../../usecases/accessContext";
-import {
-  ConflictError,
-  ForbiddenError,
-  NotFoundError,
-} from "../../domain/errors";
+import { ConflictError, ForbiddenError, NotFoundError, InvalidInputError } from "../../domain/errors";
 import {
   createRole,
   deleteRole,
@@ -34,7 +30,7 @@ const parse = async (request: Request) => {
       throw new Error();
     return value as Record<string, unknown>;
   } catch {
-    throw new Error("不正なリクエストです");
+    throw new InvalidInputError("不正なリクエストです");
   }
 };
 const input = (value: Record<string, unknown>) => {
@@ -43,7 +39,7 @@ const input = (value: Record<string, unknown>) => {
     !Array.isArray(value.permissions) ||
     value.permissions.some((item) => typeof item !== "string")
   )
-    throw new Error("不正なリクエストです");
+    throw new InvalidInputError("不正なリクエストです");
   return { name: value.name, permissions: value.permissions as string[] };
 };
 export const handleRolesApi = async (

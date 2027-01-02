@@ -1,5 +1,5 @@
 import type { AccessContext } from "./accessContext";
-import { ConflictError, ForbiddenError, NotFoundError } from "../domain/errors";
+import { ConflictError, ForbiddenError, NotFoundError, InvalidInputError } from "../domain/errors";
 import {
   permissionBundleIds,
   hasPermission,
@@ -26,7 +26,7 @@ const record = (deps: RoleAdminDeps, ...args: Parameters<ActionLogRepository["ap
 const visiblePermissions = (deps: RoleAdminDeps, permissions: PermissionId[]) =>
   deps.saasEnabled === false ? permissions.filter((permission) => permission !== "audit-log-viewing") : permissions;
 const requireTenant = (ctx: AccessContext) => {
-  if (!ctx.tenantId) throw new Error("テナントを選択してください");
+  if (!ctx.tenantId) throw new InvalidInputError("テナントを選択してください");
   return ctx.tenantId;
 };
 const requirePermission = (ctx: AccessContext, permission: PermissionId) => {
@@ -38,12 +38,12 @@ const validatePermissions = (
   if (
     permissions.some((value) => !permissionBundleIds.includes(value as never))
   )
-    throw new Error("不正なリクエストです");
+    throw new InvalidInputError("不正なリクエストです");
   return [...permissions] as PermissionId[];
 };
 const validateName = (name: string) => {
   const value = name.trim();
-  if (!value) throw new Error("不正なリクエストです");
+  if (!value) throw new InvalidInputError("不正なリクエストです");
   return value;
 };
 const getTenantRole = async (

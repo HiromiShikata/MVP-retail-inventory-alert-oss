@@ -15,7 +15,10 @@ import { resolveAccessContext } from "../server/usecases/accessContext";
 import { handleTwoFactorLogin, handleTwoFactorChallenge, handleTwoFactorAccountApi, handleTwoFactorTenantApi, MissingTwoFactorDependencyError } from "../server/adapter/http/twoFactor";
 import { createSessionToken, hashSessionToken } from "../server/domain/session";
 import { scopeDeps } from "../server/adapter/http/scopedDeps";
-import { ForbiddenError } from "../server/domain/errors";
+import {
+  ForbiddenError,
+  InvalidInputError,
+} from "../server/domain/errors";
 import { overviewForAccess, overviewForAccessAt } from "../server/usecases/overview";
 import { rebuildPurchaseCostsFromImports } from "../server/usecases/purchaseCosts";
 import { handleUsersApi } from "../server/adapter/http/users";
@@ -48,6 +51,7 @@ export type ApiErrorLogEntry = {
   at: string;
   message: string;
   stack: string | null;
+  correlationId?: string;
 };
 const logApiErrorToConsole = (entry: ApiErrorLogEntry) =>
   console.error(JSON.stringify(entry));
@@ -55,6 +59,7 @@ const reportApiError = (
   context: HandlerContext,
   incoming: Request,
   error: unknown,
+  correlationId?: string,
 ) =>
   (context.logApiError ?? logApiErrorToConsole)({
     level: "error",
@@ -63,6 +68,7 @@ const reportApiError = (
     at: context.now().toISOString(),
     message: error instanceof Error ? error.message : String(error),
     stack: error instanceof Error ? (error.stack ?? null) : null,
+    correlationId,
   });
 const json = (value: unknown, status = 200, headers: HeadersInit = {}) =>
   new Response(JSON.stringify(value), {
@@ -305,21 +311,14 @@ const handleApiRequest = async (
   } catch (error) {
     if (error instanceof ForbiddenError)
       return json({ error: "権限がありません" }, 403);
-    if (
-      error instanceof Error &&
-      error.message === "テナントを選択してください"
-    )
+    if (error instanceof InvalidInputError)
       return json({ error: error.message }, 400);
     if (error instanceof Error && error.message === "Not found")
       return json({ error: error.message }, 404);
-    reportApiError(context, incoming, error);
+    const correlationId = crypto.randomUUID();
+    reportApiError(context, incoming, error, correlationId);
     return json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : "リクエストを処理できませんでした",
-      },
+      { error: "リクエストを処理できませんでした", correlationId },
       400,
     );
   }

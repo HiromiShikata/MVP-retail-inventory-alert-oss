@@ -1,6 +1,7 @@
 import {
   ConflictError,
   ForbiddenError,
+  InvalidInputError,
   NotFoundError,
 } from "../../domain/errors";
 import type { Deps, StoreWithOrgUnit } from "../../usecases/ports";
@@ -853,18 +854,17 @@ export async function handleApi(request: Request, deps: Deps, now: () => Date = 
       return json({ error: error.message }, 409);
     if (error instanceof NotFoundError)
       return json({ error: "Not found" }, 404);
-    if (
-      error instanceof Error &&
-      error.message === "テナントを選択してください"
-    )
+    if (error instanceof InvalidInputError)
       return json({ error: error.message }, 400);
+    const correlationId = crypto.randomUUID();
+    console.error(
+      JSON.stringify({
+        correlationId,
+        errorName: error instanceof Error ? error.name : "unknown",
+      }),
+    );
     return json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : "リクエストを処理できませんでした",
-      },
+      { error: "リクエストを処理できませんでした", correlationId },
       400,
     );
   }

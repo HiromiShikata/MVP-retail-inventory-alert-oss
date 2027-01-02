@@ -1,5 +1,5 @@
 import type { ManagedUser, UserAdminRepository } from "../../usecases/users";
-import { ConflictError } from "../../domain/errors";
+import { ConflictError, InvalidInputError } from "../../domain/errors";
 
 type UserRow = {
   id: string;
@@ -76,7 +76,7 @@ export class D1UserAdminRepository implements UserAdminRepository {
   async save(user: ManagedUser): Promise<void> {
     const current = await this.get(user.id);
     if (current && current.tenantId !== user.tenantId)
-      throw new Error("別のテナントの利用者は変更できません");
+      throw new InvalidInputError("別のテナントの利用者は変更できません");
     const passwordHash = user.passwordHash ?? current?.passwordHash;
     if (passwordHash === undefined)
       throw new Error("passwordHash is required for a new user");

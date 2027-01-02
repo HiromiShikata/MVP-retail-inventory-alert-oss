@@ -1,5 +1,5 @@
 import type { AccessContext } from "./accessContext";
-import { ConflictError, ForbiddenError, NotFoundError } from "../domain/errors";
+import { ConflictError, ForbiddenError, NotFoundError, InvalidInputError } from "../domain/errors";
 import { checkOwnerChange } from "../domain/lastOwner";
 import { OWNER_ROLE_ID, SUPER_ADMIN_ROLE_ID, type Role } from "../domain/role";
 import { hasPermission, type PermissionId } from "../domain/permissions";
@@ -49,7 +49,7 @@ const safe = (user: ManagedUser): ManagedUser => {
   return result;
 };
 const requireTenant = (ctx: AccessContext) => {
-  if (!ctx.tenantId) throw new Error("テナントを選択してください");
+  if (!ctx.tenantId) throw new InvalidInputError("テナントを選択してください");
   return ctx.tenantId;
 };
 const requirePermission = (ctx: AccessContext, permission: PermissionId) => {
