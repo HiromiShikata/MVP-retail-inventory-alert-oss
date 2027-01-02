@@ -45,6 +45,24 @@ describe("import result is cleared when the input changes", { timeout: 60000 }, 
     expect(screen.queryByText("2行目: 日付が正しくありません")).toBeNull();
   });
 
+  it("keeps the selected file and shared column choices when the kind changes", async () => {
+    const { container } = render(<Import />);
+    await chooseFile(container, "sales.csv", salesCsv);
+    mapSalesColumns();
+    await runImport();
+
+    fireEvent.change(screen.getByRole("combobox", { name: "種別" }), { target: { value: "stock" } });
+    expect((container.querySelector('input[type="file"]') as HTMLInputElement).files?.[0]?.name).toBe("sales.csv");
+    expect((screen.getByRole("combobox", { name: "JAN" }) as HTMLSelectElement).value).toBe("JAN");
+    expect((screen.getByRole("combobox", { name: "店舗" }) as HTMLSelectElement).value).toBe("店舗");
+    expect(screen.queryByText("却下: 1件")).toBeNull();
+
+    fireEvent.change(screen.getByRole("combobox", { name: "種別" }), { target: { value: "sales" } });
+    for (const key of ["JAN", "店舗", "日付", "数量"]) {
+      expect((screen.getByRole("combobox", { name: key }) as HTMLSelectElement).value).toBe(key);
+    }
+  });
+
   it("clears the previous result when another file is chosen", async () => {
     const { container } = render(<Import />);
     await chooseFile(container, "sales.csv", salesCsv);
