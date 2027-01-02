@@ -12,9 +12,45 @@ concurrency:
   group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.sha) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  linked-issues:
+    name: linked-issues
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && (github.event.action == 'opened' || github.event.action == 'synchronize' || github.event.action == 'reopened' || github.event.action == 'ready_for_review') && github.repository != 'HiromiShikata/test-repository' && github.actor != 'dependabot[bot]' && github.actor != 'renovate[bot]' && github.actor != 'app/dependabot' && github.event.pull_request.user.login != 'dependabot[bot]' && github.event.pull_request.user.login != 'app/dependabot' && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 7
+    permissions:
+      contents: read
+    steps:
+      - uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - name: Generate linked-issues app token
+        id: linked-issues-app-token
+        if: >-
+          ${{ !cancelled() && github.event_name == 'pull_request' && (github.event.action == 'opened' || github.event.action == 'synchronize' || github.event.action == 'reopened' || github.event.action == 'ready_for_review') && github.repository != 'HiromiShikata/test-repository' && github.actor != 'dependabot[bot]' && github.actor != 'renovate[bot]' && github.actor != 'app/dependabot' && github.event.pull_request.user.login != 'dependabot[bot]' && github.event.pull_request.user.login != 'app/dependabot' && github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ secrets.HS_BOT_GH_AP_CLIENT_ID }}
+          private-key: ${{ secrets.HS_BOT_GH_AP_PRIVATE_KEY }}
+          owner: HiromiShikata
+          permission-contents: read
+          permission-issues: read
+      - name: Check linked issues in pull request description
+        id: linked-issues
+        if: >-
+          ${{ !cancelled() && github.event_name == 'pull_request' && (github.event.action == 'opened' || github.event.action == 'synchronize' || github.event.action == 'reopened' || github.event.action == 'ready_for_review') && github.repository != 'HiromiShikata/test-repository' && github.actor != 'dependabot[bot]' && github.actor != 'renovate[bot]' && github.actor != 'app/dependabot' && github.event.pull_request.user.login != 'dependabot[bot]' && github.event.pull_request.user.login != 'app/dependabot' && github.event.pull_request.head.repo.full_name == github.repository }}
+        env:
+          GH_TOKEN: ${{ steps.linked-issues-app-token.outputs.token }}
+          ACCOUNT_OWNER: HiromiShikata
+        run: |
+          bash scripts/check-pull-request-linked-issues-runner.sh
+
   ci:
     name: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft && 'ci (draft)' || 'ci' }}
-    needs: [e2e, changed-tests]
+    needs: [e2e, changed-tests, linked-issues]
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
     runs-on: ubuntu-slim
     timeout-minutes: 7
@@ -191,30 +227,6 @@ jobs:
           cp "$ROOT/.gitleaks.toml" "$GITHUB_WORKSPACE/.gitleaks.toml"
           if [ -f "$ROOT/.gitleaksignore" ]; then cp "$ROOT/.gitleaksignore" "$GITHUB_WORKSPACE/.gitleaksignore"; else rm -f "$GITHUB_WORKSPACE/.gitleaksignore"; fi
           bash "$ROOT/scripts/pull-request-gitleaks.sh"
-      - name: Generate linked-issues app token
-        id: linked-issues-app-token
-        if: >-
-          ${{ !cancelled() && github.event_name == 'pull_request' && (github.event.action == 'opened' || github.event.action == 'synchronize' || github.event.action == 'reopened' || github.event.action == 'ready_for_review') && github.repository != 'HiromiShikata/test-repository' && github.actor != 'dependabot[bot]' && github.actor != 'renovate[bot]' && github.actor != 'app/dependabot' && github.event.pull_request.user.login != 'dependabot[bot]' && github.event.pull_request.user.login != 'app/dependabot' && github.event.pull_request.head.repo.full_name == github.repository }}
-        continue-on-error: true
-        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
-        with:
-          client-id: ${{ secrets.HS_BOT_GH_AP_CLIENT_ID }}
-          private-key: ${{ secrets.HS_BOT_GH_AP_PRIVATE_KEY }}
-          owner: HiromiShikata
-          permission-contents: read
-          permission-issues: read
-      - name: Check linked issues in pull request description
-        id: linked-issues
-        if: >-
-          ${{ !cancelled() && github.event_name == 'pull_request' && (github.event.action == 'opened' || github.event.action == 'synchronize' || github.event.action == 'reopened' || github.event.action == 'ready_for_review') && github.repository != 'HiromiShikata/test-repository' && github.actor != 'dependabot[bot]' && github.actor != 'renovate[bot]' && github.actor != 'app/dependabot' && github.event.pull_request.user.login != 'dependabot[bot]' && github.event.pull_request.user.login != 'app/dependabot' && github.event.pull_request.head.repo.full_name == github.repository }}
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ steps.linked-issues-app-token.outputs.token }}
-          ACCOUNT_OWNER: HiromiShikata
-          ROOT: ${{ steps.base-revision-export.outputs.root }}
-        run: |
-          test -f "$ROOT/scripts/check-pull-request-linked-issues-runner.sh"
-          bash "$ROOT/scripts/check-pull-request-linked-issues-runner.sh"
       - name: Wait for commitlint install
         id: commitlint-install-wait
         if: >-
@@ -278,11 +290,9 @@ jobs:
           COMMIT_LINT_RUN_OUTCOME: ${{ steps.commit-lint-run.outcome }}
           GITLEAKS_DOWNLOAD_OUTCOME: ${{ steps.gitleaks-download.outcome }}
           GITLEAKS_RUN_OUTCOME: ${{ steps.gitleaks-run.outcome }}
-          LINKED_ISSUES_APP_TOKEN_OUTCOME: ${{ steps.linked-issues-app-token.outcome }}
-          LINKED_ISSUES_OUTCOME: ${{ steps.linked-issues.outcome }}
           DONT_MERGE_OUTCOME: ${{ steps.dont-merge.outcome }}
         run: |
-          for name in BASE_REVISION_EXPORT BARE_ISSUE COMMIT_LINT_TITLE COMMITLINT_INSTALL_WAIT COMMIT_LINT_RUN GITLEAKS_DOWNLOAD GITLEAKS_RUN LINKED_ISSUES_APP_TOKEN LINKED_ISSUES DONT_MERGE; do
+          for name in BASE_REVISION_EXPORT BARE_ISSUE COMMIT_LINT_TITLE COMMITLINT_INSTALL_WAIT COMMIT_LINT_RUN GITLEAKS_DOWNLOAD GITLEAKS_RUN DONT_MERGE; do
             outcome_var="${name}_OUTCOME"
             outcome="${!outcome_var:-skipped}"
             if [ "$outcome" = "failure" ] || [ "$outcome" = "cancelled" ]; then
@@ -290,6 +300,9 @@ jobs:
               exit 1
             fi
           done
+      - name: Fail when the linked-issues job failed
+        if: ${{ !cancelled() && needs.linked-issues.result != 'success' && needs.linked-issues.result != 'skipped' }}
+        run: exit 1
       - name: Fail when the e2e job failed
         if: ${{ !cancelled() && needs.e2e.result != 'success' && needs.e2e.result != 'skipped' }}
         run: exit 1

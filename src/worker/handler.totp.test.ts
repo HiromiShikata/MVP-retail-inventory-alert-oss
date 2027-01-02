@@ -104,7 +104,7 @@ describe("two-factor authentication handler", () => {
       level: "error",
       method: "POST",
       path: "/api/auth/login",
-      message: "two-factor repository unavailable",
+      errorName: "Error",
     });
   });
 
@@ -149,7 +149,7 @@ describe("two-factor authentication handler", () => {
       level: "error",
       method: "POST",
       path: "/api/auth/login/verify",
-      message: "two-factor challenge lookup failed",
+      errorName: "Error",
     });
   });
 

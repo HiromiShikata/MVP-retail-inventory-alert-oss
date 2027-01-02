@@ -279,6 +279,7 @@ export type AccessContextData = {
 export interface UserRepository {
   get(id: string): Promise<User | undefined>;
   upsert(user: User): Promise<void>;
+  updatePasswordHashIfCurrent?(id: string, expectedHash: string, newHash: string): Promise<boolean>;
 }
 export interface SessionRepository {
   create(tokenHash: string, record: SessionRecord): Promise<void>;

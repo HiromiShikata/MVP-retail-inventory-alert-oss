@@ -121,6 +121,13 @@ export class D1AuthDeps implements AuthDeps {
           }
         : undefined;
     },
+    updatePasswordHashIfCurrent: async (id: string, expectedHash: string, newHash: string) => {
+      const result = (await this.db
+        .prepare("UPDATE users SET password_hash=? WHERE id=? AND password_hash=?")
+        .bind(newHash, id, expectedHash)
+        .run()) as { meta: { changes: number } };
+      return result.meta.changes > 0;
+    },
     upsert: async (user: User) => {
       await this.db
         .prepare(

@@ -1,6 +1,6 @@
 import type { AccessContext } from "./accessContext";
 import type { AuditLogActor, AuditLogPage } from "../domain/auditLog";
-import { ForbiddenError } from "../domain/errors";
+import { ForbiddenError, InvalidInputError } from "../domain/errors";
 import { hasPermission } from "../domain/permissions";
 import type { ActionLogRepository } from "./ports";
 
@@ -38,7 +38,7 @@ export const listAuditLogs = async (
 ): Promise<AuditLogPage> => {
   if (!hasPermission(ctx.permissions, "audit-log-viewing"))
     throw new ForbiddenError();
-  if (!ctx.tenantId) throw new Error("テナントを選択してください");
+  if (!ctx.tenantId) throw new InvalidInputError("テナントを選択してください");
   return deps.actions.search({
     tenantId: ctx.tenantId,
     kind: query.kind,

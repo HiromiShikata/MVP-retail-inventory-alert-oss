@@ -1,13 +1,15 @@
 import { createSessionToken, hashSessionToken, SESSION_LIFETIME_SECONDS } from "../domain/session";
-import { verifyPassword } from "../domain/passwordHash";
+import { hashPassword, passwordHashNeedsUpgrade, verifyPassword } from "../domain/passwordHash";
 import type { AuthDeps, User } from "./ports";
 
-const DUMMY_PASSWORD_HASH = "pbkdf2-sha256$100000$XtKdPrWTkaqwyUZa3PAFrg==$WyivS0glnj3X2O1FTVTSAHpZ9vCtzlO02ycPu7MlwZM=";
+const DUMMY_PASSWORD_HASH = "argon2id$v=19$m=19456,t=2,p=1$ZHVtbXktc2FsdC0wMDAwMQ==$ieH65n63cTqaMd2KyV8Q57N8KLlnUB6+t+4nRDalPJk=";
 
 export const verifyLoginCredentials = async (deps: AuthDeps, input: { userId: string; password: string }, knownUser?: User | null): Promise<User | null> => {
   const user = knownUser === undefined ? await deps.users.get(input.userId) : knownUser;
   const passwordMatches = await verifyPassword(input.password, user && !user.disabled ? user.passwordHash : DUMMY_PASSWORD_HASH);
-  return !user || user.disabled || !passwordMatches ? null : user;
+  if (!user || user.disabled || !passwordMatches) return null;
+  if (passwordHashNeedsUpgrade(user.passwordHash)) await deps.users.updatePasswordHashIfCurrent?.(user.id, user.passwordHash, await hashPassword(input.password));
+  return user;
 };
 
 export const loginUser = async (deps: AuthDeps, input: { userId: string; password: string }, now: Date, knownUser?: User | null, saasEnabled = true): Promise<{ sessionToken: string; expiresAt: string } | null> => {

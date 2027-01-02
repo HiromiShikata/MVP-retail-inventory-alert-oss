@@ -221,6 +221,8 @@ export const handleTwoFactorAccountApi = async (
     const input = await readJson(request);
     if (!input || typeof input.code !== "string")
       return json({ error: "不正なリクエストです" }, 400);
+    if (!(await allowTwoFactorPassword(context.rateLimit, user.id, context.rateLimitDisabledForLocalDevelopment === true)))
+      return json({ error: TOO_MANY_ATTEMPTS_MESSAGE }, 429);
     const enrollment = await twoFactor.getEnrollment(user.id);
     if (!enrollment || enrollment.enabledAt)
       return json({ error: "登録できません" }, 409);

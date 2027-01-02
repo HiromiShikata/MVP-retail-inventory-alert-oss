@@ -1,6 +1,7 @@
 /** @vitest-environment node */
 import { describe, expect, it, vi } from "vitest";
 import { MemoryAuthDeps } from "../server/adapter/memory/auth";
+import { InvalidInputError } from "../server/domain/errors";
 import { hashPassword } from "../server/domain/passwordHash";
 import { loginUser } from "../server/usecases/auth";
 import { handleRequest } from "./handler";
@@ -70,7 +71,7 @@ describe("worker request handler: current behaviour of handled errors (character
     });
   });
 
-  it("answers 400 with the thrown message when the tenant dependencies throw for a signed-in user", async () => {
+  it("answers 400 with a generic message and a correlation ID when the tenant dependencies throw an unexpected error", async () => {
     const current = await context({ tenantId: "tenant-1" });
     const login = await loginUser(
       current.auth,
@@ -87,7 +88,30 @@ describe("worker request handler: current behaviour of handled errors (character
       current,
     );
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: "db down" });
+    const body = (await response.json()) as { error: string; correlationId: string };
+    expect(body.error).toBe("リクエストを処理できませんでした");
+    expect(body.correlationId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(JSON.stringify(body)).not.toContain("db down");
+  });
+
+  it("keeps the message of an InvalidInputError and answers 400 with it", async () => {
+    const current = await context({ tenantId: "tenant-1" });
+    const login = await loginUser(
+      current.auth,
+      { userId: "staff", password: "secret" },
+      current.now(),
+    );
+    current.depsForTenant.mockImplementation(() => {
+      throw new InvalidInputError("入力値が不正です");
+    });
+    const response = await handleRequest(
+      request("/api/products", {
+        headers: { cookie: `session=${login!.sessionToken}` },
+      }),
+      current,
+    );
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "入力値が不正です" });
   });
 
   it("lets an exception from static asset serving propagate unchanged", async () => {
@@ -128,8 +152,7 @@ describe("worker request handler: exceptions on API requests (reproduction)", ()
         method: "GET",
         path: "/api/products",
         at: "2026-12-20T00:00:00.000Z",
-        message: "db down",
-        stack: expect.stringContaining("db down"),
+        errorName: "Error",
       }),
     );
   });
@@ -161,7 +184,7 @@ describe("worker request handler: exceptions on API requests (reproduction)", ()
       expect.objectContaining({
         method: "GET",
         path: "/api/auth/me",
-        message: "role db down",
+        errorName: "Error",
       }),
     );
   });
@@ -187,7 +210,7 @@ describe("worker request handler: exceptions on API requests (reproduction)", ()
       expect.objectContaining({
         method: "GET",
         path: "/api/products",
-        message: "db down",
+        errorName: "Error",
       }),
     );
   });
@@ -204,7 +227,7 @@ describe("worker request handler: exceptions on API requests (reproduction)", ()
       expect.objectContaining({
         method: "POST",
         path: "/api/auth/login",
-        message: "db down",
+        errorName: "Error",
       }),
     );
   });
