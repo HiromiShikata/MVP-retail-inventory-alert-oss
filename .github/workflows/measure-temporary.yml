@@ -46,7 +46,7 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 4
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26.15.1
@@ -56,14 +56,14 @@ jobs:
         run: |
           npx vitest run --config vitest.integration.config.ts src/server/integration/zzEquivalence.test.ts > "$RUNNER_TEMP/after.txt" 2>&1 || true
           tail -n 60 "$RUNNER_TEMP/after.txt"
-          grep '^DIGEST' "$RUNNER_TEMP/after.txt" > "$RUNNER_TEMP/after.digest" || true
+          grep -o 'DIGEST .*' "$RUNNER_TEMP/after.txt" > "$RUNNER_TEMP/after.digest" || true
           cat "$RUNNER_TEMP/after.digest"
       - name: digests before the router change
         run: |
           git checkout 2f9ded9 -- src/server/adapter/http/router.ts src/server/usecases/asOfProducts.ts
           npx vitest run --config vitest.integration.config.ts src/server/integration/zzEquivalence.test.ts > "$RUNNER_TEMP/before.txt" 2>&1 || true
           tail -n 60 "$RUNNER_TEMP/before.txt"
-          grep '^DIGEST' "$RUNNER_TEMP/before.txt" > "$RUNNER_TEMP/before.digest" || true
+          grep -o 'DIGEST .*' "$RUNNER_TEMP/before.txt" > "$RUNNER_TEMP/before.digest" || true
           cat "$RUNNER_TEMP/before.digest"
       - name: compare
         run: |
