@@ -1,7 +1,7 @@
 import type { TenantDataDeletionPort } from "../../usecases/tenantDataDeletion";
 import type { TenantDataExportPort } from "../../usecases/tenantDataExport";
 
-export const tenantTables = ["stores", "store_departments", "products", "stock_snapshots", "sales_daily", "alerts", "orders", "vouchers", "imports", "action_log", "store_department_thresholds", "org_units", "org_unit_settings", "users", "roles", "sales_daily_imports", "stock_counts", "stock_daily", "stock_import_lines", "imported_lines", "sales_daily_weekday", "sales_product_year", "sales_product_year_summary", "sales_product_year_weeks", "sales_monthly_amount", "purchase_costs", "purchase_cost_rebuilds", "purchase_receipts", "stock_movements", "product_sources"] as const;
+export const tenantTables = ["stores", "store_departments", "products", "stock_snapshots", "sales_daily", "alerts", "orders", "vouchers", "imports", "action_log", "store_department_thresholds", "org_units", "org_unit_settings", "users", "roles", "sales_daily_imports", "stock_counts", "stock_daily", "stock_import_lines", "imported_lines", "sales_daily_weekday", "sales_product_year", "sales_product_year_summary", "sales_product_year_weeks", "sales_monthly_amount", "purchase_costs", "purchase_cost_rebuilds", "purchase_receipts", "stock_movements", "product_sources", "sales_product_month_days"] as const;
 export const childTables = [
   { table: "order_lines", key: "order_id", parent: "orders", parentKey: "id" },
   { table: "voucher_lines", key: "voucher_id", parent: "vouchers", parentKey: "id" },
