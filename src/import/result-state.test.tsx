@@ -28,6 +28,16 @@ const runImport = async () => {
   await screen.findByText("却下: 1件", {}, slow);
 };
 
+const deferredImport = () => {
+  let resolve: (value: { inserted: number; duplicates: number; rejected: [] }) => void = () => undefined;
+  let reject: (reason?: unknown) => void = () => undefined;
+  const promise = new Promise<{ inserted: number; duplicates: number; rejected: [] }>((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise;
+    reject = rejectPromise;
+  });
+  return { promise, resolve, reject };
+};
+
 afterEach(() => {
   cleanup();
   vi.mocked(api.importCsv).mockReset();
@@ -71,6 +81,70 @@ describe("import result is cleared when the input changes", { timeout: 60000 }, 
     await chooseFile(container, "other.csv", otherCsv);
     expect(screen.queryByText("却下: 1件")).toBeNull();
     expect(screen.queryByText("登録: 1件")).toBeNull();
+  });
+
+  it("does not show a result from an import started before another file was chosen", async () => {
+    const { container } = render(<Import importPurchaseEnabled />);
+    await chooseFile(container, "sales.csv", salesCsv);
+    mapSalesColumns();
+    const deferred = deferredImport();
+    vi.mocked(api.importCsv).mockReturnValueOnce(deferred.promise);
+
+    fireEvent.click(screen.getByRole("button", { name: "取り込む" }));
+    expect(screen.getByRole("button", { name: "取り込み中" })).toBeDisabled();
+    await chooseFile(container, "other.csv", otherCsv);
+    deferred.resolve({ inserted: 7, duplicates: 0, rejected: [] });
+
+    await waitFor(() => expect(screen.queryByRole("button", { name: "取り込み中" })).toBeNull(), slow);
+    expect(screen.queryByText("登録: 7件")).toBeNull();
+  });
+
+  it("does not show a failure from an import started before another file was chosen", async () => {
+    const { container } = render(<Import importPurchaseEnabled />);
+    await chooseFile(container, "sales.csv", salesCsv);
+    mapSalesColumns();
+    const deferred = deferredImport();
+    vi.mocked(api.importCsv).mockReturnValueOnce(deferred.promise);
+
+    fireEvent.click(screen.getByRole("button", { name: "取り込む" }));
+    expect(screen.getByRole("button", { name: "取り込み中" })).toBeDisabled();
+    await chooseFile(container, "other.csv", otherCsv);
+    deferred.reject(new Error("network"));
+
+    await waitFor(() => expect(screen.queryByRole("button", { name: "取り込み中" })).toBeNull(), slow);
+    expect(screen.queryByText("取り込みに失敗しました")).toBeNull();
+  });
+
+  it("does not show a result from an import started before the kind was changed", async () => {
+    const { container } = render(<Import />);
+    await chooseFile(container, "sales.csv", salesCsv);
+    mapSalesColumns();
+    const deferred = deferredImport();
+    vi.mocked(api.importCsv).mockReturnValueOnce(deferred.promise);
+
+    fireEvent.click(screen.getByRole("button", { name: "取り込む" }));
+    expect(screen.getByRole("button", { name: "取り込み中" })).toBeDisabled();
+    fireEvent.change(screen.getByRole("combobox", { name: "種別" }), { target: { value: "stock" } });
+    deferred.resolve({ inserted: 7, duplicates: 0, rejected: [] });
+
+    await waitFor(() => expect(screen.queryByRole("button", { name: "取り込み中" })).toBeNull(), slow);
+    expect(screen.queryByText("登録: 7件")).toBeNull();
+  });
+
+  it("does not show a failure from an import started before the kind was changed", async () => {
+    const { container } = render(<Import />);
+    await chooseFile(container, "sales.csv", salesCsv);
+    mapSalesColumns();
+    const deferred = deferredImport();
+    vi.mocked(api.importCsv).mockReturnValueOnce(deferred.promise);
+
+    fireEvent.click(screen.getByRole("button", { name: "取り込む" }));
+    expect(screen.getByRole("button", { name: "取り込み中" })).toBeDisabled();
+    fireEvent.change(screen.getByRole("combobox", { name: "種別" }), { target: { value: "stock" } });
+    deferred.reject(new Error("network"));
+
+    await waitFor(() => expect(screen.queryByRole("button", { name: "取り込み中" })).toBeNull(), slow);
+    expect(screen.queryByText("取り込みに失敗しました")).toBeNull();
   });
 
   it("clears the previous result when a new import starts and shows the running label until it ends", async () => {
