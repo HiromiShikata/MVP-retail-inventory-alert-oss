@@ -152,8 +152,7 @@ describe("worker request handler: exceptions on API requests (reproduction)", ()
         method: "GET",
         path: "/api/products",
         at: "2026-12-20T00:00:00.000Z",
-        message: "db down",
-        stack: expect.stringContaining("db down"),
+        errorName: "Error",
       }),
     );
   });
@@ -185,7 +184,7 @@ describe("worker request handler: exceptions on API requests (reproduction)", ()
       expect.objectContaining({
         method: "GET",
         path: "/api/auth/me",
-        message: "role db down",
+        errorName: "Error",
       }),
     );
   });
@@ -211,7 +210,7 @@ describe("worker request handler: exceptions on API requests (reproduction)", ()
       expect.objectContaining({
         method: "GET",
         path: "/api/products",
-        message: "db down",
+        errorName: "Error",
       }),
     );
   });
@@ -228,7 +227,7 @@ describe("worker request handler: exceptions on API requests (reproduction)", ()
       expect.objectContaining({
         method: "POST",
         path: "/api/auth/login",
-        message: "db down",
+        errorName: "Error",
       }),
     );
   });

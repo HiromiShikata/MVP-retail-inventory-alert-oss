@@ -20,6 +20,12 @@ export class MemoryAuthDeps implements AuthDeps {
     upsert: async (user: User) => {
       this.userData.set(user.id, user);
     },
+    updatePasswordHashIfCurrent: async (id: string, expectedHash: string, newHash: string) => {
+      const current = this.userData.get(id);
+      if (!current || current.passwordHash !== expectedHash) return false;
+      this.userData.set(id, { ...current, passwordHash: newHash });
+      return true;
+    },
   };
   sessions = {
     create: async (tokenHash: string, record: SessionRecord) => {

@@ -110,3 +110,63 @@ describe("order and voucher visibility for department-limited users", () => {
     expect((await scoped.vouchers.get("V-STAT"))?.id).toBe("V-STAT");
   });
 });
+
+describe("order save and update for department-limited users", () => {
+  it("refuses to save an order that includes a hidden line", async () => {
+    const deps = seeded();
+    const scoped = scopeDeps(deps, access(["X1"]));
+
+    await expect(
+      scoped.orders.save({
+        id: "O-NEW-MIXED",
+        storeId: "S-X",
+        status: "提案",
+        supplier: "supplier",
+        createdAt: "2026-12-20",
+        lines: [
+          { productId: "P-STAT", quantity: 1, unitPrice: 100 },
+          { productId: "P-BOOK", quantity: 1, unitPrice: 300 },
+        ],
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+    expect(await deps.orders.get("O-NEW-MIXED")).toBeUndefined();
+  });
+
+  it("saves an order whose lines are all visible", async () => {
+    const deps = seeded();
+    const scoped = scopeDeps(deps, access(["X1"]));
+
+    await scoped.orders.save({
+      id: "O-NEW-STAT",
+      storeId: "S-X",
+      status: "提案",
+      supplier: "supplier",
+      createdAt: "2026-12-20",
+      lines: [{ productId: "P-STAT", quantity: 1, unitPrice: 100 }],
+    });
+    expect((await deps.orders.get("O-NEW-STAT"))?.id).toBe("O-NEW-STAT");
+  });
+
+  it("refuses to update a partly visible order and keeps its stored lines", async () => {
+    const deps = seeded();
+    const scoped = scopeDeps(deps, access(["X1"]));
+    const stored = await deps.orders.get("O-MIXED");
+
+    await expect(
+      scoped.orders.update({ ...stored!, lines: [{ productId: "P-STAT", quantity: 5, unitPrice: 100 }] }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+    expect((await deps.orders.get("O-MIXED"))?.lines).toHaveLength(2);
+  });
+
+  it("refuses to update an order into one that includes a hidden line", async () => {
+    const deps = seeded();
+    const scoped = scopeDeps(deps, access(["X1"]));
+    const stored = await deps.orders.get("O-STAT");
+
+    await expect(
+      scoped.orders.update({ ...stored!, lines: [{ productId: "P-BOOK", quantity: 1, unitPrice: 300 }] }),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+    expect((await deps.orders.get("O-STAT"))?.lines).toHaveLength(1);
+    expect((await deps.orders.get("O-STAT"))?.lines[0]?.productId).toBe("P-STAT");
+  });
+});

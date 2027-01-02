@@ -1,7 +1,7 @@
 /** @vitest-environment node */
 import { describe, expect, it } from "vitest";
 import { MemoryAuthDeps } from "../adapter/memory/auth";
-import { verifyPassword } from "../domain/passwordHash";
+import { hashPassword, verifyPassword } from "../domain/passwordHash";
 import { loginUser } from "./auth";
 
 const legacyPbkdf2Hash = async (password: string) => {
@@ -35,5 +35,36 @@ describe("login with a legacy password hash", () => {
     const login = await loginUser(auth, { userId: "staff", password: "wrong" }, new Date("2026-12-20T00:00:00.000Z"));
     expect(login).toBeNull();
     expect((await auth.users.get("staff"))?.passwordHash).toBe(legacyHash);
+  });
+
+  it("does not undo a disable made while the login was verifying", async () => {
+    const { auth } = await setup("secret");
+    const get = auth.users.get;
+    auth.users.get = async (id: string) => {
+      const user = await get(id);
+      await auth.users.upsert({ ...user!, disabled: true });
+      return user;
+    };
+
+    await loginUser(auth, { userId: "staff", password: "secret" }, new Date("2026-12-20T00:00:00.000Z"));
+
+    const stored = await auth.users.get("staff");
+    expect(stored?.disabled).toBe(true);
+    expect(stored?.passwordHash.startsWith("argon2id$")).toBe(true);
+  });
+
+  it("does not replace a password changed while the login was verifying", async () => {
+    const { auth } = await setup("secret");
+    const replacement = await hashPassword("new-secret");
+    const get = auth.users.get;
+    auth.users.get = async (id: string) => {
+      const user = await get(id);
+      await auth.users.upsert({ ...user!, passwordHash: replacement });
+      return user;
+    };
+
+    await loginUser(auth, { userId: "staff", password: "secret" }, new Date("2026-12-20T00:00:00.000Z"));
+
+    expect((await auth.users.get("staff"))?.passwordHash).toBe(replacement);
   });
 });

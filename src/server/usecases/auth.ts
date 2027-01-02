@@ -8,7 +8,7 @@ export const verifyLoginCredentials = async (deps: AuthDeps, input: { userId: st
   const user = knownUser === undefined ? await deps.users.get(input.userId) : knownUser;
   const passwordMatches = await verifyPassword(input.password, user && !user.disabled ? user.passwordHash : DUMMY_PASSWORD_HASH);
   if (!user || user.disabled || !passwordMatches) return null;
-  if (passwordHashNeedsUpgrade(user.passwordHash)) await deps.users.upsert({ ...user, passwordHash: await hashPassword(input.password) });
+  if (passwordHashNeedsUpgrade(user.passwordHash)) await deps.users.updatePasswordHashIfCurrent?.(user.id, user.passwordHash, await hashPassword(input.password));
   return user;
 };
 

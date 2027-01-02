@@ -49,8 +49,7 @@ export type ApiErrorLogEntry = {
   method: string;
   path: string;
   at: string;
-  message: string;
-  stack: string | null;
+  errorName: string;
   correlationId?: string;
 };
 const logApiErrorToConsole = (entry: ApiErrorLogEntry) =>
@@ -66,8 +65,7 @@ const reportApiError = (
     method: incoming.method,
     path: new URL(incoming.url).pathname,
     at: context.now().toISOString(),
-    message: error instanceof Error ? error.message : String(error),
-    stack: error instanceof Error ? (error.stack ?? null) : null,
+    errorName: error instanceof Error ? error.name : "NonError",
     correlationId,
   });
 const json = (value: unknown, status = 200, headers: HeadersInit = {}) =>
