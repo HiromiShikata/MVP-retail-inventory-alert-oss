@@ -27,7 +27,7 @@ When no date column is chosen for a stock import, each row is registered as the 
 
 取り込み画面の種類「仕入れ」（`kind` は `purchase`）は列の対応づけを使わず、四形式の仕入れ（スマレジ仕入一覧、弥生販売仕入伝票）だけを判別して取り込む。種類が仕入れのとき、仕入れの形式（スマレジ仕入一覧、弥生販売仕入伝票）以外のファイル（売上の形式を含む）は形式を判別できないファイルと同じに扱い、`format` を null にし、`rejected` に 1 行目の理由「形式を判別できません」を返す。画面は「1行目: 形式を判別できません」を却下の行の下に出す。取り込み結果の「重複: N件」は N が 1 以上のときだけ、却下の行の次に出す。
 
-取り込み画面の仕入れ（種類の選択、形式の案内、重複の行、ファイル名）は環境変数 `IMPORT_PURCHASE_ENABLED` が `true` のときだけ出す。`true` のとき、種類が仕入れのリクエストは仕入れの形式だけを判別して取り込む。`false` のとき、仕入れの種類は画面に出ず、仕入れのリクエストは判別できた形式の取り込み、または判別できない場合の在庫取り込みとして扱う。形式の判別を含む却下の理由の行は、環境変数の値にかかわらず四種類すべてで出す。前の取り込み結果を消す処理、取り込み中の表示、取り込み失敗の表示も環境変数の値にかかわらず行う。
+取り込み画面の仕入れ（種類の選択、形式の案内、重複の行、ファイル名）は環境変数 `IMPORT_PURCHASE_ENABLED` が `true` のときだけ出す。`false` のとき、仕入れの種類は画面に出ない（種類が仕入れのリクエストは形式の判別だけで取り込む）。形式の判別を含む却下の理由の行は、環境変数の値にかかわらず四種類すべてで出す。前の取り込み結果を消す処理、取り込み中の表示、取り込み失敗の表示も環境変数の値にかかわらず行う。
 
 For every kind (sales, stock, stocktake, and purchase), the import screen lists each rejected row as 「{行}行目: {理由}」 under the rejected count. Choosing another kind or file clears the previous result, and so does starting an import. While an import runs, the screen shows 「取り込み中」 and the button cannot be pressed twice. When the import request fails, the screen shows 「取り込みに失敗しました」. A column choice that the newly chosen file does not have is cleared.
 
