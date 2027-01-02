@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { MemoryAuthDeps } from "../server/adapter/memory/auth";
 import { MemoryTwoFactorRepository } from "../server/adapter/memory/twoFactor";
 import { hashPassword } from "../server/domain/passwordHash";
@@ -30,6 +30,8 @@ const context = async (saasEnabled: boolean) => {
     saasEnabled,
   };
 };
+
+vi.mock("../server/domain/passwordHash", async () => (await import("../server/domain/passwordHash.testSupport")).fastPasswordHashModule);
 
 describe("two-factor authentication handler", () => {
   it.each([false, undefined])(

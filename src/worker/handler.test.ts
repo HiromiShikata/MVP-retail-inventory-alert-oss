@@ -46,6 +46,8 @@ const context = async () => {
   return { auth, api, assets, rateLimits: { disabledForLocalDevelopment: true }, now: () => new Date("2026-12-20T00:00:00.000Z") };
 };
 
+vi.mock("../server/domain/passwordHash", async () => (await import("../server/domain/passwordHash.testSupport")).fastPasswordHashModule);
+
 describe("worker request handler", () => {
   it("requires a session for every API route and never calls the API handler when unauthenticated", async () => {
     const routes = [

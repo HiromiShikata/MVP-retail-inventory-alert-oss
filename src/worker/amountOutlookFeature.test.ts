@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { MemoryAuthDeps } from "../server/adapter/memory/auth";
 import { MemoryDeps } from "../server/adapter/memory";
 import { addMonths } from "../server/domain/amountOutlook";
@@ -75,6 +75,8 @@ const sessionCookie = async (current: Awaited<ReturnType<typeof seededContext>>)
   expect(response.status).toBe(200);
   return response.headers.get("set-cookie")!.split(";")[0]!;
 };
+
+vi.mock("../server/domain/passwordHash", async () => (await import("../server/domain/passwordHash.testSupport")).fastPasswordHashModule);
 
 describe("amount outlook feature flag", () => {
   it("keeps the origin HTTP response when the time-point feature is off", async () => {

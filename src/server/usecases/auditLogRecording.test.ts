@@ -1,5 +1,5 @@
 /** @vitest-environment node */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { AccessContext } from "./accessContext";
 import { changeUser, inviteUser, type ManagedUser, type UserAdminDeps, type UserAdminRepository } from "./users";
 import { createRole, deleteRole, updateRole, type RoleAdminDeps } from "./roles";
@@ -69,6 +69,8 @@ const roleDeps = (memory: MemoryDeps, roles: Role[]): RoleAdminDeps => ({
 const rowsOf = async (memory: MemoryDeps) => (await memory.actions.list(100)) as Array<Record<string, unknown>>;
 
 const ROLE_ADMIN_PERMISSIONS: PermissionId[] = ["role-management", "user-management", "ordering", "price-change"];
+
+vi.mock("../domain/passwordHash", async () => (await import("../domain/passwordHash.testSupport")).fastPasswordHashModule);
 
 describe("audit log recording for users", () => {
   it("records a user invite with the acting user as actor", async () => {

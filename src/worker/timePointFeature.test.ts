@@ -44,6 +44,8 @@ const sessionCookie = async (current: Awaited<ReturnType<typeof context>>) => {
   return login.headers.get("set-cookie")!.split(";")[0]!;
 };
 
+vi.mock("../server/domain/passwordHash", async () => (await import("../server/domain/passwordHash.testSupport")).fastPasswordHashModule);
+
 describe("time point feature flag on the worker", () => {
   it.each([
     { enabled: true, expectedAsOf: "2025-06-30" },
